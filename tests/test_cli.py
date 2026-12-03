@@ -16,7 +16,7 @@ formats: [ics]
 
 @pytest.fixture
 def args(tmp_path):
-    config = write_project(tmp_path, RECURRING_ONLY)
+    config = write_project(tmp_path, RECURRING_ONLY, feeds=False)
     return ["--config", str(config), "--data", str(tmp_path / "data")]
 
 
@@ -45,9 +45,11 @@ def test_check(args, capsys):
     assert "config ok: 1 sources, 6 stages, 1 formats" in out and "1/1 checks passed" in out
 
 
-def test_train(args, capsys):
-    assert main([*args, "train"]) == 0
-    assert '"live": "rules"' in capsys.readouterr().out
+def test_train(tmp_path, capsys):
+    config = write_project(tmp_path, RECURRING_ONLY)                     # with the test feed `me`: rank learns per feed
+    assert main(["--config", str(config), "--data", str(tmp_path / "data"), "train"]) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["rank@me"]["live"] == "rules"
 
 
 def test_unknown_source(args, capsys):

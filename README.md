@@ -22,7 +22,7 @@ python -m venv .venv && .venv/bin/pip install -e ".[dev]"     # add ,ml for the 
 .venv/bin/opp check                  # validate config, confirm every source answers
 .venv/bin/opp collect greenhouse     # or any source name; --dry-run to preview
 .venv/bin/opp process                # run the stages over new raw records
-.venv/bin/opp serve                  # http://127.0.0.1:8080/feed  (docs at /docs)
+.venv/bin/opp serve                  # http://127.0.0.1:8080/  (API docs at /docs)
 .venv/bin/opp run                    # the worker: scheduler, sources, process, train, backup
 ```
 
@@ -38,37 +38,37 @@ docker compose -f compose.yaml -f compose.cpu.yaml up -d   # no GPU / no NVIDIA 
 docker compose --profile watch up -d                   # also start changedetection.io
 ```
 
-## Using the feed
+## Using a feed
+
+Each feed (`config/feeds/<name>.yaml`) is served at `/feeds/<name>/items`. With `auth: tokens` (the default) send the
+feed's token, from `opp feed token <name>`; with `auth: none` no token is needed.
 
 ```bash
-curl 'localhost:8080/feed?since=2026-10-24T06:00:00Z'
-curl 'localhost:8080/feed?kind=internship&kind=competition&due_within=30'
-curl 'localhost:8080/feed?q=market%20making&sort=deadline'
-curl 'localhost:8080/feed?tag=eligible'                                   # nothing in the way
-curl 'localhost:8080/feed?kind=internship&tag=needs_visa&not_tag=outside_region'   # Europe, needs sponsorship
-curl 'localhost:8080/feed?tag=check_eligibility'                          # read the call yourself
-curl -X POST localhost:8080/feed/<id>/label -H 'content-type: application/json' -d '{"label": "applied"}'
+F=localhost:8080/feeds/quant-internships/items
+curl "$F?since=2026-10-24T06:00:00Z"
+curl "$F?kind=internship&kind=competition&due_within=30"
+curl "$F?q=market%20making&sort=deadline"
+curl "$F?tag=eligible"                                     # nothing in the way
+curl "$F?kind=internship&tag=needs_visa&not_tag=outside_region"   # Europe, needs sponsorship
+curl -X POST "$F/<id>/label" -H 'content-type: application/json' -d '{"label": "applied"}'
 curl -X POST localhost:8080/ingest -H 'content-type: application/json' \
      -d '{"url": "https://example.org/program", "title": "Some Program", "source": "watch:example"}'
-# calendar: http://<server>:8080/feed?format=ics&min_score=0.5   feed reader: ?format=atom
+# calendar: $F?format=ics&min_score=0.5&token=...   feed reader: ?format=atom
 ```
 
-Every item carries an eligibility verdict (`eligible`, `needs_visa`,
-`check_eligibility`) as a tag and in `eligibility.reasons`, judged against the
-citizenship, study country, year and work/visa rights in the `eligibility` entry
-of `config/pipeline.yaml`. Items you clearly can't apply to are dropped. The
-`for_you` tag marks programs aimed at your nationality or region, and
-`outside_region` marks onsite items outside your region.
+Every item in a feed carries an eligibility verdict (`eligible`, `needs_visa`, `check_eligibility`) as a tag and in
+`eligibility.reasons`, judged against the feed's profile (`config/profiles/<name>.yaml`). Items the person clearly can't
+apply to are dropped from that feed. The `for_you` tag marks programs aimed at their nationality or region, and
+`outside_region` marks onsite items outside their region.
 
-Labels: `up`, `down`, `saved`, `applied`, `dismissed`. Every score carries a
-`why` breakdown.
+Labels: `up`, `down`, `saved`, `applied`, `dismissed`. Every score carries a `why` breakdown.
 
 ## Everything the engine knows (details API)
 
 | Endpoint | Returns |
 |---|---|
-| `GET /items/{id}` | every field of an item, the full score breakdown, every place that reported it **with that source's native record**, and your labels (`/feed/{id}` is the same) |
-| `GET /items` | paged list; filters `source=`, `kind=`, `tag=`, `not_tag=`, `q=`; `sort=score\|deadline\|newest`; `everything=true` includes dismissed and expired |
+| `GET /feeds/{feed}/items/{id}` | every field of an item, the full score breakdown, every place that reported it **with that source's native record**, and the feed's labels |
+| `GET /feeds/{feed}/items` | the feed, paged; filters `source=`, `kind=`, `topic=`, `tag=`, `not_tag=`, `q=`; `sort=score\|deadline\|newest`; `everything=true` includes dismissed and expired. `/corpus/items` is the same over every item, with no feed's opinion |
 | `GET /sources` | every concrete source and every connector usable as one, configured or not, with its connector, status and stored-record counts |
 | `GET /plugins` | connectors (and which sources use them), stages (what they read and write), formats |
 | `GET /sources/{name}` | manifest, JSON Schema of its native records, each field with how often it is filled, instances and their health, an example record |
@@ -77,19 +77,6 @@ Labels: `up`, `down`, `saved`, `applied`, `dismissed`. Every score carries a
 
 The same reference is generated as [docs/schema.md](docs/schema.md); each source's
 fields are in its own `sources/<name>/README.md`. Interactive docs: `/docs`.
-
-## Viewer: see the fetched data
-
-`viewer/index.html` is a standalone page outside the app (no build, no libraries, nothing to
-install) that shows what the engine fetched: every source with the fields it provides and how
-often each is filled, the native records, and every item with its full detail.
-
-```bash
-opp serve                       # the API on http://127.0.0.1:8080
-# once, in config/pipeline.yaml, so a page opened from disk may read the API (read-only, off by default):
-#   cors_origins: ["null"]
-xdg-open viewer/index.html      # or open the file in any browser; #sources/greenhouse and #items/<id> deep-link
-```
 
 ## Architecture: engine, plugins, sources
 
@@ -151,7 +138,7 @@ opp check                                      # live: every source answers; rep
 | `opp/testing.py`| the testing kit shared by every test, inside plugins and sources too |
 | `plugins/`      | connectors/, stages/, formats/: the reusable parts, one folder each |
 | `sources/`      | concrete providers, one folder each                                 |
-| `config/`       | pipeline.yaml, profile.md, taxonomy.yaml, recurring.yaml, kind_examples.yaml |
+| `config/`       | pipeline.yaml, feeds/, profiles/, domains.yaml, recurring.yaml, kind_examples.yaml |
 | `tests/`        | engine tests, plugin contracts, import boundaries                   |
 | `docs/`         | generated data reference                                            |
 

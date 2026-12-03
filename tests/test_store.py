@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from opp.testing import TODAY, make_item
-from opp.core.store import MIGRATIONS, FeedQuery, Store, fts_query
+from opp.core.store import MIGRATIONS, FeedItemRow, FeedQuery, Store, fts_query
 
 T0 = datetime(2026, 10, 24, 6, 0, tzinfo=timezone.utc)
 
@@ -148,21 +148,10 @@ def test_save_keeps_status_and_earliest_first_seen(store):
     again.last_seen = T0 + timedelta(days=3)
     saved(store, again)
     got = store.get_item(item.id)
-    assert got.status == "saved"
+    assert got.status == "new"                      # status is per feed, never on the corpus item
     assert got.first_seen == T0
     assert got.last_seen == T0 + timedelta(days=3)
     assert got.description == "new text"
-
-
-def test_rebuild_restores_status_from_labels(store):
-    item = make_item()
-    saved(store, item)
-    store.add_label(item.id, "applied")
-    store.add_label(item.id, "up")     # not a status label
-    store.reset_items()
-    assert store.get_item(item.id) is None
-    saved(store, make_item())
-    assert store.get_item(item.id).status == "applied"
 
 
 def test_round_trip_preserves_fields(store):
@@ -190,19 +179,22 @@ def test_sightings_and_counts(store):
     assert len(store.sightings(item.id)) == 2
 
 
-class TestFeed:
+class TestFeedView:
     @pytest.fixture
     def items(self, store):
-        return saved(
+        items = saved(
             store,
             make_item("Quant Trader Intern", kind="internship", score=0.9, days=5),
             make_item("Market making competition", kind="competition", score=0.7, days=40, tags=["eligible"]),
             make_item("Scholarship for masters", kind="scholarship", score=0.5),
             make_item("Expired thing", kind="event", score=0.95, days=-1),
         )
+        store.upsert_feed("f", "F", {}, "h")
+        store.save_feed_items("f", [FeedItemRow(i.id, score=i.score) for i in items])
+        return items
 
     def titles(self, store, **kw):
-        return [i.title for i in store.feed(FeedQuery(**kw))]
+        return [i.title for i in store.feed_view("f", FeedQuery(**kw))]
 
     def test_default_is_score_order_without_expired(self, store, items):
         assert self.titles(store) == ["Quant Trader Intern", "Market making competition", "Scholarship for masters"]
@@ -224,7 +216,7 @@ class TestFeed:
             "Quant Trader Intern", "Market making competition", "Scholarship for masters"]
 
     def test_status_filter_includes_expired_and_dismissed_hidden(self, store, items):
-        store.add_label(items[0].id, "dismissed")
+        store.add_label(items[0].id, "dismissed", feed="f")
         assert "Quant Trader Intern" not in self.titles(store)
         assert self.titles(store, status="dismissed") == ["Quant Trader Intern"]
         assert "Expired thing" in self.titles(store, status="new")
@@ -263,4 +255,4 @@ def test_backup_keeps_the_newest(store, tmp_path):
 
 def test_today_is_injectable(store):
     saved(store, make_item(days=1))
-    assert store.feed(FeedQuery(today=TODAY + timedelta(days=5))) == []
+    assert store.corpus(FeedQuery(today=TODAY + timedelta(days=5))) == []

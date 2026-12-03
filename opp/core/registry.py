@@ -8,8 +8,7 @@ path so it can be added or removed without touching the engine:
     <plugins_dir>/formats/<name>/      feed renderers                     -> opp_plugins.formats.<name>
     <sources_dir>/<name>/              concrete providers (real sites)    -> opp_sources.<name>
 
-Connectors load first, because sources build on their Readers. External packages can still add
-plugins with an `opp.plugins` entry point.
+Connectors load first, because sources build on their Readers.
 """
 
 from __future__ import annotations
@@ -18,7 +17,6 @@ import importlib
 import logging
 import sys
 import types
-from importlib.metadata import entry_points
 from pathlib import Path
 from typing import Callable, TypeVar
 
@@ -33,7 +31,6 @@ PLUGINS_PACKAGE = "opp_plugins"
 
 _registry: dict[str, dict[str, type]] = {kind: {} for kind in KINDS}
 _aliases: dict[str, dict[str, str]] = {kind: {} for kind in KINDS}
-_entry_points_loaded = False
 _plugin_dirs: list[Path] = []
 _source_dirs: list[Path] = []
 _loaded_dirs: set[Path] = set()
@@ -81,15 +78,7 @@ def use_sources_dir(path: str | Path) -> None:
 
 
 def discover() -> None:
-    """Load entry points once, then every folder not yet loaded: plugins before sources."""
-    global _entry_points_loaded
-    if not _entry_points_loaded:
-        _entry_points_loaded = True
-        for ep in entry_points(group="opp.plugins"):
-            try:
-                ep.load()
-            except Exception:  # an external package must not stop the engine
-                log.exception("failed to load plugin entry point %s", ep.name)
+    """Load every plugin and source folder not yet loaded: plugins before sources."""
     for directory in _plugin_dirs:
         if directory not in _loaded_dirs:
             _loaded_dirs.add(directory)

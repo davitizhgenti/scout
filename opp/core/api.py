@@ -8,7 +8,6 @@ from pathlib import Path as FsPath
 from typing import Any, Literal
 
 from fastapi import Body, Depends, FastAPI, HTTPException, Path, Query
-from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field
 
@@ -61,8 +60,6 @@ def create_app(config: Config, store: Store) -> FastAPI:
                     "once from shared sources, then filtered, checked against who each reader is, and ranked per feed. "
                     "Each feed has its own token. Read-only except for labelling items and pushing new ones in. "
                     "Dates are ISO 8601, times UTC.")
-    if config.cors_origins:       # opt-in: lets a web page (e.g. viewer/index.html) read, never write
-        app.add_middleware(CORSMiddleware, allow_origins=config.cors_origins, allow_methods=["GET"], allow_headers=["Authorization"])
     principal, admin = register(app, access, store, catalog, formats, config)
 
     @app.get("/", include_in_schema=False)
@@ -132,7 +129,7 @@ def create_app(config: Config, store: Store) -> FastAPI:
     @app.get("/health", tags=["operations"], response_model=HealthResponse,
              responses={503: {"model": HealthResponse, "description": "The process job has not succeeded in the last 6 hours"}})
     def health() -> JSONResponse:
-        """Per-source last success and counts, job status, the live scorer and the device. Answers 503 when
+        """Per-source last success and counts, job status, each feed's live scorer and the device. Answers 503 when
         processing is stale, so any uptime checker can watch it."""
         now = utcnow()
         counts = store.item_counts_by_source()
@@ -160,14 +157,14 @@ def create_app(config: Config, store: Store) -> FastAPI:
             runs = store.runs(f"feed:{f.name}", limit=1)
             feeds[f.name] = {"last_run": runs[0]["finished"] if runs else None,
                              "ok": bool(runs[0]["ok"]) if runs else None,
-                             "last_success": to_iso(store.last_success(f"feed:{f.name}"))}
+                             "last_success": to_iso(store.last_success(f"feed:{f.name}")),
+                             "scorer": store.get_meta(f"rank.report:{f.name}", {"live": "rules"})}
         last_process = store.last_success("process")
         healthy = last_process is not None and now - last_process <= STALE_AFTER
         body = {
             "status": "ok" if healthy else "stale",
             "items": store.count_items(),
             "device": store.get_meta("device", "unknown"),
-            "model": store.get_meta("rank.report", {"live": "rules"}),
             "sources": sources,
             "jobs": jobs,
             "feeds": feeds,

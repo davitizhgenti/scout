@@ -19,13 +19,13 @@ The weights can be changed under `weights:`. `why` shows each *weighted* part, s
 ### relevance (0.35)
 
 How close the item is to you. Without embeddings: **BM25** of the item's title (counted twice), organisation and the start of
-its description against the words of `profile.md` plus the text of every item you liked, divided by the best score in the
-batch. With embeddings (ML extra): the best cosine similarity to any paragraph of `profile.md`, rescaled from the range
+its description against the words of the feed's description plus the text of every item you liked, divided by the best score in the
+batch. With embeddings (ML extra): the best cosine similarity to any paragraph of the feed's description, rescaled from the range
 0.1 to 0.7 onto 0 to 1; once you have liked items it is the mean of that and the best similarity to a liked item.
 
 ### taxonomy (0.25)
 
-Keyword hits from [`config/taxonomy.yaml`](configuration.md#taxonomyyaml) in the title, organisation and description, each
+Keyword hits from the feed's [keywords](configuration.md#interests) in the title, organisation and description, each
 counted once: tier **A** +3, tier **B** +2, tier **C** +1, `negative` −3, and +2 if the organisation is in `orgs`. Your feedback
 adds or subtracts up to ±1 per term and organisation (see below). The sum is capped at 6 and divided by 6.
 
@@ -61,7 +61,7 @@ Labels change the rules score at once, before any model exists.
 
 `explore: 3` reserves three feed places for the items the scorer is least sure about: mid-range rule scores before a model
 exists, probabilities near 0.5 after. They are flagged `explore: true`, are never taken from the top `protect_top` (15) items,
-and appear at the end of `/feed`. Labelling them teaches the model fastest and stops the feed narrowing to one type of
+and appear at the end of the feed's first page. Labelling them teaches the model fastest and stops the feed narrowing to one type of
 opportunity.
 
 ## The learned score
@@ -86,7 +86,7 @@ Set `model: rules` to never use it, or `model: learned` to always use it.
 ## Reading a score
 
 ```bash
-curl 'http://127.0.0.1:8080/items/<id>'     # why: relevance, taxonomy, urgency, kind, trust, rules_score, scorer, terms, features
+curl 'http://127.0.0.1:8080/feeds/<feed>/items/<id>'     # why: relevance, taxonomy, urgency, kind, trust, rules_score, scorer, terms, features
 ```
 
 `why.terms` lists the keywords that matched, `why.org_prior` the organisation prior, `why.scorer` which scorer is live, and

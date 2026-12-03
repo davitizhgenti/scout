@@ -37,7 +37,7 @@ def stage_entries() -> list[dict]:
     stages = yaml.safe_load((REPO / "config/pipeline.yaml").read_text())["stages"]
     out = []
     for s in stages:
-        if s["use"] == "embed":
+        if s["use"] in ("embed", "match"):         # no models; and the single-person engine had no relevance gate
             continue
         s = dict(s)
         if s["use"] == "extract":
@@ -50,7 +50,7 @@ def stage_entries() -> list[dict]:
 
 def pipeline_yaml() -> str:
     sources, _, _ = fixture_sources()
-    return yaml.safe_dump({"profile": "config/profile.md", "contact": "test@example.com", "sources": sources,
+    return yaml.safe_dump({"contact": "test@example.com", "sources": sources,
                            "stages": stage_entries(), "formats": ["atom", "ics"]}, sort_keys=False)
 
 

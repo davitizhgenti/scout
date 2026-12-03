@@ -25,7 +25,7 @@ then replace the example with the real thing, run `opp docs`, and `pytest <folde
 ## The rules
 
 1. **Declare what you provide.** A source's `schema.py` lists *every* field the site sends, each with a description. The
-   generated README, the API (`/sources/{name}`) and the viewer are built from it.
+   generated README and the API (`/sources/{name}`) are built from it.
 2. **Record a real response.** `fixtures/` holds a trimmed copy of what the site actually sent, and the tests replay it
    offline. Don't invent fixtures: the first live `opp check` of an invented one always finds a difference.
 3. **Document every parameter** with `Field(description=...)`. What a user can put in `pipeline.yaml` must be explained.
@@ -209,7 +209,7 @@ class Text(Format):
         return "".join(f"{i.title}\t{i.url}\n" for i in items)
 ```
 
-List it under `formats:` in `pipeline.yaml` and it is served at `/feed?format=text`.
+List it under `formats:` in `pipeline.yaml` and it is served at `/feeds/<feed>/items?format=text`.
 
 ## The testing kit
 

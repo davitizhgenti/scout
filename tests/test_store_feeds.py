@@ -26,7 +26,7 @@ def two_feeds(store):
     return store
 
 
-def test_migration_4_keeps_labels_as_legacy_and_numbers_items(tmp_path):
+def test_migration_4_keeps_labels_and_numbers_items(tmp_path):
     path = tmp_path / "v3.db"
     db = sqlite3.connect(path)
     for script in MIGRATIONS[:3]:
@@ -41,9 +41,6 @@ def test_migration_4_keeps_labels_as_legacy_and_numbers_items(tmp_path):
     assert s._query("PRAGMA user_version")[0][0] == len(MIGRATIONS)
     assert [(lab.item_id, lab.label, lab.feed) for lab in s.labels()] == [("a", "up", "")]      # feed '' = before feeds
     assert [i.id for i in s.items_since(0)] == ["a", "b"] and s.max_rev() == 2
-    s.upsert_feed("me", "Me", {}, "h")
-    assert s.adopt_legacy_labels("me") == 1
-    assert [lab.item_id for lab in s.labels(feed="me")] == ["a"] and s.labels() == []
 
 
 def test_feeds_keep_their_token_and_cursor_when_the_definition_changes(store):

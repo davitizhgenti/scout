@@ -19,7 +19,6 @@ Score every active item and explain the score in `why`. Re-scores every active s
 
 | Param | Type | Default | Description |
 |---|---|---|---|
-| taxonomy | str | 'config/taxonomy.yaml' | Weighted keywords and favoured organisations |
 | model | Literal['auto', 'rules', 'learned'] | 'auto' | auto: the learned model once it is promoted, else rules; rules: never use it; learned: always |
 | explore | int | 3 | Feed places reserved for items the scorer is least sure about (flagged explore) |
 | protect_top | int | 15 | Exploration never picks items already in the top N |

@@ -6,7 +6,6 @@ site
 docs
 tests
 deploy/hostd
-viewer
 .env
 .pytest_cache
 **/__pycache__

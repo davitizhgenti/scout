@@ -155,7 +155,7 @@ class RawRecord:
     id: int
     source: str                 # the Item.source string the record maps to
     fetched_at: datetime
-    payload: dict[str, Any]     # the source's native record (schema_version 0: an already mapped Item)
+    payload: dict[str, Any]     # the source's native record
     feed: str = ""              # name of the configured source that produced it
     schema_version: int = 1
 
@@ -382,20 +382,15 @@ class Store:
     # -- items ------------------------------------------------------------
 
     def save_items(self, items: Iterable[Item]) -> int:
-        """Upsert items. An existing row keeps its status and earliest first_seen;
-        new rows take their status from labels (so a rebuild restores it)."""
+        """Upsert corpus items. An existing row keeps its earliest first_seen. Status lives per feed, in feed_items."""
         count = 0
         with self._tx() as db:
             for item in items:
                 row = _item_to_row(item)
-                existing = db.execute("SELECT status, first_seen, last_seen FROM items WHERE id = ?",
-                                      (item.id,)).fetchone()
+                existing = db.execute("SELECT first_seen, last_seen FROM items WHERE id = ?", (item.id,)).fetchone()
                 if existing:
-                    row["status"] = existing["status"]
                     row["first_seen"] = _min_text(existing["first_seen"], row["first_seen"])
                     row["last_seen"] = _max_text(existing["last_seen"], row["last_seen"])
-                else:
-                    row["status"] = self._status_from_labels(db, item.id) or item.status
                 row["rev"] = self._next_rev(db)
                 columns = ", ".join((*_ITEM_COLUMNS, "rev"))
                 marks = ", ".join(f":{c}" for c in (*_ITEM_COLUMNS, "rev"))
@@ -457,66 +452,12 @@ class Store:
         sql = "SELECT * FROM items"
         args: list[Any] = []
         if active_only:
-            sql += " WHERE status != 'dismissed' AND (deadline IS NULL OR deadline >= ?)"
+            sql += " WHERE deadline IS NULL OR deadline >= ?"
             args.append((today or date.today()).isoformat())
         return [_row_to_item(r) for r in self._query(sql, args)]
 
     def count_items(self) -> int:
         return self._query("SELECT count(*) FROM items")[0][0]
-
-    def _feed_where(self, q: FeedQuery) -> tuple[str, list[Any]]:
-        today = q.today or date.today()
-        where: list[str] = []
-        args: list[Any] = []
-        if q.status:
-            where.append("status = ?")
-            args.append(q.status)
-        elif not q.everything:
-            where.append("status != 'dismissed' AND (deadline IS NULL OR deadline >= ?)")
-            args.append(today.isoformat())
-        if q.kinds:
-            where.append(f"kind IN ({', '.join('?' * len(q.kinds))})")
-            args += q.kinds
-        if q.tags:
-            where.append(f"EXISTS (SELECT 1 FROM json_each(items.tags) WHERE value IN ({', '.join('?' * len(q.tags))}))")
-            args += q.tags
-        if q.not_tags:
-            where.append(f"NOT EXISTS (SELECT 1 FROM json_each(items.tags) WHERE value IN "
-                         f"({', '.join('?' * len(q.not_tags))}))")
-            args += q.not_tags
-        if q.min_score is not None:
-            where.append("score >= ?")
-            args.append(q.min_score)
-        if q.due_within is not None:
-            where.append("deadline IS NOT NULL AND deadline BETWEEN ? AND ?")
-            args += [today.isoformat(), (today + timedelta(days=q.due_within)).isoformat()]
-        if q.since is not None:
-            where.append("first_seen > ?")
-            args.append(to_iso(q.since))
-        if q.explore is not None:
-            where.append("explore = ?")
-            args.append(int(q.explore))
-        if q.source:
-            where.append("(source = :s OR source LIKE :p OR id IN (SELECT item_id FROM sightings "
-                         "WHERE source = :s OR source LIKE :p))".replace(":s", "?").replace(":p", "?"))
-            args += [q.source, q.source + ":%", q.source, q.source + ":%"]
-        if q.q:
-            match = fts_query(q.q)
-            if match:
-                where.append("id IN (SELECT id FROM items_fts WHERE items_fts MATCH ?)")
-                args.append(match)
-        return (" AND ".join(where) or "1"), args
-
-    def feed(self, q: FeedQuery) -> list[Item]:
-        where, args = self._feed_where(q)
-        order = {"deadline": "deadline IS NULL, deadline, score DESC",
-                 "newest": "first_seen DESC, score DESC"}.get(q.sort, "score IS NULL, score DESC, first_seen DESC")
-        sql = f"SELECT * FROM items WHERE {where} ORDER BY {order} LIMIT ? OFFSET ?"
-        return [_row_to_item(r) for r in self._query(sql, [*args, q.limit, q.offset])]
-
-    def count_feed(self, q: FeedQuery) -> int:
-        where, args = self._feed_where(q)
-        return self._query(f"SELECT count(*) FROM items WHERE {where}", args)[0][0]
 
     def _corpus_where(self, q: FeedQuery) -> tuple[str, list[Any]]:
         """Filters over the shared items, with no feed's opinion in them."""
@@ -595,8 +536,6 @@ class Store:
                        (item_id, label, to_iso(at or utcnow()), feed))
             if label in STATUS_LABELS:
                 db.execute("UPDATE feed_items SET status = ? WHERE feed = ? AND item_id = ?", (label, feed, item_id))
-                if not feed:                                   # legacy single-person mode
-                    db.execute("UPDATE items SET status = ? WHERE id = ?", (label, item_id))
 
     def labels(self, item_id: str | None = None, feed: str = "") -> list[Label]:
         sql, args = "SELECT item_id, label, at, feed FROM labels WHERE feed = ?", [feed]
@@ -676,11 +615,6 @@ class Store:
     def list_feed_defs(self, kind: str) -> dict[str, dict[str, Any]]:
         return {r["name"]: json.loads(r["body"]) for r in
                 self._query("SELECT name, body FROM feed_defs WHERE kind = ? ORDER BY name", (kind,))}
-
-    def adopt_legacy_labels(self, feed: str) -> int:
-        """Labels written before feeds existed have feed ''. They were this operator's: give them to `feed`."""
-        with self._tx() as db:
-            return db.execute("UPDATE labels SET feed = ? WHERE feed = ''", (feed,)).rowcount
 
     # -- per-feed items ---------------------------------------------------
 

@@ -12,7 +12,6 @@ plugins/
   formats/<name>/        feed renderers: atom, ics
 sources/<name>/          concrete providers only (real sites): greenhouse, lever, ashby, himalayas,
                          codeforces, clist, eurodesk, simplify_internships, sirop_search, sirop_feed
-viewer/                  a standalone page that shows the data; not part of the engine
 ```
 
 Dependencies point inward only, and `tests/test_boundaries.py` checks every import in the code:
@@ -60,7 +59,7 @@ person, plain eligible for another) without either being wrong.
 │ /corpus/items  /domains  /sources  /plugins  /schema  /health  /healthz  │
 └──────────────────────────────────────────────────────────────────────────┘
       ▲ pull (bearer token per feed)           ▲ push (operator token)
- calendar · feed reader · viewer · curl     changedetection.io · scripts
+ calendar · feed reader · page · curl      watchers · scripts
 ```
 
 - The **worker** is the only process that fetches, processes and trains. It is the only one that needs the ML libraries

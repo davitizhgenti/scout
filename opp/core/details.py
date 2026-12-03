@@ -198,4 +198,4 @@ class Catalog:
         }
 
     def totals(self) -> dict[str, int]:
-        return {"items": self.store.count_items(), "visible": self.store.count_feed(FeedQuery())}
+        return {"items": self.store.count_items(), "visible": self.store.count_corpus(FeedQuery())}

@@ -2,7 +2,7 @@
 
 ## The normalised Item
 
-What `/feed` and `/items` return for every opportunity, whatever its source.
+What `/corpus/items` and `/feeds/{feed}/items` return for every opportunity, whatever its source.
 
 | Field | Type | Notes |
 |---|---|---|

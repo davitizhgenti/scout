@@ -1,6 +1,6 @@
 # iCalendar feed
 
-`?format=ics` on /feed
+`?format=ics` on /feeds/{feed}/items
 
 iCalendar (RFC 5545): one all-day event per item with a deadline.
 

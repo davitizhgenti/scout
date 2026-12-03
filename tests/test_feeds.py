@@ -171,23 +171,13 @@ class TestSync:
     def test_added_updated_and_removed(self, dirs, tree, store):
         feeds = self.feeds(dirs, tree, "a", "b")
         fp = {"a": "1", "b": "1"}
-        assert sync(store, feeds, fp) == {"added": ["a", "b"], "updated": [], "removed": [], "adopted_labels": []}
+        assert sync(store, feeds, fp) == {"added": ["a", "b"], "updated": [], "removed": []}
         assert sync(store, feeds, {"a": "1", "b": "2"})["updated"] == ["b"]
         (dirs[0] / "b.yaml").unlink()
         result = sync(store, load(dirs, tree), {"a": "1"})
         assert result["removed"] == ["b"] and [f.name for f in store.list_feeds()] == ["a"]
         assert store.get_feed("a").title == "A" and store.get_feed("a").definition["title"] == "A"
 
-    def test_labels_from_before_feeds_go_to_the_default_feed(self, dirs, tree, store):
-        store.add_label("x", "up")
-        feeds = self.feeds(dirs, tree, "a", "b")
-        assert sync(store, feeds, {"a": "1", "b": "1"}, default_feed="b")["adopted_labels"] == ["b"]
-        assert [lab.item_id for lab in store.labels(feed="b")] == ["x"] and store.labels(feed="a") == []
-        assert sync(store, feeds, {"a": "1", "b": "1"}, default_feed="b")["adopted_labels"] == []     # only once
-
-    def test_without_a_default_the_first_feed_adopts(self, dirs, tree, store):
-        store.add_label("x", "up")
-        assert sync(store, self.feeds(dirs, tree, "zed", "amy"), {"zed": "1", "amy": "1"})["adopted_labels"] == ["amy"]
 
 
 class TestTokens:
@@ -233,7 +223,6 @@ class TestTheShippedSetup:
     def test_the_feeds_load_and_every_one_builds_its_stages(self, shipped):
         config, pipeline, feeds = shipped
         assert {f.name for f in feeds} >= {"quant-internships", "study-abroad"}
-        assert config.default_feed in {f.name for f in feeds}
         for feed in feeds:
             stages, fingerprint = pipeline.feed_plan(feed)
             assert [s.use for s, _ in stages] == ["match", "eligibility", "rank"], feed.name
@@ -335,7 +324,7 @@ class TestTheRegistry:
     def test_a_pipeline_sees_an_edit_made_in_the_page(self, tmp_path, fake_sources, store):
         from opp.core.pipeline import Config, Pipeline
         from opp.testing import make_http, write_project
-        pipeline = Pipeline(Config.load(write_project(tmp_path), data_dir=tmp_path / "data"), store,
+        pipeline = Pipeline(Config.load(write_project(tmp_path, feeds=False), data_dir=tmp_path / "data"), store,
                             http=make_http(fake_sources), device="cpu")
         assert len(pipeline.feedset()) == 0
         store.save_feed_def("feed", "mine", {"title": "Mine"})

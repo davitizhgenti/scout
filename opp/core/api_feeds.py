@@ -1,8 +1,7 @@
 """The routes that serve opportunities: one feed's ranked items, the shared corpus, topics, and who may see what.
 
-A request is scoped before it reaches a handler. `/feeds/{feed}/...` is that feed (its token or the operator's);
-the old single-person addresses (`/feed`, `/items`) are aliases for the default feed when `auth: none`, or for the
-legacy single list when no feeds are defined. Handlers never see the difference: they get a `View`."""
+A request is scoped before it reaches a handler: `/feeds/{feed}/...` is that feed, readable with its own token or the
+operator's. Handlers get a `View`."""
 
 from __future__ import annotations
 
@@ -78,17 +77,17 @@ def opportunity_entry(c: Combined, sources: list[str]) -> dict[str, Any]:
 
 @dataclass
 class View:
-    """One list of items as one reader sees it: a feed's, or (no feeds defined) the legacy single list."""
+    """One feed's list of items as its reader sees it."""
 
     store: Store
     catalog: Catalog
-    feed: str | None
+    feed: str
 
     def list(self, q: FeedQuery) -> list[Item]:
-        return self.store.feed_view(self.feed, q) if self.feed else self.store.feed(q)
+        return self.store.feed_view(self.feed, q)
 
     def count(self, q: FeedQuery) -> int:
-        return self.store.count_feed_view(self.feed, q) if self.feed else self.store.count_feed(q)
+        return self.store.count_feed_view(self.feed, q)
 
     def ranked(self, q: FeedQuery) -> list[Item]:
         """Score order, with places reserved for items the ranker flagged as explore."""
@@ -98,10 +97,10 @@ class View:
         return main[: q.limit - len(reserved)] + reserved
 
     def get(self, item_id: str) -> Item:
-        item = self.store.get_feed_item(self.feed, item_id) if self.feed else self.store.get_item(item_id)
+        item = self.store.get_feed_item(self.feed, item_id)
         if item is None:
-            hint = f"; GET /feeds/{self.feed}/explain/{item_id} says whether the feed dropped it" if self.feed else ""
-            raise HTTPException(404, f"no item {item_id!r}{' in this feed' if self.feed else ''}{hint}")
+            raise HTTPException(404, f"no item {item_id!r} in this feed; "
+                                     f"GET /feeds/{self.feed}/explain/{item_id} says whether the feed dropped it")
         return item
 
 
@@ -145,23 +144,12 @@ class Access:
 
         return principal, admin
 
-    def legacy_feed(self) -> str | None:
-        """The feed the old single-person addresses mean, None for the legacy single list."""
-        if not len(self.feeds):
-            return None
-        if self.config.auth == "none":
-            names = [f.name for f in self.feeds]
-            return self.config.default_feed if self.config.default_feed in names else names[0]
-        raise HTTPException(404, "this address is the single-person one; use /feeds/{feed}/items with a feed token")
-
 
 def register(app: FastAPI, access: Access, store: Store, catalog: Catalog, formats: dict[str, Format], config: Config) -> tuple:
     principal, admin = access.make()
 
     def scope(request: Request, who: Principal = Depends(principal)) -> View:
-        name = request.path_params.get("feed")
-        if name is None:
-            return View(store, catalog, access.legacy_feed())
+        name = request.path_params["feed"]
         if not who.can_read(name):                               # before the existence check: tokens learn nothing about other feeds
             raise HTTPException(403, "this token belongs to another feed")
         if access.feeds.get(name) is None:
@@ -299,12 +287,11 @@ def register(app: FastAPI, access: Access, store: Store, catalog: Catalog, forma
             raise HTTPException(404, f"no profile {name!r} made in the page")
         return Response(status_code=204)
 
-    # -- a feed's items (and the old single-person addresses) ----------------------------------------
+    # -- a feed's items ------------------------------------------------------------------------------
 
     @app.get("/feeds/{feed}/items", tags=["feeds"], response_model=ItemsResponse,
              responses={**DENIED, **NOT_FOUND, 200: {"description": "JSON by default; with `format=ics` or `format=atom` a calendar or Atom document", "content": CALENDAR},
                         400: {"description": "Unknown format"}})
-    @app.get("/items", tags=["items"], response_model=ItemsResponse, include_in_schema=False)
     def items(
         view: View = Depends(scope),
         kind: list[str] = Query(default=[], description="Only these kinds; repeat the parameter for several"),
@@ -337,29 +324,7 @@ def register(app: FastAPI, access: Access, store: Store, catalog: Catalog, forma
         return {"total": view.count(query), "offset": offset, "count": len(found),
                 "items": [{**item_summary(i, sources.get(i.id, [])), "source": i.source} for i in found]}
 
-    @app.get("/feed", tags=["items"], include_in_schema=False)
-    def legacy_feed(view: View = Depends(scope), kind: list[str] = Query(default=[]), tag: list[str] = Query(default=[]),
-                    not_tag: list[str] = Query(default=[]), min_score: float | None = Query(None),
-                    due_within: int | None = Query(None, ge=0), since: datetime | None = Query(None),
-                    status: Literal["new", "saved", "applied", "dismissed"] | None = Query(None), q: str | None = Query(None),
-                    sort: Literal["score", "deadline"] = Query("score"), limit: int = Query(50, ge=1, le=500),
-                    format: str = Query("json")) -> Any:
-        """The original single-person address: the same list as /items, in its original shape."""
-        query = FeedQuery(kinds=kind, tags=tag, not_tags=not_tag, min_score=min_score, due_within=due_within, since=since,
-                          status=status, q=q, sort=sort, limit=limit)
-        found = view.ranked(query) if sort == "score" else view.list(query)
-        if format == "json":
-            sources = store.sources_for(i.id for i in found)
-            return {"generated_at": to_iso(utcnow()), "count": len(found),
-                    "items": [item_summary(i, sources.get(i.id, [])) for i in found]}
-        renderer = formats.get(format)
-        if renderer is None:
-            raise HTTPException(400, f"unknown format {format!r}; available: json, {', '.join(formats)}")
-        return Response(renderer.render(found), media_type=renderer.media_type)
-
     @app.get("/feeds/{feed}/items/{item_id}", tags=["feeds"], response_model=ItemDetail, responses={**DENIED, **NOT_FOUND})
-    @app.get("/items/{item_id}", tags=["items"], response_model=ItemDetail, include_in_schema=False)
-    @app.get("/feed/{item_id}", include_in_schema=False)
     def item_detail(item_id: str = Path(description="The item's id, from any listing"), view: View = Depends(scope)) -> dict[str, Any]:
         """Everything known about one item as this feed sees it: all its fields, the verdict and score breakdown,
         every place that reported it with that source's native record, and the labels given to it in this feed."""
@@ -367,12 +332,11 @@ def register(app: FastAPI, access: Access, store: Store, catalog: Catalog, forma
         return catalog.item(item_id, feed=view.feed)
 
     @app.post("/feeds/{feed}/items/{item_id}/label", tags=["feedback"], response_model=LabelResult, responses={**DENIED, **NOT_FOUND})
-    @app.post("/feed/{item_id}/label", include_in_schema=False)
     def label(body: LabelIn, item_id: str = Path(description="The item's id"), view: View = Depends(scope)) -> dict[str, Any]:
         """Give feedback to this feed. `up` and `down` teach its ranker (keyword weights shift at once; a model is trained
         after about 100 labels). `saved`, `applied` and `dismissed` also set the item's status in this feed only."""
         view.get(item_id)
-        store.add_label(item_id, body.label, feed=view.feed or "")
+        store.add_label(item_id, body.label, feed=view.feed)
         return {"id": item_id, "label": body.label, "status": view.get(item_id).status}
 
     @app.get("/feeds/{feed}/explain/{item_id}", tags=["feeds"], response_model=Explanation, responses={**DENIED, **NOT_FOUND})

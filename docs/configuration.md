@@ -5,9 +5,8 @@ in the engine's code.
 
 | File | Purpose |
 |---|---|
-| [`pipeline.yaml`](#pipelineyaml) | which sources, stages, formats and jobs run, with their parameters, plus your eligibility profile |
-| [`profile.md`](#profilemd) | your CV, goals and example opportunities; relevance is measured against it |
-| [`taxonomy.yaml`](#taxonomyyaml) | weighted keywords and favoured organisations |
+| [`pipeline.yaml`](#pipelineyaml) | which sources, stages, formats and jobs run, with their parameters |
+| [`feeds/`, `profiles/`](feeds.md) | what each feed looks for ([interests](#interests)) and who each person is |
 | [`recurring.yaml`](#recurringyaml) | annual programmes with no feed that you maintain by hand |
 | [`kind_examples.yaml`](#kind_examplesyaml) | example titles per kind, for the kind classifier |
 | [`.env`](#environment-and-secrets) | secrets and per-machine settings (never committed) |
@@ -22,17 +21,14 @@ naming the entry, then makes a live request per source.
 | Key | Default | Meaning |
 |---|---|---|
 | `device` | `auto` | `auto` (use CUDA if available), `cuda` or `cpu`. Only matters for the ML stages. |
-| `profile` | none | Path to `profile.md`, relative to the project root. |
 | `contact` | `$OPP_CONTACT` | An address put in the User-Agent of every request, so a site can reach you. `$OPP_CONTACT` overrides it, so the address can be kept out of the file (a hostd secret, say). |
 | `solver` | none | Address of a [FlareSolverr](operations.md#flaresolverr-cloudflare-protected-pages) instance, e.g. `http://flaresolverr:8191/v1`. Only sources that need it use it. `$OPP_SOLVER` overrides it. |
-| `cors_origins` | `[]` | Web pages allowed to **read** the API from a browser, e.g. `["null"]` for [`viewer/index.html`](operations.md#the-viewer) opened from disk. Writes are never allowed from a browser. |
 | `sources_dir` | `sources` | Folder of source plugins (`$OPP_SOURCES` overrides). Relative paths are from the project root. |
 | `plugins_dir` | `plugins` | Folder holding `connectors/`, `stages/`, `formats/` (`$OPP_PLUGINS` overrides). |
 | `feeds_dir` | `config/feeds` | One YAML file per feed: what a person or interest wants. `$OPP_FEEDS` overrides. |
 | `profiles_dir` | `config/profiles` | One YAML file per person: the eligibility facts shared by their feeds. `$OPP_PROFILES` overrides. |
 | `domains` | `config/domains.yaml` | The topic vocabulary feeds choose from. `$OPP_DOMAINS` overrides. |
 | `auth` | `tokens` | `tokens`: every API call needs a bearer token; `none`: open, for one local user and the [web page](page.md). `$OPP_AUTH` overrides it. |
-| `default_feed` | first feed | The feed that the old `/feed` and `/items` addresses serve under `auth: none`, and the owner of labels written before feeds existed. |
 | `edit_interests` | `true` | Whether the [web page](feeds.md#from-the-web-page) may create, change and delete feeds and profiles. `false` makes interests read-only there (files only). With tokens enforced, only the operator token may edit. |
 | `sources` | `[]` | The [sources](#sources) to run. |
 | `stages` | `[]` | The [stages](#stages), in processing order. |
@@ -108,7 +104,7 @@ The eligibility profile is explained in [Eligibility](eligibility.md).
 ### Formats
 
 ```yaml
-formats: [atom, ics]      # ?format=atom and ?format=ics on /feed (JSON is built in)
+formats: [atom, ics]      # ?format=atom and ?format=ics on /feeds/{feed}/items (JSON is built in)
 ```
 
 Give parameters by using the long form: `- use: ics` then `name: My deadlines`. See [atom](reference/formats/atom.md) and
@@ -126,39 +122,14 @@ jobs:
 A job is an interval (`15m`, `1h`), a daily time (`04:00`) or a weekly time (`sun 03:00`, three-letter day). These three are
 the only jobs; the values above are the defaults. Times use the container's `TZ`.
 
-## profile.md
+## Interests
 
-Free text that describes you and what you are looking for. It is used two ways: as the keyword query for relevance (every
-word counts), and, with embeddings, each bullet or paragraph with at least four words is encoded separately and an item is
-compared with the **closest** one. So write several concrete descriptions rather than one summary:
-
-```markdown
-## About me
-- Third-year bachelor's student in computer science and economics, graduating 2028.
-- Strong in probability, statistics and algorithms; Python and C++.
-
-## Opportunities I would definitely apply to
-- Quantitative trading internship at a firm in Europe: market making, options, probability puzzles.
-- Summer research fellowship in machine learning or optimisation, open to students of other universities.
-- Fully funded master's scholarship in quantitative finance or computer science.
-```
-
-Ten to twenty such descriptions work well. Headings are ignored. After editing it, `opp process --all` re-scores everything.
-
-## taxonomy.yaml
-
-```yaml
-tiers:
-  A: [quantitative trader, market making, derivatives]     # +3 each
-  B: [machine learning, probability, "c++"]                # +2
-  C: [python, sql, finance, summer school]                 # +1
-  negative: [sales, senior, principal, "10+ years"]        # -3
-orgs: [Jane Street, Optiver, IMC, ETH Zurich, CERN]        # +2 prior for the organisation
-```
-
-Terms match whole words, case-insensitively, in the title, organisation and description (`"c++"` matches `C++` but not `c`).
-The tier sum is capped; see [Ranking](ranking.md#taxonomy-025). An organisation matches when its name starts with a listed
-one or the reverse (`drweng` matches `DRW`). Your `up` and `down` labels adjust individual terms by up to ±1.
+What you are looking for lives in each feed: its description (what relevance is measured against), its weighted keywords
+and its favoured organisations. See [Feeds and profiles](feeds.md#a-feed). Write the description as several concrete
+sentences, one per kind of opportunity you would apply to: with embeddings each bullet or paragraph of four words or more is
+compared separately, and an item counts as close to the **closest** one. Keywords match whole words, case-insensitively, in
+the title, organisation and description (`"c++"` matches `C++` but not `c`); an organisation matches when its name starts
+with a listed one or the reverse (`drweng` matches `DRW`). Your `up` and `down` labels adjust individual terms by up to ±1.
 
 ## recurring.yaml
 

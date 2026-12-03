@@ -53,7 +53,7 @@ was fetched, and one *sighting* (which source said it, at which address).
 
 *Writes nothing on the item*; vectors go to the `vectors` table. Encodes title, organisation and the start of the
 description with a sentence-transformer (default: a multilingual MiniLM, which handles Dutch, German and Bulgarian), and
-each paragraph of `profile.md`, once per model. Without the ML libraries the stage logs a warning and does nothing.
+each paragraph of every feed's description, once per model. Without the ML libraries the stage logs a warning and does nothing.
 
 ## 3. dedup: merge the same opportunity
 

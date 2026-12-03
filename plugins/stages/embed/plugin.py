@@ -20,7 +20,7 @@ from opp.core.registry import stage
 
 
 def profile_paragraphs(profile: str) -> list[str]:
-    """Bullets and paragraphs of profile.md that carry content (headings dropped)."""
+    """Bullets and paragraphs of the interest text that carry content (headings dropped)."""
     parts = re.split(r"\n\s*\n|\n\s*[-*]\s+", profile)
     out = []
     for part in parts:

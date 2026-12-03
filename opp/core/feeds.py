@@ -309,9 +309,8 @@ class Tokens:
 
 # -- syncing to the database --------------------------------------------------------------------------------
 
-def sync(store, feeds: FeedSet, fingerprints: dict[str, str], default_feed: str | None = None) -> dict[str, list[str]]:
-    """Make the database match the files: add new feeds, update changed ones, remove deleted ones. Labels written
-    before feeds existed are given to `default_feed` (or the first feed)."""
+def sync(store, feeds: FeedSet, fingerprints: dict[str, str]) -> dict[str, list[str]]:
+    """Make the database match the files: add new feeds, update changed ones, remove deleted ones."""
     before = {f.name: f for f in store.list_feeds()}
     added, updated = [], []
     for feed in feeds:
@@ -322,11 +321,7 @@ def sync(store, feeds: FeedSet, fingerprints: dict[str, str], default_feed: str 
             updated.append(feed.name)
         store.upsert_feed(feed.name, feed.title, feed.stored_definition(), fp)
     removed = store.prune_feeds(f.name for f in feeds)
-    adopted = []
-    target = default_feed if default_feed in feeds.feeds else next(iter(feeds.feeds), None)
-    if target and store.adopt_legacy_labels(target):
-        adopted.append(target)
-    return {"added": added, "updated": updated, "removed": removed, "adopted_labels": adopted}
+    return {"added": added, "updated": updated, "removed": removed}
 
 
 # -- explaining a decision -----------------------------------------------------------------------------------

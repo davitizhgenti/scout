@@ -48,7 +48,7 @@ class Context:
     log: logging.Logger
     base: Path                  # paths in the config resolve against this
     data_dir: Path
-    profile: str = ""           # the text relevance is measured against (a feed's interests; legacy: profile.md)
+    profile: str = ""           # the text relevance is measured against: the feed's interests (empty for corpus stages)
     feed: FeedContext | None = None
     # Shared with the code that runs the stages, so what a stage decides about a dropped or matched item is not lost:
     drops: dict[str, str] = field(default_factory=dict)           # item id -> why a stage removed it
@@ -57,7 +57,7 @@ class Context:
     def drop(self, item_id: str, reason: str) -> None:
         self.drops[item_id] = reason
 
-    # -- scoped to the feed (or, without one, to the single legacy "feed" named "") ----------------
+    # -- scoped to the feed (a corpus stage, with no feed, sees the shared scope "") ----------------
 
     @property
     def scope(self) -> str:
@@ -91,12 +91,12 @@ class Context:
         return f"embed.profile:{self.feed.name}" if self.feed else "embed.profile"
 
     def meta_key(self, name: str) -> str:
-        """A key in the meta table, private to this feed (or the legacy scope)."""
+        """A key in the meta table, private to this feed (or the shared scope)."""
         return f"{name}:{self.feed.name}" if self.feed else name
 
     @property
     def scoped_models_dir(self) -> Path:
-        """Where this scope keeps what it learned: models/<feed>/ for a feed, models/ for the legacy scope."""
+        """Where this scope keeps what it learned: models/<feed>/ for a feed, models/ for the shared scope."""
         path = self.models_dir / self.feed.name if self.feed else self.models_dir
         path.mkdir(parents=True, exist_ok=True)
         return path
@@ -153,41 +153,6 @@ class Source(Plugin):
         """Live smoke test; sources with several targets override it to report each."""
         count = sum(1 for _ in self.fetch(ctx))
         return [CheckResult(self.instance_name, count > 0, f"{count} items")]
-
-
-class MultiSource(Source):
-    """A source with several independent targets (boards, feeds). One failing
-    target is logged and skipped; the fetch fails only if every target fails."""
-
-    def targets(self) -> list[str]:
-        raise NotImplementedError
-
-    def fetch_target(self, target: str, ctx: Context) -> Iterable[Item]:
-        raise NotImplementedError
-
-    def fetch(self, ctx: Context) -> Iterable[Item]:
-        targets = self.targets()
-        errors: list[str] = []
-        for target in targets:
-            try:
-                items = list(self.fetch_target(target, ctx))
-            except Exception as exc:
-                ctx.log.warning("%s: target %s failed: %s", self.instance_name, target, exc)
-                errors.append(target)
-                continue
-            yield from items
-        if targets and len(errors) == len(targets):
-            raise RuntimeError(f"every target failed: {', '.join(errors)}")
-
-    def check(self, ctx: Context) -> list[CheckResult]:
-        results = []
-        for target in self.targets():
-            try:
-                count = sum(1 for _ in self.fetch_target(target, ctx))
-                results.append(CheckResult(target, count > 0, f"{count} items"))
-            except Exception as exc:
-                results.append(CheckResult(target, False, str(exc)[:200]))
-        return results
 
 
 class Stage(Plugin):

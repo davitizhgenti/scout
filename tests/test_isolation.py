@@ -134,25 +134,24 @@ class TestFeedsStayApart:
 
 
 class TestOpenModes:
-    def test_auth_none_opens_everything_and_aliases_the_default_feed(self, pipeline):
+    def test_auth_none_opens_every_feed(self, pipeline):
         pipeline.process_feeds()
-        pipeline.config.auth, pipeline.config.default_feed = "none", "ml"
+        pipeline.config.auth = "none"
         client = TestClient(create_app(pipeline.config, pipeline.store))
         assert client.get("/feeds/quant/items").status_code == 200
-        assert {i["title"] for i in client.get("/items").json()["items"]} == {"EU Only Analyst", "ML Researcher", "Quant ML Hybrid"}
-        assert client.get("/feed").json()["count"] == 3
+        assert {i["title"] for i in client.get("/feeds/ml/items").json()["items"]} == {"EU Only Analyst", "ML Researcher", "Quant ML Hybrid"}
 
-    def test_with_tokens_the_old_addresses_point_at_the_new_ones(self, api):
+    def test_the_single_person_addresses_are_gone(self, api):
         client, t = api
-        r = get(client, "/items", t["admin"])
-        assert r.status_code == 404 and "/feeds/{feed}/items" in r.json()["detail"]
+        for path in ("/feed", "/items", "/items/x"):
+            assert get(client, path, t["admin"]).status_code == 404
 
-    def test_without_feeds_the_single_person_mode_is_open(self, tmp_path, fake_sources, store):
+    def test_without_feeds_the_api_is_open(self, tmp_path, fake_sources, store):
         from opp.core.pipeline import Config
         from opp.testing import write_project
-        config = Config.load(write_project(tmp_path), data_dir=tmp_path / "data")
+        config = Config.load(write_project(tmp_path, feeds=False), data_dir=tmp_path / "data")
         client = TestClient(create_app(config, store))
-        assert client.get("/feed").status_code == 200 and client.get("/sources").status_code == 200
+        assert client.get("/feeds").json()["count"] == 0 and client.get("/sources").status_code == 200
 
 
 def test_health_reports_each_feeds_last_run(api):

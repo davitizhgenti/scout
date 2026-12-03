@@ -18,7 +18,6 @@ from pathlib import Path
 from typing import Any
 
 SAMPLE_PIPELINE = """
-profile: config/profile.md
 contact: you@example.com
 stages:
   - use: normalize
@@ -52,7 +51,7 @@ title: Programmes and internships for a student
 description: Everything the sample sources offer, ranked for a student.
 profile: student
 interests:
-  description_file: config/profile.md
+  description: A trading internship, a research fellowship or a summer school in Europe.
 matching: {min_word_overlap: 0}
 """
 SAMPLE_DRAFT = {"title": "Reading list", "description": "Things worth reading about quantitative finance.",
@@ -77,7 +76,7 @@ def sample_client():
     from opp.testing import FakeWeb, make_http, write_project
 
     work = Path(tempfile.mkdtemp(prefix="opp-docs-"))
-    config_path = write_project(work, SAMPLE_PIPELINE.replace("{repo}", str(repo)))
+    config_path = write_project(work, SAMPLE_PIPELINE.replace("{repo}", str(repo)), feeds=False)
     config = Config.load(config_path, data_dir=work / "data")
     (work / "config").joinpath("domains.yaml").write_text((repo / "config/domains.yaml").read_text())
     for folder, name, text in ((config.profiles_dir, "student", SAMPLE_PROFILE), (config.feeds_dir, "study-abroad", SAMPLE_FEED)):
@@ -291,7 +290,7 @@ def _render_api_md(registered: tuple) -> str:
            "sees every feed and may call `/ingest`. `opp feed token NAME` prints a feed's token once (only a hash is stored); "
            "`opp feed token --admin` does the same for the operator. On `GET`, `?token=<token>` also works, for calendars and "
            "feed readers that cannot set headers; URLs end up in logs, so treat such a link as a password. "
-           "With `auth: none`, or no feeds defined, the API is open and `/feed` and `/items` mean the default feed. "
+           "With `auth: none`, or no feeds defined, the API is open. "
            "A token for another feed is refused with `403`, a missing or unknown one with `401`.",
            "- **The page:** `GET /` serves the [web page](page.md), which uses `/opportunities`, `/feeds`, `/feeds/preview`, `/corpus/items` and "
            "`/domains` in open mode (`auth: none`). `GET /healthz` is a liveness check for a supervisor; `GET /health` also says whether "
@@ -306,11 +305,9 @@ def _render_api_md(registered: tuple) -> str:
            "- **Errors:** `401`/`403` for a missing, unknown or foreign token, `404` for an unknown feed, item or source, `400` for an "
            "unknown format, `422` for a parameter of the wrong type or out of range (the body lists what is wrong), `503` from "
            "`/health` when processing is stale. Error bodies are `{\"detail\": \"...\"}`.",
-           "- **Browsers:** a web page can read the API only if its origin is listed under `cors_origins` in `pipeline.yaml`; "
-           "writes (label, ingest) are never allowed from a web page.",
-           "- **Former names:** the single-person addresses `/feed`, `/feed/{id}`, `/items` and `/items/{id}` still answer, as aliases "
-           "for the default feed, when `auth: none` (or no feeds are defined); `/sources/recurring`, `/sources/imap` and "
-           "`/sources/ingest` resolve to `curated_file`, `mailbox` and `push`.\n",
+           "- **Browsers:** only the page the API serves itself (`/`) can use it; other web pages are refused.",
+           "- **Former names:** `/sources/recurring`, `/sources/imap` and `/sources/ingest` resolve to `curated_file`, `mailbox` "
+           "and `push`.\n",
            "## Endpoints\n"]
     tag_desc = {t["name"]: t["description"] for t in spec.get("tags", [])}
     by_tag: dict[str, list[tuple[str, str, dict]]] = {}

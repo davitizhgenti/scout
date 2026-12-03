@@ -565,7 +565,7 @@ async function showStatus() {
   const table = (head, rows) => el("table", {}, el("tr", {}, head.map((h) => el("th", {}, h))), rows);
   return el("div", {},
     el("div", { class: "banner" + (health.status === "ok" ? "" : " bad") }, health.status === "ok" ? "Everything is current." : "Processing is stale: the worker has not finished a run in 6 hours. Is it running?",
-      el("span", { class: "muted" }, ` ${health.items} opportunities stored · ${health.device === "cuda" ? "using the GPU" : "running on the CPU"} · ranking by ${health.model.live || "rules"}`)),
+      el("span", { class: "muted" }, ` ${health.items} opportunities stored · ${health.device === "cuda" ? "using the GPU" : "running on the CPU"} · ranking by ${Object.values(health.feeds || {}).some((f) => f.scorer && f.scorer.live === "learned") ? "learned models" : "rules"}`)),
     el("h2", {}, "Your interests"),
     table(["Interests", "Kept", "Rejected", "Last updated", ""], feeds.feeds.map((f) => el("tr", {}, el("td", {}, f.title || f.name), el("td", {}, String(f.items)), el("td", {}, String(f.dropped)),
       el("td", {}, f.last_processed ? ago(f.last_processed) : el("span", { class: "warn" }, "not yet")), el("td", {}, el("button", { class: "btn small", onclick: () => go("interests/" + f.name) }, "Open"))))),

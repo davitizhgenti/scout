@@ -23,7 +23,7 @@ class TestConfig:
     def test_paths_resolve_against_the_config_parent(self, tmp_path):
         config = load(tmp_path, PIPELINE_YAML)
         assert config.base == tmp_path
-        assert config.resolve("config/profile.md") == tmp_path / "config" / "profile.md"
+        assert config.resolve("config/recurring.yaml") == tmp_path / "config" / "recurring.yaml"
         assert [s.name for s in config.sources] == ["recurring", "greenhouse", "remotive"]
         assert config.sources[2].every == "auto" and config.sources[2].params["items"] == "jobs"
 
@@ -48,6 +48,10 @@ class TestConfig:
     def test_errors(self, tmp_path, yaml_text, message):
         with pytest.raises(ConfigError, match=message):
             Pipeline(load(tmp_path, yaml_text), Store(":memory:"), device="cpu")
+
+    def test_retired_single_person_keys_are_ignored(self, tmp_path):
+        config = load(tmp_path, "profile: config/profile.md\ndefault_feed: x\n" + PIPELINE_YAML)
+        assert not hasattr(config, "profile") and not hasattr(config, "default_feed")
 
     def test_missing_file(self, tmp_path):
         with pytest.raises(ConfigError, match="not found"):
@@ -98,7 +102,7 @@ class TestJobs:
             pipeline.collect(name)
         saved = pipeline.process()
         assert saved > 0 and store.pending_raw() == []
-        feed = store.feed(FeedQuery(limit=100))
+        feed = store.feed_view("me", FeedQuery(limit=100))
         titles = {i.title for i in feed}
         assert "Quantitative Trader Intern 2027" in titles
         assert "Senior Software Engineer" not in titles      # eligibility: seniority and location
@@ -112,12 +116,12 @@ class TestJobs:
     def test_rebuild_from_raw_log_keeps_labels(self, pipeline, store):
         pipeline.collect("greenhouse")
         pipeline.process()
-        intern = next(i for i in store.feed(FeedQuery()) if "Intern" in i.title)
-        store.add_label(intern.id, "applied")
+        intern = next(i for i in store.feed_view("me", FeedQuery()) if "Intern" in i.title)
+        store.add_label(intern.id, "applied", feed="me")
         before = store.count_items()
         pipeline.process(rebuild=True)
         assert store.count_items() == before
-        assert store.get_item(intern.id).status == "applied"
+        assert store.get_feed_item("me", intern.id).status == "applied"
 
     def test_failing_stage_is_skipped(self, pipeline, store, monkeypatch):
         cls = registry.get("stage", "classify")
@@ -128,8 +132,8 @@ class TestJobs:
 
     def test_train_reports_each_learning_stage(self, pipeline):
         reports = pipeline.train()
-        assert set(reports) == {"classify", "rank"}
-        assert reports["rank"]["live"] == "rules"
+        assert set(reports) == {"classify", "rank@me"}
+        assert reports["rank@me"]["live"] == "rules"
 
     def test_backup(self, pipeline, tmp_path):
         path = pipeline.backup()

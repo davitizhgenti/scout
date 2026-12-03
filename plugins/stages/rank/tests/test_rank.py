@@ -7,24 +7,18 @@ import pytest
 from opp.testing import TODAY, make_item
 from opp_plugins.stages.rank.plugin import FEATURES, Rank, Taxonomy, precision_at, urgency
 
-TAXONOMY = """
-tiers:
-  A: [market making, options, quantitative trader]
-  B: ["c++", probability]
-  C: [python]
-  negative: [sales]
-orgs: [Jane Street, DRW, SIG]
-"""
+TAXONOMY = Taxonomy(tiers={"A": ["market making", "options", "quantitative trader"], "B": ["c++", "probability"],
+                           "C": ["python"], "negative": ["sales"]}, orgs=["Jane Street", "DRW", "SIG"])
 PROFILE = "Quantitative trading internship. Market making in options. Probability and C++."
 T0 = datetime(2026, 6, 1, tzinfo=timezone.utc)
 
 
 @pytest.fixture
-def rank(tmp_path, monkeypatch):
-    (tmp_path / "config").mkdir(exist_ok=True)
-    (tmp_path / "config" / "taxonomy.yaml").write_text(TAXONOMY)
+def rank(monkeypatch):
     monkeypatch.setattr(Rank, "today", staticmethod(lambda: TODAY))
-    return Rank(Rank.Params(explore=3, protect_top=2))
+    stage = Rank(Rank.Params(explore=3, protect_top=2))
+    stage._taxonomy = TAXONOMY          # a feed's keywords; these tests run in the shared scope, over the whole corpus
+    return stage
 
 
 @pytest.fixture

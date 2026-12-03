@@ -78,7 +78,7 @@ Everything that survives gets exactly one verdict, written to `item.eligibility.
 | `no_sponsorship` | refuses sponsorship or wants an existing right to work |
 | `outside_region` | onsite outside your `region` |
 
-Filter on them: `/feed?tag=eligible`, `/feed?kind=internship&tag=needs_visa&not_tag=outside_region`.
+Filter on them: `/feeds/<feed>/items?tag=eligible`, `/feeds/<feed>/items?kind=internship&tag=needs_visa&not_tag=outside_region`.
 
 ## Defaults for work rights
 
@@ -96,5 +96,5 @@ current rules before booking travel.
 - The visa rules are *your* configuration, not legal advice. Confirm work and travel rights with the university's
   international office or the embassy before relying on them.
 
-To see why an item has its verdict, open it: `/items/<id>` shows the reasons, the text and the keys that were detected under
+To see why an item has its verdict, open it: `/feeds/<feed>/items/<id>` shows the reasons, the text and the keys that were detected under
 `eligibility`. To apply a changed profile to everything already collected: `opp process --all`.

@@ -2,8 +2,8 @@
 
 Rules score (always computed, from day one):
 
-    0.35 relevance   BM25 against profile.md and liked items; cosine with vectors
-    0.25 taxonomy    weighted keyword hits from taxonomy.yaml (+ feedback nudges), capped
+    0.35 relevance   BM25 against the feed's description and liked items; cosine with vectors
+    0.25 taxonomy    weighted keyword hits from the feed's keywords (+ feedback nudges), capped
     0.20 urgency     by days to deadline
     0.10 kind        prior per kind
     0.10 trust       official source 1.0, aggregator 0.4, +0.1 per extra sighting
@@ -23,7 +23,6 @@ from datetime import date, timedelta
 from typing import Any, Callable, ClassVar, Literal
 
 import numpy as np
-import yaml
 from pydantic import BaseModel, Field
 from rank_bm25 import BM25Okapi
 
@@ -90,16 +89,6 @@ class Taxonomy:
         }
         self._orgs = [(org, _norm_org(org)) for org in self.orgs]
 
-    @classmethod
-    def load(cls, path) -> Taxonomy:
-        data = yaml.safe_load(path.read_text()) or {}
-        tiers = data.get("tiers") or {}
-        unknown = set(tiers) - set(TIER_WEIGHTS)
-        if unknown:
-            raise ValueError(f"{path}: unknown tiers {', '.join(sorted(unknown))}")
-        return cls(tiers={t: [str(x) for x in terms or []] for t, terms in tiers.items()},
-                   orgs=[str(o) for o in data.get("orgs") or []])
-
     def hits(self, text: str) -> dict[str, list[str]]:
         lowered = text.lower()
         return {tier: [term for term, p in patterns if p.search(lowered)]
@@ -145,7 +134,6 @@ class Rank(Stage):
     today: ClassVar[Callable[[], date]] = date.today
 
     class Params(BaseModel):
-        taxonomy: str = Field("config/taxonomy.yaml", description="Weighted keywords and favoured organisations")
         model: Literal["auto", "rules", "learned"] = Field("auto", description="auto: the learned model once it is promoted, else rules; rules: never use it; learned: always")
         explore: int = Field(3, description="Feed places reserved for items the scorer is least sure about (flagged explore)")
         protect_top: int = Field(15, description="Exploration never picks items already in the top N")
@@ -163,14 +151,11 @@ class Rank(Stage):
         self._taxonomy: Taxonomy | None = None
 
     def taxonomy(self, ctx: Context) -> Taxonomy:
-        """The feed's own keywords and organisations when it has any, else the shared taxonomy file."""
+        """The feed's weighted keywords and favoured organisations (none outside a feed)."""
         if self._taxonomy is None:
             feed = ctx.feed
-            if feed is not None and (feed.keywords or feed.orgs):
-                self._taxonomy = Taxonomy(tiers={t: list(w) for t, w in feed.keywords.items()}, orgs=list(feed.orgs))
-            else:
-                path = ctx.path(self.params.taxonomy)
-                self._taxonomy = Taxonomy.load(path) if path.exists() else Taxonomy()
+            self._taxonomy = (Taxonomy(tiers={t: list(w) for t, w in feed.keywords.items()}, orgs=list(feed.orgs))
+                              if feed is not None else Taxonomy())
         return self._taxonomy
 
     # -- run --------------------------------------------------------------

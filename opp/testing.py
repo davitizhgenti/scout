@@ -24,12 +24,8 @@ PLUGINS = REPO / "plugins"
 TODAY = date.today()
 
 
-def fixture_text(name: str) -> str:
-    return (FIXTURES / name).read_text()
-
-
 def fixture_json(name: str) -> Any:
-    return json.loads(fixture_text(name))
+    return json.loads((FIXTURES / name).read_text())
 
 
 def source_fixture(test_file: str, name: str) -> str:
@@ -100,7 +96,6 @@ def make_http(web: FakeWeb) -> Http:
 REPO_CONFIG = REPO / "config"
 
 PIPELINE_YAML = """
-profile: config/profile.md
 contact: test@example.com
 sources:
   - use: recurring
@@ -139,17 +134,56 @@ FAKE_ROUTES = {
 }
 
 
-def write_project(root: Path, pipeline_yaml: str = PIPELINE_YAML) -> Path:
-    """A config/ directory like the shipped one, with a test pipeline.yaml. The repo's
-    sources/ and plugins/ folders are used unless the yaml sets them itself."""
+FEED = "me"                       # the test project's one feed: /feeds/me/items
+
+FEED_YAML = """
+title: Me
+profile: me
+interests:
+  description: |
+    ## Goals
+    - A quantitative trading or quantitative research internship at a proprietary trading firm in Europe.
+    - A fully funded master's in quantitative finance, computer science or economics.
+    - A summer research fellowship in machine learning, optimisation or probability.
+    ## Opportunities I would apply to
+    - Quantitative Trader Intern in Amsterdam: market making in options and derivatives, probability puzzles.
+    - Quantitative Research Internship: statistics, time series and machine learning on market data, Python and C++.
+    - Estimathon, datathon or trading competition such as IMC Prosperity, open to university students.
+    - Erasmus+ exchange semester or summer school abroad.
+  keywords:
+    A: [quantitative trader, quant research, quantitative research, quantitative developer, quantitative analyst,
+        trading intern, market making, derivatives, stochastic, options, insight day, spring week, trading academy,
+        datathon, prosperity, estimathon]
+    B: [data science, machine learning, probability, statistics, econometrics, "c++", time series, optimization,
+        kaggle, codeforces, icpc, olympiad]
+    C: [python, sql, finance, economics, research assistant, summer school, fellowship, erasmus, isep, study abroad,
+        exchange semester]
+    negative: [sales, account executive, senior, staff, principal, "10+ years"]
+  orgs: [Jane Street, Optiver, IMC, Jump Trading, Flow Traders, DRW, Hudson River Trading, Five Rings, XTX Markets,
+         Citadel, SIG, ETH Zurich, EPFL, CERN]
+"""
+
+PROFILE_YAML = """
+title: A test student
+eligibility: {}                   # the eligibility stage's pipeline defaults apply
+"""
+
+
+def write_project(root: Path, pipeline_yaml: str = PIPELINE_YAML, feeds: bool = True) -> Path:
+    """A config/ directory like the shipped one, with a test pipeline.yaml and (unless `feeds` is false) one feed,
+    `me`, with a profile. The repo's sources/ and plugins/ folders are used unless the yaml sets them itself."""
     if "sources_dir" not in pipeline_yaml:
         pipeline_yaml = f"sources_dir: {SOURCES}\n" + pipeline_yaml
     if "plugins_dir" not in pipeline_yaml:
         pipeline_yaml = f"plugins_dir: {PLUGINS}\n" + pipeline_yaml
     config = root / "config"
     config.mkdir(parents=True, exist_ok=True)
-    for name in ("profile.md", "taxonomy.yaml", "recurring.yaml", "kind_examples.yaml"):
+    for name in ("recurring.yaml", "kind_examples.yaml"):
         (config / name).write_text((REPO_CONFIG / name).read_text())
+    if feeds:
+        for folder, text in (("feeds", FEED_YAML), ("profiles", PROFILE_YAML)):
+            (config / folder).mkdir(exist_ok=True)
+            (config / folder / "me.yaml").write_text(text)
     (config / "pipeline.yaml").write_text(pipeline_yaml)
     return config / "pipeline.yaml"
 

@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 
 import pytest
+import yaml
 
 from opp.core.api import item_summary
 from opp.core.pipeline import Config, Pipeline
@@ -16,13 +17,14 @@ from tests.golden.single_feed_inputs import FROZEN, fixture_sources, freeze_cloc
 GOLDEN = Path(__file__).parent / "golden" / "single_feed.json"
 
 PROFILE = (REPO / "config/profiles/davit.yaml").read_text()   # the shipped profile must carry the old settings exactly
-FEED = """\
-title: Everything, as the single-person engine ranked it
-profile: davit
-interests:
-  description_file: config/profile.md
-matching: {min_word_overlap: 0}                  # the old engine had no relevance gate: everything stays
-"""
+# The single-person engine's profile text and taxonomy, frozen here, are now simply this feed's interests.
+_TAXONOMY = yaml.safe_load((Path(__file__).parent / "golden" / "taxonomy.yaml").read_text())
+FEED = yaml.safe_dump({
+    "title": "Everything, as the single-person engine ranked it",
+    "profile": "davit",
+    "interests": {"description": (Path(__file__).parent / "golden" / "profile.md").read_text(),
+                  "keywords": _TAXONOMY["tiers"], "orgs": _TAXONOMY["orgs"]},
+}, sort_keys=False)
 
 
 def build(tmp_path, monkeypatch, batch_size=None):
@@ -30,7 +32,7 @@ def build(tmp_path, monkeypatch, batch_size=None):
     _, routes, env = fixture_sources()
     for k, v in env.items():
         monkeypatch.setenv(k, v)
-    cfg = Config.load(write_project(tmp_path, pipeline_yaml()), data_dir=tmp_path / "data")
+    cfg = Config.load(write_project(tmp_path, pipeline_yaml(), feeds=False), data_dir=tmp_path / "data")
     for folder, text, name in ((cfg.profiles_dir, PROFILE, "davit"), (cfg.feeds_dir, FEED, "everything")):
         folder.mkdir(parents=True, exist_ok=True)
         (folder / f"{name}.yaml").write_text(text)

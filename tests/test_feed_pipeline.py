@@ -38,7 +38,7 @@ def corpus_item(title, topics, description="", **kw):
 @pytest.fixture
 def pipeline(tmp_path, fake_sources):
     yaml_text = PIPELINE_YAML.split("stages:")[0] + STAGES
-    cfg = Config.load(write_project(tmp_path, yaml_text), data_dir=tmp_path / "data")
+    cfg = Config.load(write_project(tmp_path, yaml_text, feeds=False), data_dir=tmp_path / "data")
     cfg.domains.write_text((REPO / "config" / "domains.yaml").read_text())          # so unknown topics are caught
     for folder, files in ((cfg.profiles_dir, PROFILES), (cfg.feeds_dir, FEEDS)):
         folder.mkdir(parents=True, exist_ok=True)

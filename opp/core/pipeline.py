@@ -16,7 +16,6 @@ from pydantic import ValidationError
 
 from opp.core import registry
 from opp.core.domains import DomainTree
-from opp.core.feed import Feed
 from opp.core import feeds as feedlib
 from opp.core.feeds import FeedError, FeedRegistry, FeedSet, ResolvedFeed
 from opp.core.http import Http
@@ -28,9 +27,10 @@ log = logging.getLogger("opp.pipeline")
 
 # Keys the core reads from a plugin entry; everything else goes to the plugin's Params.
 CORE_KEYS = frozenset({"use", "name", "every", "min", "max"})
-TOP_LEVEL_KEYS = frozenset({"device", "profile", "contact", "solver", "cors_origins", "sources_dir", "plugins_dir",
-                            "feeds_dir", "profiles_dir", "domains", "auth", "default_feed", "edit_interests",
+TOP_LEVEL_KEYS = frozenset({"device", "contact", "solver", "sources_dir", "plugins_dir",
+                            "feeds_dir", "profiles_dir", "domains", "auth", "edit_interests",
                             "sources", "stages", "formats", "jobs"})
+RETIRED_KEYS = frozenset({"profile", "default_feed", "cors_origins"})     # no longer used; ignored with a warning
 DEFAULT_EVERY = "24h"
 
 
@@ -54,17 +54,14 @@ class Config:
     path: Path
     base: Path                       # config paths like "config/x.yaml" resolve against this
     device: str = "auto"
-    profile: str | None = None
     contact: str = ""
     solver: str | None = None        # FlareSolverr endpoint; only sources that ask for it use it
-    cors_origins: list[str] = field(default_factory=list)   # web pages allowed to READ the API from a browser
     sources_dir: Path = Path("sources")   # concrete providers, one folder each
     plugins_dir: Path = Path("plugins")   # connectors/, stages/, formats/
     feeds_dir: Path = Path("config/feeds")        # one YAML file per feed
     profiles_dir: Path = Path("config/profiles")  # one YAML file per person
     domains: Path = Path("config/domains.yaml")   # the topic vocabulary
     auth: str = "tokens"                          # tokens: API calls need a bearer token; none: open (one local user)
-    default_feed: str | None = None               # the feed old /feed and /items addresses serve (auth: none), and the owner of pre-feed labels
     edit_interests: bool = True                   # whether the web page may create, change and delete feeds and profiles
     data_dir: Path = Path("data")
     sources: list[PluginSpec] = field(default_factory=list)
@@ -87,7 +84,10 @@ class Config:
     def from_dict(cls, raw: dict[str, Any], path: Path, data_dir: str | Path | None = None) -> Config:
         if not isinstance(raw, dict):
             raise ConfigError(f"{path}: top level must be a mapping")
-        unknown = set(raw) - TOP_LEVEL_KEYS
+        retired = sorted(set(raw) & RETIRED_KEYS)
+        if retired:
+            log.warning("%s: ignoring %s, which no longer do anything", path, ", ".join(retired))
+        unknown = set(raw) - TOP_LEVEL_KEYS - RETIRED_KEYS
         if unknown:
             raise ConfigError(f"{path}: unknown top-level keys: {', '.join(sorted(unknown))}")
         device = str(raw.get("device", "auto"))
@@ -105,7 +105,7 @@ class Config:
         registry.use_plugins_dir(plugins_dir)
         registry.use_sources_dir(sources_dir)
         return cls(
-            sources_dir=sources_dir, plugins_dir=plugins_dir, auth=auth, default_feed=raw.get("default_feed"),
+            sources_dir=sources_dir, plugins_dir=plugins_dir, auth=auth,
             edit_interests=bool(raw.get("edit_interests", True)),
             feeds_dir=folder("OPP_FEEDS", "feeds_dir", "config/feeds"),
             profiles_dir=folder("OPP_PROFILES", "profiles_dir", "config/profiles"),
@@ -114,10 +114,8 @@ class Config:
             # /config/pipeline.yaml -> "/", ./config/pipeline.yaml -> "."
             base=path.parent.parent,
             device=device,
-            profile=raw.get("profile"),
             contact=str(os.environ.get("OPP_CONTACT") or raw.get("contact") or ""),
             solver=os.environ.get("OPP_SOLVER") or raw.get("solver") or None,
-            cors_origins=[str(o) for o in raw.get("cors_origins") or []],
             data_dir=Path(data_dir or os.environ.get("OPP_DATA", "data")),
             sources=[_spec("source", e) for e in raw.get("sources") or []],
             stages=[_spec("stage", e) for e in raw.get("stages") or []],
@@ -281,30 +279,19 @@ class Pipeline:
         if errors:
             raise ConfigError("\n".join(errors))
         self.device = device or resolve_device(config.device)
-        self.profile = self._read_profile()
         self.feed_registry = feed_registry(config, store)
         self._work = threading.RLock()        # processing and training never overlap (the feed watcher and the timers share them)
-
-    def _read_profile(self) -> str:
-        if not self.config.profile:
-            return ""
-        path = self.config.resolve(self.config.profile)
-        try:
-            return path.read_text()
-        except FileNotFoundError:
-            log.warning("profile %s not found; relevance falls back to taxonomy only", path)
-            return ""
 
     def context(self, kind: str, name: str, feed: ResolvedFeed | None = None) -> Context:
         return Context(http=self.http, store=self.store, device=self.device,
                        log=logging.getLogger(f"opp.{kind}.{name}"), base=self.config.base,
-                       data_dir=self.config.data_dir, profile=feed.description if feed else self.profile,
+                       data_dir=self.config.data_dir, profile=feed.description if feed else "",
                        feed=feed.context() if feed else None)
 
     # -- feeds ------------------------------------------------------------
 
     def feedset(self) -> FeedSet:
-        """Every feed defined in config/feeds, validated; empty when there are none (the legacy single-person mode)."""
+        """Every feed defined in config/feeds and in the page, validated."""
         return self.feed_registry.current()
 
     @staticmethod
@@ -333,12 +320,12 @@ class Pipeline:
         new = 0
         try:
             fetched_at = utcnow()
-            for obj in plugin.fetch(ctx):
-                item, record, version = self._map(plugin, obj)
+            for record in plugin.records(ctx):
+                item = plugin.to_item(record)
                 items.append(item)
                 if not dry_run:
-                    new += self.store.add_raw(name, item, record, fetched_at, version,
-                                              getattr(plugin, "volatile_fields", frozenset()))
+                    new += self.store.add_raw(name, item, record.model_dump(mode="json"), fetched_at,
+                                              plugin.schema_version, plugin.volatile_fields)
         except Exception as exc:
             if run_id is not None:
                 self.store.finish_run(run_id, ok=False, count=len(items), new=new, error=_brief(exc))
@@ -348,13 +335,6 @@ class Pipeline:
         else:
             self.store.finish_run(run_id, ok=True, count=len(items), new=new)
         return CollectResult(name, items, new)
-
-    @staticmethod
-    def _map(plugin: Source, obj: Any) -> tuple[Item, dict, int]:
-        """(normalised item, native record as JSON, schema version) for whatever a source yielded."""
-        if isinstance(plugin, Feed):
-            return plugin.to_item(obj), obj.model_dump(mode="json"), plugin.schema_version
-        return obj, obj.to_dict(), 0          # legacy source: it already yielded an Item
 
     def _preview(self, items: list[Item]) -> list[Item]:
         for spec, stage in self.stages:
@@ -379,8 +359,6 @@ class Pipeline:
             log.warning("raw record %s is from %r, which is not configured; skipped", record.id, record.feed)
             return None
         try:
-            if record.schema_version == 0:
-                return Item.from_dict(record.payload)
             return plugin.to_item(plugin.load_record(record.payload))
         except Exception:
             log.exception("could not map raw record %s from %s; skipped", record.id, record.feed)
@@ -401,9 +379,7 @@ class Pipeline:
             if rebuild:
                 self.store.reset_items()
             feeds = self.feedset()
-            # With feeds, the shared stages run here and each feed's stages in its own job; without any, every stage runs
-            # in config order, as before feeds existed.
-            stages = self.corpus_stages() if feeds else None
+            stages = self.corpus_stages()           # the shared stages run here; each feed's stages in its own job
             last_feeds = time.monotonic()
             first = True
             while True:
@@ -434,8 +410,7 @@ class Pipeline:
             self.store.finish_run(run_id, ok=False, count=saved, new=total, error=_brief(exc))
             raise
         self.store.finish_run(run_id, ok=True, count=saved, new=total)
-        if feeds:
-            self.process_feeds(feeds)
+        self.process_feeds(feeds)
         return saved
 
     def run_stages(self, items: list[Item], stages: list[tuple[PluginSpec, Stage]] | None = None,
@@ -459,7 +434,7 @@ class Pipeline:
             except Exception as exc:                      # an invalid override breaks that feed only
                 plans[feed.name] = exc
         fingerprints = {n: p[1] if isinstance(p, tuple) else f"invalid:{p}" for n, p in plans.items()}
-        feedlib.sync(self.store, feeds, fingerprints, self.config.default_feed)
+        feedlib.sync(self.store, feeds, fingerprints)
         return plans
 
     def process_feeds(self, feeds: FeedSet | None = None, only: str | None = None, rebuild: bool = False) -> dict[str, int]:
@@ -552,7 +527,7 @@ class Pipeline:
         if only is not None and feeds.get(only) is None:
             self.store.finish_run(run_id, ok=False, error=f"no feed named {only!r}")
             raise KeyError(f"no feed named {only!r} (defined: {', '.join(f.name for f in feeds) or 'none'})")
-        for spec, stage in (self.corpus_stages() if feeds else self.stages):
+        for spec, stage in self.corpus_stages():
             if stage.learns() and only is None:
                 fit(spec.name, stage, self.context("stage", spec.name))
         for feed in feeds:

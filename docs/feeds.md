@@ -124,8 +124,8 @@ accepts `?token=`: treat such a link as a password, because URLs end up in logs.
 This is deliberately simple. It does not make the service safe to expose to strangers; keep it on localhost or behind a VPN
 or reverse proxy.
 
-`auth: none` (or no feeds at all) leaves the API open, for one person on one machine; `/feed` and `/items` then mean the
-`default_feed`. See the [API reference](api.md) for every route.
+`auth: none` (or no feeds at all) leaves the API open, for one person on one machine. See the [API reference](api.md) for
+every route.
 
 ## Two feeds from one corpus
 

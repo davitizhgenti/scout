@@ -68,23 +68,6 @@ docker compose exec api opp feed token --admin               # the operator's: e
 `./config` is mounted read-only in the containers, so create and edit feed and profile files on the host
 (`opp feed new ...` there, or by hand); the worker picks them up on its next run.
 
-## The viewer
-
-`viewer/index.html` is a standalone page (no build, no libraries, no internet needed) that shows what the engine fetched: every
-source with its fields and how often each is filled, its stored records, and every item with its full detail and each source's
-original record.
-
-1. Start the API (`opp serve`).
-2. Allow the page to read it, once, in `pipeline.yaml`: `cors_origins: ["null"]` (a page opened from disk has the origin `null`),
-   then restart the API. This lets web pages **read**; writing from a web page is never allowed.
-3. Open the file in a browser. The address box at the top points it at another server. Paste a feed's token in the token box
-   (it is kept in that browser only); with more than one feed a picker appears. **Feed** shows the chosen feed's items with
-   their verdicts and scores, **Corpus** shows every item with no feed's opinion, **Sources** shows what each source provides.
-   `#sources/greenhouse`, `#items/<id>` and `#corpus/<id>` in the address deep-link.
-
-The page shows text scraped from the web, so it builds the page with text only (a test forbids anything else) and talks to
-nothing but your API.
-
 ## FlareSolverr: Cloudflare-protected pages
 
 SIROP's search sits behind a Cloudflare challenge. [FlareSolverr](https://github.com/FlareSolverr/FlareSolverr) is a proxy that
@@ -148,7 +131,7 @@ Day to day:
 
 | You changed | Run |
 |---|---|
-| the eligibility profile, a mapping, `profile.md`, `taxonomy.yaml` | `opp process --all` (rebuilds every item from the raw log, fetches nothing) |
+| a mapping, a stage parameter in `pipeline.yaml` | `opp process --all` (rebuilds every item from the raw log, fetches nothing) |
 | a source's parameters | `opp check`, then restart the worker |
 | the engine or a plugin's code | restart the worker and API (rebuild the image if `opp/` or dependencies changed) |
 | nothing, but you want fresh data now | `opp collect <source>` then `opp process` |
@@ -171,11 +154,10 @@ the engine at sites that forbid it or add LinkedIn or Indeed scraping: it is aga
 | `opp check` fails for one board | The board name changed or the company left the ATS. Check `boards-api.greenhouse.io/v1/boards/<name>/jobs` in a browser; remove or rename the entry. |
 | A source is flagged in `/health` | Three empty or failed runs. `opp collect <name>` shows the error. For HTML sources the site probably changed layout or started blocking. |
 | `check` reports `undeclared fields: ...` | The site added a field. Add it to the source's `schema.py` with a description, then `opp docs`. Nothing is lost meanwhile: unknown fields are stored. |
-| An item is missing | `curl '/items?q=...&everything=true'`: it may be dismissed or expired. Otherwise the worker log line `dropped N items: {...}` says why items were dropped; lower `drop_no_sponsorship`, widen `levels` or `countries`, then `opp process --all`. |
-| An item is `needs_visa` and shouldn't be | Open `/items/<id>`: `eligibility.reasons` says why. Usually `work_countries` does not list the country. |
+| An item is missing | `curl '/feeds/<feed>/items?q=...&everything=true'`: it may be dismissed or expired; `/feeds/<feed>/explain/<id>` says whether the feed dropped it. Otherwise the worker log line `dropped N items: {...}` says why items were dropped; lower `drop_no_sponsorship`, widen `levels` or `countries`, then `opp process --all`. |
+| An item is `needs_visa` and shouldn't be | Open `/feeds/<feed>/items/<id>`: `eligibility.reasons` says why. Usually `work_countries` does not list the country. |
 | `/health` says `stale` (503) | The process job has not succeeded for 6 hours: the worker is not running, or processing fails. Check the worker log. |
 | Everything is on the CPU | `/health` shows `device: cpu` when the GPU or the ML extra is missing; that is expected and harmless. |
-| Browser cannot read the API | Add the page's origin to `cors_origins` and restart the API. |
 | `config error: unknown source 'x'` | A typo in `use:`, or a plugin folder failed to load. `opp plugins` lists what loaded; the worker log shows import errors. |
 | SIROP fails every run | FlareSolverr is not running or `solver:` is wrong, or Cloudflare changed its challenge. |
 | After renaming a source the old data vanished | Records are stored under the entry's `name:`. Restore the old name. |

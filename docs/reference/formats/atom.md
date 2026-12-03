@@ -1,6 +1,6 @@
 # Atom feed
 
-`?format=atom` on /feed
+`?format=atom` on /feeds/{feed}/items
 
 Atom 1.0 feed. Entries link to the original posting (job boards' link-back terms).
 

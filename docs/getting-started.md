@@ -44,7 +44,7 @@ OPP_AUTH=none .venv/bin/opp serve        # then browse to http://127.0.0.1:8080/
 
 It lists every feed's opportunities, lets you [define your interests](interests.md) with a live preview, and shows what the server is
 doing. Until you create a feed there is only the shared corpus (`curl 'http://127.0.0.1:8080/corpus/items?limit=5'`).
-[`viewer/index.html`](operations.md#the-viewer) is a separate page that shows every source, every field and every record.
+`/sources/{name}/records` shows every record each source fetched.
 
 ## Create a feed: tell it who you are and what you want
 
@@ -64,11 +64,9 @@ What to put in them (details in [Feeds and profiles](feeds.md) and [Configuratio
    and what is flagged. [How verdicts work](eligibility.md). Leave the profile out and the feed has no eligibility check.
 2. **The feed's interests**: a few concrete sentences on what you are looking for, topics from `opp domains`, weighted
    keywords and favoured organisations, the kinds you want, and optionally which sources to read.
-3. **`config/taxonomy.yaml`** and **`config/profile.md`**: the keyword tiers and the descriptive text used when a feed does
-   not give its own.
-4. **`config/recurring.yaml`**: annual programmes with no feed (scholarships, exchange routes). Entries without a URL or a
+3. **`config/recurring.yaml`**: annual programmes with no feed (scholarships, exchange routes). Entries without a URL or a
    firm deadline are shown as "to confirm" until you fill them in.
-5. **`contact:`** in `pipeline.yaml` (or `OPP_CONTACT`): an address sent in the User-Agent to every site, so a webmaster
+4. **`contact:`** in `pipeline.yaml` (or `OPP_CONTACT`): an address sent in the User-Agent to every site, so a webmaster
    can reach you instead of blocking you.
 
 After changing a profile or feed the next processing run rebuilds that feed by itself. After changing a source mapping, apply
@@ -107,8 +105,7 @@ curl -X POST -H "Authorization: Bearer $TOKEN" -H 'content-type: application/jso
 #   http://<server>:8080/feeds/quant-internships/items?format=ics&min_score=0.5&token=<token>
 ```
 
-For one person on one machine, `auth: none` in `pipeline.yaml` removes the tokens, and `/feed` and `/items` mean your
-`default_feed`.
+For one person on one machine, `auth: none` in `pipeline.yaml` removes the tokens.
 
 Every parameter and response is in the [API reference](api.md). Calendar and feed-reader subscriptions need an app that
 fetches on the device (Apple Calendar, Thunderbird, ICSx5); Google Calendar fetches from Google's servers and cannot reach

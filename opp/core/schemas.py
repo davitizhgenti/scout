@@ -114,7 +114,7 @@ class ItemDetail(Open):
     eligibility: Obj = Field({}, description="What was read from the text (citizenship, enrolment, year_min, graduation, exchange, visa_support ...) plus the verdict and reasons. Keys are listed under GET /schema -> vocabularies.eligibility_keys")
     tags: list[str] = Field([], description="Source tags plus the verdict and derived tags (for_you, no_sponsorship, outside_region)")
     topics: list[str] = Field([], description="What it is about, from the topic vocabulary (GET /domains)")
-    feed: str | None = Field(None, description="The feed this view of the item belongs to; null in the single-person mode")
+    feed: str | None = Field(None, description="The feed this view of the item belongs to")
     score: float | None = Field(None, description="This feed's ranking score from 0 to 1; null before the rank stage has run")
     why: Obj = Field({}, description="Full score breakdown including `features`, every number the ranker used, and `match`: which of the feed's interests let it in")
     explore: bool = Field(False, description="An uncertain pick reserved so your labels teach the ranker something new")
@@ -245,14 +245,17 @@ class JobHealth(BaseModel):
     last_success: str | None = Field(None, description="When it last worked (UTC)")
 
 
+class FeedHealth(JobHealth):
+    scorer: Obj = Field(description="Which scorer is live for this feed (rules or learned) and the numbers behind the last promotion decision")
+
+
 class HealthResponse(BaseModel):
     status: Literal["ok", "stale"] = Field(description="stale when the process job has not succeeded in the last 6 hours (the response is then HTTP 503)")
     items: int = Field(description="Items stored")
     device: str = Field(description="cuda or cpu, as chosen by the worker")
-    model: Obj = Field(description="Which scorer is live (rules or learned) and the numbers behind the last promotion decision")
     sources: dict[str, SourceHealth] = Field(description="Health of each configured source entry, by name")
     jobs: dict[str, JobHealth] = Field(description="process, train and backup")
-    feeds: dict[str, JobHealth] = Field({}, description="When each feed's stages last ran and whether that worked, by feed name; empty without feeds")
+    feeds: dict[str, FeedHealth] = Field({}, description="When each feed's stages last ran, whether that worked and its live scorer, by feed name")
 
 
 # -- feeds, corpus, domains ----------------------------------------------------------------------

@@ -2,10 +2,7 @@
 # Delete an entry to remove that plugin completely. Validate with `opp check`.
 sources_dir: sources               # concrete providers, one folder each (`opp sources`)
 plugins_dir: plugins               # reusable parts: connectors/, stages/, formats/ (`opp plugins`)
-# cors_origins: ["null"]           # let viewer/index.html (opened from disk) read the API; off by default
 device: auto                       # auto | cuda | cpu
-profile: config/profile.md        # used only when no feed exists (the single-person mode)
-default_feed: quant-internships    # what /feed and /items mean when auth is none; also owns labels from before feeds
 contact: you@example.com           # sent in the User-Agent; or set OPP_CONTACT
 
 # FlareSolverr, for pages behind a Cloudflare challenge (SIROP search). Start it with
@@ -56,7 +53,7 @@ stages:
   - use: classify
     examples: config/kind_examples.yaml
   - use: topics                    # what it is about: config/domains.yaml
-  - use: match                     # per feed: does this belong in it? (no feed: passes everything)
+  - use: match                     # per feed: does this belong in it?
   - use: eligibility
     # Defaults for every feed that has a profile. Who a person is (citizenship, where they study, their year, where they
     # may work, visa-free countries) lives in config/profiles/<name>.yaml and overrides these.
@@ -69,7 +66,6 @@ stages:
       GE, MD, UA]
     allow_remote: true
   - use: rank
-    taxonomy: config/taxonomy.yaml
     model: auto                    # rules until a learned model is promoted
     explore: 3
 

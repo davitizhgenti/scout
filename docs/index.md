@@ -6,7 +6,7 @@ and rank them. Each feed is served through its own token on **one local API**.
 
 It does not use chatbots or LLMs and never pushes notifications. It serves a [web page](page.md) where every feed's opportunities
 are listed once, and where you define your interests and watch what it is doing; calendars, feed readers and scripts are clients
-of the same API, and the bundled [viewer](operations.md#the-viewer) shows the raw data.
+of the same API; `/sources/{name}/records` shows the raw data each source fetched.
 
 ## What it does, end to end
 

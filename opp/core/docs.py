@@ -130,7 +130,7 @@ def render_stage_readme(cls: type) -> str:
 
 def render_format_readme(cls: type) -> str:
     m = cls.manifest
-    out = [f"# {m.title}\n", f"`?format={m.name}` on /feed\n"]
+    out = [f"# {m.title}\n", f"`?format={m.name}` on /feeds/{{feed}}/items\n"]
     if m.description:
         out.append(m.description.strip() + "\n")
     out.append(table(("", ""), [("Media type", m.media_type), ("Status", m.status)]))
@@ -189,7 +189,7 @@ def render_schema_md() -> str:
     props = TypeAdapter(Item).json_schema().get("properties", {})
     rows = [(name, _json_type(p), ITEM_NOTES.get(name, "")) for name, p in props.items()]
     out = ["# Data reference\n", "## The normalised Item\n",
-           "What `/feed` and `/items` return for every opportunity, whatever its source.\n",
+           "What `/corpus/items` and `/feeds/{feed}/items` return for every opportunity, whatever its source.\n",
            table(("Field", "Type", "Notes"), rows)]
     for title, entries in vocabularies().items():
         out.append(f"## {title.replace('_', ' ').capitalize()}\n")
@@ -225,7 +225,7 @@ GROUP_INTRO = {
     "source": "Concrete providers: one real site each, in `sources/`. Each declares what the site provides and what it means.",
     "connector": "Reusable ways of reading data, in `plugins/connectors/`. Sources build on them; they also work directly from `pipeline.yaml`.",
     "stage": "Processing steps, in `plugins/stages/`, in the order the pipeline runs them.",
-    "format": "Feed renderers, in `plugins/formats/`, selected with `?format=` on `/feed`.",
+    "format": "Feed renderers, in `plugins/formats/`, selected with `?format=` on `/feeds/{feed}/items`.",
 }
 STAGE_ORDER = ["normalize", "embed", "dedup", "extract", "classify", "topics", "eligibility", "rank"]
 
