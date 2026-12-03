@@ -3,8 +3,8 @@ import json
 import httpx
 import pytest
 
-from opp.core.pipeline import PluginSpec, instantiate
-from opp.testing import source_fixture
+from scout.core.pipeline import PluginSpec, instantiate
+from scout.testing import source_fixture
 
 BOARD = "boards-api.greenhouse.io/v1/boards/janestreet/jobs"
 

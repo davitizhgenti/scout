@@ -1,7 +1,7 @@
 import pytest
 
-from opp_plugins.connectors.rss.reader import RssReader
-from opp.testing import source_fixture
+from scout_plugins.connectors.rss.reader import RssReader
+from scout.testing import source_fixture
 
 FEED = "https://opps.example/feed"
 

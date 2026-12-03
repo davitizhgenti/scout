@@ -6,7 +6,7 @@ import os
 from datetime import date, timedelta
 from typing import Iterable
 
-from opp.core.sdk import Context
+from scout.core.sdk import Context
 
 
 class MailboxReader:

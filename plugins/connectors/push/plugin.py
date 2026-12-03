@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Iterable
 
-from opp.core.sdk import Context, Item, Source, source
+from scout.core.sdk import Context, Item, Source, source
 
 from .schema import Record
 

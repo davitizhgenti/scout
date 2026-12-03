@@ -11,11 +11,11 @@ from typing import Any
 
 from pydantic import BaseModel, TypeAdapter
 
-from opp.core import registry
-from opp.core.item import Item, to_iso
-from opp.core.pipeline import Config, PluginSpec
-from opp.core.store import FeedQuery, Store
-from opp.core.vocab import vocabularies
+from scout.core import registry
+from scout.core.item import Item, to_iso
+from scout.core.pipeline import Config, PluginSpec
+from scout.core.store import FeedQuery, Store
+from scout.core.vocab import vocabularies
 
 EMPTY_RUNS_FLAG = 3
 SAMPLE = 500       # records looked at for fill rates
@@ -28,7 +28,7 @@ def type_name(annotation: Any) -> str:
     if name and not getattr(annotation, "__args__", None):
         return name
     text = str(annotation).replace("typing.", "").replace("datetime.", "").replace("<class '", "").replace("'>", "")
-    text = re.sub(r"\b(?:opp_sources|opp_plugins)(?:\.\w+)*\.(\w+)", r"\1", text)   # nested schema classes by name
+    text = re.sub(r"\b(?:scout_sources|scout_plugins)(?:\.\w+)*\.(\w+)", r"\1", text)   # nested schema classes by name
     return text.replace("NoneType", "none")
 
 

@@ -2,9 +2,9 @@ from datetime import date
 
 import pytest
 
-from opp.core import registry
-from opp.core.pipeline import PluginSpec, instantiate
-from opp.testing import FakeSolver, source_fixture
+from scout.core import registry
+from scout.core.pipeline import PluginSpec, instantiate
+from scout.testing import FakeSolver, source_fixture
 
 SEARCH = "https://sirop.org/app/searchOpportunity"
 SOLVER = "http://solver.test:8191/v1"
@@ -126,4 +126,4 @@ def test_empty_page_is_an_error(web, ctx):
 ])
 def test_first_date(text, expected):
     import importlib
-    assert importlib.import_module("opp_sources.sirop_search.plugin").first_date(text) == expected
+    assert importlib.import_module("scout_sources.sirop_search.plugin").first_date(text) == expected

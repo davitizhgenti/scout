@@ -2,10 +2,10 @@ from datetime import date
 
 import pytest
 
-from opp.testing import make_item
-from opp.core.item import Item, make_id
-from opp.core.text import html_to_text, tokenize
-from opp_plugins.stages.normalize.plugin import Normalize, countries_in
+from scout.testing import make_item
+from scout.core.item import Item, make_id
+from scout.core.text import html_to_text, tokenize
+from scout_plugins.stages.normalize.plugin import Normalize, countries_in
 
 
 @pytest.fixture

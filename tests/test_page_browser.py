@@ -14,8 +14,8 @@ import urllib.request
 import pytest
 import uvicorn
 
-from opp.core.api import create_app
-from opp.core.store import FeedQuery
+from scout.core.api import create_app
+from scout.core.store import FeedQuery
 from tests.test_feed_pipeline import pipeline  # noqa: F401  (three feeds over four items)
 
 websocket = pytest.importorskip("websocket")

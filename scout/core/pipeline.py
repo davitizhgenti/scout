@@ -15,17 +15,17 @@ from typing import Any
 import yaml
 from pydantic import ValidationError
 
-from opp.core import registry
-from opp.core.domains import DomainTree
-from opp.core import feeds as feedlib
-from opp.core.feeds import FeedError, FeedRegistry, FeedSet, ResolvedFeed
-from opp.core.http import Http
-from opp.core.item import Item, record_key, utcnow
-from opp.core.plugin import CheckResult, Context, Format, Source, Stage
-from opp.core.sourcedb import LogEntry, SourceDB
-from opp.core.store import DROPPED, FeedItemRow, Store
+from scout.core import registry
+from scout.core.domains import DomainTree
+from scout.core import feeds as feedlib
+from scout.core.feeds import FeedError, FeedRegistry, FeedSet, ResolvedFeed
+from scout.core.http import Http
+from scout.core.item import Item, record_key, utcnow
+from scout.core.plugin import CheckResult, Context, Format, Source, Stage
+from scout.core.sourcedb import LogEntry, SourceDB
+from scout.core.store import DROPPED, FeedItemRow, Store
 
-log = logging.getLogger("opp.pipeline")
+log = logging.getLogger("scout.pipeline")
 
 # Keys the core reads from a plugin entry; everything else goes to the plugin's Params.
 CORE_KEYS = frozenset({"use", "name", "every", "min", "max"})
@@ -38,6 +38,15 @@ DEFAULT_EVERY = "24h"
 
 class ConfigError(Exception):
     pass
+
+
+def env(name: str, default: str | None = None) -> str | None:
+    """$SCOUT_<name>; the name from before the rename, $OPP_<name>, still works (with a warning)."""
+    value = os.environ.get(f"SCOUT_{name}")
+    if value is None and os.environ.get(f"OPP_{name}") is not None:
+        log.warning("$OPP_%s is the old name of $SCOUT_%s; please rename it", name, name)
+        return os.environ[f"OPP_{name}"]
+    return value if value is not None else default
 
 
 @dataclass
@@ -73,7 +82,7 @@ class Config:
 
     @classmethod
     def load(cls, path: str | Path | None = None, data_dir: str | Path | None = None) -> Config:
-        path = Path(path or os.environ.get("OPP_CONFIG", "config/pipeline.yaml")).resolve()
+        path = Path(path or env("CONFIG", "config/pipeline.yaml")).resolve()
         try:
             raw = yaml.safe_load(path.read_text()) or {}
         except FileNotFoundError:
@@ -95,30 +104,30 @@ class Config:
         device = str(raw.get("device", "auto"))
         if device not in ("auto", "cuda", "cpu"):
             raise ConfigError(f"device must be auto, cuda or cpu, not {device!r}")
-        def folder(env: str, key: str, default: str) -> Path:
-            p = Path(os.environ.get(env) or raw.get(key) or default)
+        def folder(name: str, key: str, default: str) -> Path:
+            p = Path(env(name) or raw.get(key) or default)
             return p if p.is_absolute() else path.parent.parent / p
 
-        auth = str(os.environ.get("OPP_AUTH") or raw.get("auth", "tokens"))
+        auth = str(env("AUTH") or raw.get("auth", "tokens"))
         if auth not in ("tokens", "none"):
             raise ConfigError(f"auth must be tokens or none, not {auth!r}")
-        sources_dir = folder("OPP_SOURCES", "sources_dir", "sources")
-        plugins_dir = folder("OPP_PLUGINS", "plugins_dir", "plugins")
+        sources_dir = folder("SOURCES", "sources_dir", "sources")
+        plugins_dir = folder("PLUGINS", "plugins_dir", "plugins")
         registry.use_plugins_dir(plugins_dir)
         registry.use_sources_dir(sources_dir)
         return cls(
             sources_dir=sources_dir, plugins_dir=plugins_dir, auth=auth,
             edit_interests=bool(raw.get("edit_interests", True)),
-            feeds_dir=folder("OPP_FEEDS", "feeds_dir", "config/feeds"),
-            profiles_dir=folder("OPP_PROFILES", "profiles_dir", "config/profiles"),
-            domains=folder("OPP_DOMAINS", "domains", "config/domains.yaml"),
+            feeds_dir=folder("FEEDS", "feeds_dir", "config/feeds"),
+            profiles_dir=folder("PROFILES", "profiles_dir", "config/profiles"),
+            domains=folder("DOMAINS", "domains", "config/domains.yaml"),
             path=path,
             # /config/pipeline.yaml -> "/", ./config/pipeline.yaml -> "."
             base=path.parent.parent,
             device=device,
-            contact=str(os.environ.get("OPP_CONTACT") or raw.get("contact") or ""),
-            solver=os.environ.get("OPP_SOLVER") or raw.get("solver") or None,
-            data_dir=Path(data_dir or os.environ.get("OPP_DATA", "data")),
+            contact=str(env("CONTACT") or raw.get("contact") or ""),
+            solver=env("SOLVER") or raw.get("solver") or None,
+            data_dir=Path(data_dir or env("DATA", "data")),
             sources=[_spec("source", e) for e in raw.get("sources") or []],
             stages=[_spec("stage", e) for e in raw.get("stages") or []],
             formats=[_spec("format", e) for e in raw.get("formats") or []],
@@ -131,7 +140,7 @@ class Config:
 
     @property
     def db_path(self) -> Path:
-        return self.data_dir / "opp.db"
+        return self.data_dir / "scout.db"
 
 
 def _spec(kind: str, entry: Any) -> PluginSpec:
@@ -287,7 +296,7 @@ class Pipeline:
 
     def context(self, kind: str, name: str, feed: ResolvedFeed | None = None) -> Context:
         return Context(http=self.http, store=self.store, device=self.device,
-                       log=logging.getLogger(f"opp.{kind}.{name}"), base=self.config.base,
+                       log=logging.getLogger(f"scout.{kind}.{name}"), base=self.config.base,
                        data_dir=self.config.data_dir, profile=feed.description if feed else "",
                        feed=feed.context() if feed else None)
 
@@ -457,7 +466,7 @@ class Pipeline:
                    ctx: Context | None = None) -> list[Item]:
         for spec, stage in self.stages if stages is None else stages:
             try:
-                items = stage.run(items, ctx.named(f"opp.stage.{spec.name}") if ctx else self.context("stage", spec.name))
+                items = stage.run(items, ctx.named(f"scout.stage.{spec.name}") if ctx else self.context("stage", spec.name))
             except Exception:
                 # Fail small: a broken stage is skipped, the others still run.
                 log.exception("stage %s failed; continuing without it", spec.name)

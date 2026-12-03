@@ -3,8 +3,8 @@ Real embeddings are covered by the opt-in tests/test_ml.py."""
 
 import builtins
 
-from opp_plugins.stages.embed.plugin import Embed, item_text, profile_paragraphs
-from opp.testing import make_item
+from scout_plugins.stages.embed.plugin import Embed, item_text, profile_paragraphs
+from scout.testing import make_item
 
 PROFILE = """# Profile
 

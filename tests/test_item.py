@@ -2,7 +2,7 @@ from datetime import date, datetime, timezone
 
 import pytest
 
-from opp.core.item import Item, canonical_url, make_id, to_iso
+from scout.core.item import Item, canonical_url, make_id, to_iso
 
 
 @pytest.mark.parametrize("raw, expected", [
@@ -36,7 +36,7 @@ def test_new_canonicalises_url():
 
 
 def test_record_key_is_the_url_or_the_title():
-    from opp.core.item import record_key
+    from scout.core.item import record_key
     assert record_key("https://Example.com/x/?utm_source=a", "T") == "https://example.com/x"
     assert record_key("", "  Summer@EPFL ") == "title:summer@epfl" and record_key(None, "A") == "title:a"
 

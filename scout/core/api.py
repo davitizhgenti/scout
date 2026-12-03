@@ -1,4 +1,4 @@
-"""The API: the only way data leaves the engine. Every response is typed in opp.core.schemas, so /docs and
+"""The API: the only way data leaves the engine. Every response is typed in scout.core.schemas, so /docs and
 /openapi.json describe each field.
 
 A feed request is scoped before it reaches a handler: `/feeds/{feed}/...` is that feed, readable with its own token or the
@@ -16,22 +16,22 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 
-from opp.core import registry
-from opp.core.catalog import Catalog
-from opp.core.domains import DomainTree
-from opp.core.feeds import NAME, FeedRegistry, FeedSet, Principal, Tokens
-from opp.core.feeds import explain as explain_item
-from opp.core.item import Item, record_key, to_iso, utcnow
-from opp.core.pipeline import Config, feed_registry, load_formats
-from opp.core.plugin import Format
-from opp.core.preview import DraftError, preview, validate
-from opp.core.schemas import (Alive, CorpusItemDetail, CorpusResponse, DomainsResponse, Explanation,
+from scout.core import registry
+from scout.core.catalog import Catalog
+from scout.core.domains import DomainTree
+from scout.core.feeds import NAME, FeedRegistry, FeedSet, Principal, Tokens
+from scout.core.feeds import explain as explain_item
+from scout.core.item import Item, record_key, to_iso, utcnow
+from scout.core.pipeline import Config, feed_registry, load_formats
+from scout.core.plugin import Format
+from scout.core.preview import DraftError, preview, validate
+from scout.core.schemas import (Alive, CorpusItemDetail, CorpusResponse, DomainsResponse, Explanation,
                               FeedDefinitionView, FeedDetail, FeedsResponse, HealthResponse, IngestResult,
                               ItemDetail, ItemsResponse, LabelResult, OpportunitiesResponse, OpportunityLabelResult,
                               PluginsResponse, PreviewResult, ProfileView, ProfilesResponse, RecordsResponse,
                               SchemaResponse, SourceDetail, SourcesResponse)
-from opp.core.store import DROPPED, Combined, FeedQuery, Store
-from opp.core.vocab import STATUS_ORDER, VERDICT_ORDER, Label, Status
+from scout.core.store import DROPPED, Combined, FeedQuery, Store
+from scout.core.vocab import STATUS_ORDER, VERDICT_ORDER, Label, Status
 
 PAGE = FsPath(__file__).resolve().parent.parent / "web" / "index.html"
 STALE_AFTER = timedelta(hours=6)
@@ -226,7 +226,7 @@ def _feed_routes(app: FastAPI, access: Access, store: Store, catalog: Catalog, f
     def put_feed(feed: str = Path(description="The feed's id: lowercase letters, digits, - and _"),
                  body: dict[str, Any] = Body(..., description="The feed, as in a feed file: title, profile, interests, kinds, sources ..."),
                  _: Principal = Depends(editor)) -> dict[str, Any]:
-        """Create or replace a feed made in the page. It is checked exactly as `opp check` checks a file, and takes effect
+        """Create or replace a feed made in the page. It is checked exactly as `scout check` checks a file, and takes effect
         within about a minute. A feed defined in a file cannot be replaced: duplicate it under another name."""
         existing = access.feeds.get(feed)
         if existing is not None and existing.origin == "file":
@@ -480,7 +480,7 @@ def create_app(config: Config, store: Store) -> FastAPI:
     source_names = [s.name for s in config.sources]
     access = Access(config, store, feed_registry(config, store))
     app = FastAPI(
-        title="Opportunity Engine API", version="0.2.0", openapi_tags=TAGS,
+        title="Scout API", version="0.2.0", openapi_tags=TAGS,
         description="Opportunities (internships, competitions, scholarships, exchanges, research programmes, jobs) found "
                     "once from shared sources, then filtered, checked against who each reader is, and ranked per feed. "
                     "Each feed has its own token. Read-only except for labelling items and pushing new ones in. "

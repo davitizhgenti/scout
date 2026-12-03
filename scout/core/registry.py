@@ -3,10 +3,10 @@
 Every plugin is a folder with the same shape (plugin.yaml + plugin.py + tests + README), loaded by
 path so it can be added or removed without touching the engine:
 
-    <plugins_dir>/connectors/<name>/   reusable ways of reading data      -> opp_plugins.connectors.<name>
-    <plugins_dir>/stages/<name>/       processing steps                   -> opp_plugins.stages.<name>
-    <plugins_dir>/formats/<name>/      feed renderers                     -> opp_plugins.formats.<name>
-    <sources_dir>/<name>/              concrete providers (real sites)    -> opp_sources.<name>
+    <plugins_dir>/connectors/<name>/   reusable ways of reading data      -> scout_plugins.connectors.<name>
+    <plugins_dir>/stages/<name>/       processing steps                   -> scout_plugins.stages.<name>
+    <plugins_dir>/formats/<name>/      feed renderers                     -> scout_plugins.formats.<name>
+    <sources_dir>/<name>/              concrete providers (real sites)    -> scout_sources.<name>
 
 Connectors load first, because sources build on their Readers.
 """
@@ -20,7 +20,7 @@ import types
 from pathlib import Path
 from typing import Callable, TypeVar
 
-log = logging.getLogger("opp.registry")
+log = logging.getLogger("scout.registry")
 
 # The one table of plugin kinds: manifest kind -> (folder, registered as). Sources live in sources_dir; the others in a
 # folder of plugins_dir, loaded in this order (connectors first: sources build on them).
@@ -30,8 +30,8 @@ KINDS = ("source", "stage", "format")                                    # what 
 PLUGIN_SUBDIRS = tuple(folder for kind, (folder, _) in PLUGIN_KINDS.items() if kind != "source")
 SUBDIR_KIND = {folder: kind for kind, (folder, _) in PLUGIN_KINDS.items()}
 REGISTRY_KIND = {kind: registered for kind, (_, registered) in PLUGIN_KINDS.items()}
-SOURCES_PACKAGE = "opp_sources"
-PLUGINS_PACKAGE = "opp_plugins"
+SOURCES_PACKAGE = "scout_sources"
+PLUGINS_PACKAGE = "scout_plugins"
 
 _registry: dict[str, dict[str, type]] = {kind: {} for kind in KINDS}
 _aliases: dict[str, dict[str, str]] = {kind: {} for kind in KINDS}
@@ -115,7 +115,7 @@ def _load_folders(directory: Path, package: str, kind: str) -> None:
 
 
 def _load_folder(folder: Path, package: str, expected_kind: str) -> None:
-    from opp.core.plugin import load_manifest     # local: plugin imports item, not registry
+    from scout.core.plugin import load_manifest     # local: plugin imports item, not registry
 
     if folder in _loaded_folders:
         return
@@ -165,7 +165,7 @@ def connector_tools(name: str) -> types.SimpleNamespace:
 
 
 def rescan() -> None:
-    """Look again for folders added since the last discovery (e.g. by `opp new-source`)."""
+    """Look again for folders added since the last discovery (e.g. by `scout new-source`)."""
     _loaded_dirs.clear()
     discover()
 

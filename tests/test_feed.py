@@ -3,7 +3,7 @@
 import pytest
 from pydantic import Field, ValidationError
 
-from opp.core.plugin import Record, SourceManifest
+from scout.core.plugin import Record, SourceManifest
 
 
 class Sample(Record):

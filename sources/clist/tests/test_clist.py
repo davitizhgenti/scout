@@ -3,8 +3,8 @@ from datetime import date
 
 import pytest
 
-from opp.core.pipeline import PluginSpec, instantiate
-from opp.testing import source_fixture
+from scout.core.pipeline import PluginSpec, instantiate
+from scout.testing import source_fixture
 
 
 def clist(**params):

@@ -1,5 +1,5 @@
 """How it runs: the image (Dockerfile and entrypoint), the compose project, and the hostd add-on that runs that project as
-one hostd app. A fake `podman` and `hostctl` record what the installer asks of them. Set OPP_IMAGE_TESTS=1 to also build
+one hostd app. A fake `podman` and `hostctl` record what the installer asks of them. Set SCOUT_IMAGE_TESTS=1 to also build
 and run the real image (needs podman or docker and network access)."""
 
 import os
@@ -14,7 +14,7 @@ import urllib.request
 import pytest
 import yaml
 
-from opp.testing import REPO
+from scout.testing import REPO
 
 HOSTD = REPO / "deploy" / "hostd"
 ENTRYPOINT = REPO / "deploy" / "entrypoint.sh"
@@ -38,22 +38,22 @@ class TestDockerfile:
     def test_the_program_never_runs_as_root(self):
         assert "useradd --system --uid 10001" in DOCKERFILE
         for target in ("core", "ml"):
-            assert "USER opp" in self.stage(target), f"{target} would run as root"
-        assert "USER" not in self.stage("base").replace("USER opp", "")        # root only while installing
+            assert "USER scout" in self.stage(target), f"{target} would run as root"
+        assert "USER" not in self.stage("base").replace("USER scout", "")        # root only while installing
 
     def test_state_is_in_three_folders_owned_by_that_user(self):
-        assert "mkdir -p /config /data /models && chown opp:opp /config /data /models" in DOCKERFILE
-        assert "OPP_CONFIG=/config/pipeline.yaml" in DOCKERFILE and "OPP_DATA=/data" in DOCKERFILE and "HF_HOME=/models" in DOCKERFILE
+        assert "mkdir -p /config /data /models && chown scout:scout /config /data /models" in DOCKERFILE
+        assert "SCOUT_CONFIG=/config/pipeline.yaml" in DOCKERFILE and "SCOUT_DATA=/data" in DOCKERFILE and "HF_HOME=/models" in DOCKERFILE
 
     def test_the_defaults_and_entrypoint_are_baked_in(self):
-        assert "COPY config /opt/opportunity/config-default" in DOCKERFILE
-        assert 'ENTRYPOINT ["opportunity-entrypoint"]' in DOCKERFILE and ENTRYPOINT.exists()
+        assert "COPY config /opt/scout/config-default" in DOCKERFILE
+        assert 'ENTRYPOINT ["scout-entrypoint"]' in DOCKERFILE and ENTRYPOINT.exists()
 
     def test_the_web_image_serves_on_one_port_with_a_health_check(self):
         core = self.stage("core")
         assert "EXPOSE 8480" in core and "/healthz" in core and "HEALTHCHECK" in core
-        assert 'CMD ["opp", "serve", "--host", "0.0.0.0", "--port", "8480"]' in core
-        assert 'CMD ["opp", "run"]' in self.stage("ml")
+        assert 'CMD ["scout", "serve", "--host", "0.0.0.0", "--port", "8480"]' in core
+        assert 'CMD ["scout", "run"]' in self.stage("ml")
 
     def test_torch_is_pinned_below_the_release_that_drops_pascal(self):
         ml = self.stage("ml-build")
@@ -78,7 +78,7 @@ class TestEntrypoint:
             (config / name).write_text(text)
         if config_ro:
             config.chmod(0o555)
-        env = {**os.environ, "OPP_CONFIG": str(config / "pipeline.yaml"), "OPP_DEFAULT_CONFIG": str(defaults)}
+        env = {**os.environ, "SCOUT_CONFIG": str(config / "pipeline.yaml"), "SCOUT_DEFAULT_CONFIG": str(defaults)}
         try:
             return subprocess.run(["sh", str(ENTRYPOINT), *command], env=env, capture_output=True, text=True), config
         finally:
@@ -109,7 +109,7 @@ class TestCompose:
         services = COMPOSE["services"]
         assert set(services) == {"web", "worker", "solver"} and set(COMPOSE["volumes"]) == {"config", "data", "models"}
         assert {"config:/config", "data:/data"} <= set(services["web"]["volumes"]) <= set(services["worker"]["volumes"])
-        assert services["web"]["image"] == "localhost/opportunity:web" and services["worker"]["image"] == "localhost/opportunity:worker"
+        assert services["web"]["image"] == "localhost/scout:web" and services["worker"]["image"] == "localhost/scout:worker"
 
     def test_it_builds_its_own_images_without_a_script(self):
         assert COMPOSE["services"]["web"]["build"] == {"context": ".", "target": "core"}
@@ -118,12 +118,12 @@ class TestCompose:
     def test_the_page_is_open_and_a_contact_address_is_required(self):
         for name in ("web", "worker"):
             env = COMPOSE["services"][name]["environment"]
-            assert env["OPP_AUTH"] == "${OPP_AUTH:-none}" and env["OPP_CONTACT"].startswith("${OPP_CONTACT:?")
+            assert env["SCOUT_AUTH"] == "${SCOUT_AUTH:-none}" and env["SCOUT_CONTACT"].startswith("${SCOUT_CONTACT:?")
 
     def test_the_worker_reaches_flaresolverr_by_name_and_only_the_page_is_published(self):
-        assert COMPOSE["services"]["worker"]["environment"]["OPP_SOLVER"] == "http://solver:8191/v1"
+        assert COMPOSE["services"]["worker"]["environment"]["SCOUT_SOLVER"] == "http://solver:8191/v1"
         assert "ports" not in COMPOSE["services"]["solver"] and "ports" not in COMPOSE["services"]["worker"]
-        assert COMPOSE["services"]["web"]["ports"] == ["${OPP_PORT:-8480}:8480"]
+        assert COMPOSE["services"]["web"]["ports"] == ["${SCOUT_PORT:-8480}:8480"]
         assert "/healthz" in " ".join(COMPOSE["services"]["web"]["healthcheck"]["test"])
 
     def test_the_gpu_overlay_gives_the_worker_the_card_and_a_cuda_build(self):
@@ -144,7 +144,7 @@ def machine(tmp_path):
         script.chmod(script.stat().st_mode | stat.S_IEXEC)
     (tmp_path / "home").mkdir()
     env = {**os.environ, "HOME": str(tmp_path / "home"), "PATH": f"{bin_dir}:{os.environ['PATH']}", "HOSTD_APPS": str(tmp_path / "apps")}
-    env.pop("OPP_CONTACT", None)
+    env.pop("SCOUT_CONTACT", None)
     return tmp_path, env, log
 
 
@@ -164,42 +164,42 @@ class TestTheHostdAddon:
     def test_it_writes_one_compose_app_running_the_projects_compose_file(self, machine):
         r, apps = self.install(machine, "--contact", "me@example.org", "--port", "9100", "--no-build")
         assert r.returncode == 0, r.stderr
-        app = tomllib.loads((apps / "opportunity.toml").read_text())
-        assert app["runner"] == {"type": "compose", "file": "opportunity/compose.yaml"}
-        assert app["health"]["http"] == "http://127.0.0.1:9100/healthz" and app["env"]["OPP_PORT"] == "9100"
-        assert app["env"]["OPP_CONTACT"] == "{secret:opp-contact}" and app["autostart"] is True
-        assert "@" not in (apps / "opportunity.toml").read_text()
-        compose = yaml.safe_load((apps / "opportunity" / "compose.yaml").read_text())
+        app = tomllib.loads((apps / "scout.toml").read_text())
+        assert app["runner"] == {"type": "compose", "file": "scout/compose.yaml"}
+        assert app["health"]["http"] == "http://127.0.0.1:9100/healthz" and app["env"]["SCOUT_PORT"] == "9100"
+        assert app["env"]["SCOUT_CONTACT"] == "{secret:scout-contact}" and app["autostart"] is True
+        assert "@" not in (apps / "scout.toml").read_text()
+        compose = yaml.safe_load((apps / "scout" / "compose.yaml").read_text())
         assert compose["services"]["web"]["build"]["context"] == str(REPO)                   # runs from hostd's apps folder
         assert set(compose["services"]) == {"web", "worker", "solver", "status"}
 
     def test_the_contact_is_a_secret_and_the_app_is_started(self, machine):
         r, _ = self.install(machine, "--contact", "me@example.org", "--no-build")
-        assert r.returncode == 0 and (machine[0] / "secret-opp-contact").read_text() == "me@example.org"
-        assert any(c.startswith(("restart opportunity", "start opportunity")) for c in self.calls(machine, "hostctl"))
+        assert r.returncode == 0 and (machine[0] / "secret-scout-contact").read_text() == "me@example.org"
+        assert any(c.startswith(("restart scout", "start scout")) for c in self.calls(machine, "hostctl"))
 
     def test_hostds_menu_gets_a_status_page_unless_told_not_to(self, machine):
         _, apps = self.install(machine, "--contact", "me@example.org", "--no-build", "--no-start")
-        assert tomllib.loads((apps / "opportunity.toml").read_text())["status"] == {"url": "http://127.0.0.1:8481/status"}
+        assert tomllib.loads((apps / "scout.toml").read_text())["status"] == {"url": "http://127.0.0.1:8481/status"}
         _, apps = self.install(machine, "--contact", "me@example.org", "--no-build", "--no-start", "--no-status")
-        assert "status" not in tomllib.loads((apps / "opportunity.toml").read_text())
-        assert "status" not in yaml.safe_load((apps / "opportunity" / "compose.yaml").read_text())["services"]
+        assert "status" not in tomllib.loads((apps / "scout.toml").read_text())
+        assert "status" not in yaml.safe_load((apps / "scout" / "compose.yaml").read_text())["services"]
 
     def test_with_gpu_the_worker_asks_for_the_card_and_without_it_does_not(self, machine):
         _, apps = self.install(machine, "--contact", "me@example.org", "--no-build", "--no-start", "--gpu")
-        worker = yaml.safe_load((apps / "opportunity" / "compose.yaml").read_text())["services"]["worker"]
+        worker = yaml.safe_load((apps / "scout" / "compose.yaml").read_text())["services"]["worker"]
         assert worker["devices"] == ["nvidia.com/gpu=all"]
         _, apps = self.install(machine, "--contact", "me@example.org", "--no-build", "--no-start")
-        assert "devices" not in yaml.safe_load((apps / "opportunity" / "compose.yaml").read_text())["services"]["worker"]
+        assert "devices" not in yaml.safe_load((apps / "scout" / "compose.yaml").read_text())["services"]["worker"]
 
     def test_it_builds_the_images_with_a_cuda_build_only_for_the_gpu(self, machine):
         self.install(machine, "--contact", "me@example.org", "--no-start", "--gpu")
-        builds = self.calls(machine, "podman")
+        builds = [c for c in self.calls(machine, "podman") if c.startswith("build")]
         assert len(builds) == 3 and all("--format docker" in b for b in builds)          # docker format keeps the health check
-        assert "-t localhost/opportunity:web" in builds[0] and "/cu126" in builds[1] and "opportunity:hostd" in builds[2]
+        assert "-t localhost/scout:web" in builds[0] and "/cu126" in builds[1] and "scout:hostd" in builds[2]
         machine[2].write_text("")
         self.install(machine, "--contact", "me@example.org", "--no-start", "--no-status")
-        assert [("/cpu" in b) for b in self.calls(machine, "podman")] == [False, True]
+        assert [("/cpu" in b) for b in self.calls(machine, "podman") if b.startswith("build")] == [False, True]
 
     @pytest.mark.parametrize("args, message", [(["--port", "x"], "must be a number"), (["--bogus"], "unknown option")])
     def test_bad_options_write_nothing(self, machine, args, message):
@@ -210,11 +210,30 @@ class TestTheHostdAddon:
         r, apps = self.install(machine, "--no-build")
         assert r.returncode == 2 and "contact" in r.stderr and not apps.exists()
 
+    def test_the_old_opportunity_app_is_retired_and_its_volumes_copied_once(self, machine):
+        tmp, env, log = machine
+        (tmp / "bin" / "podman").write_text(f'''#!/bin/sh
+echo "podman $@" >> "{log}"
+case "$1 $2 $3" in "volume exists hostd-scout_"*) exit 1 ;; esac
+''')
+        (tmp / "apps").mkdir()
+        (tmp / "apps" / "opportunity.toml").write_text('name = "Opportunities"\n')
+        (tmp / "home" / ".config" / "hostd" / "secrets").mkdir(parents=True)
+        (tmp / "home" / ".config" / "hostd" / "secrets" / "opp-contact").write_text("old@example.org")
+        r, apps = self.install(machine, "--no-build", "--no-start")
+        assert r.returncode == 0, r.stderr
+        assert not (apps / "opportunity.toml").exists() and (apps / "scout.toml").exists()
+        assert (tmp / "secret-scout-contact").read_text() == "old@example.org"            # the contact carried over
+        copies = [c for c in self.calls(machine, "podman") if c.startswith("run ")]
+        assert len(copies) == 3 and all("hostd-opportunity_" in c and ":/from:ro" in c for c in copies)
+        assert "stop opportunity" in self.calls(machine, "hostctl")
+
     def test_uninstall_removes_the_app_and_keeps_the_data(self, machine):
         _, apps = self.install(machine, "--contact", "me@example.org", "--no-build", "--no-start")
         r = run(machine, HOSTD / "uninstall.sh")
-        assert r.returncode == 0 and not (apps / "opportunity.toml").exists() and not (apps / "opportunity").exists()
-        assert "stop opportunity" in self.calls(machine, "hostctl") and not self.calls(machine, "podman")
+        assert r.returncode == 0 and not (apps / "scout.toml").exists() and not (apps / "scout").exists()
+        assert "stop scout" in self.calls(machine, "hostctl")
+        assert not [c for c in self.calls(machine, "podman") if c.startswith(("volume rm", "rmi", "rm"))]     # data stays
 
 
 def test_the_scripts_parse_and_are_executable():
@@ -228,13 +247,13 @@ def test_the_scripts_parse_and_are_executable():
 ENGINE = shutil.which("podman") or shutil.which("docker")
 
 
-@pytest.mark.skipif(not (os.environ.get("OPP_IMAGE_TESTS") and ENGINE), reason="set OPP_IMAGE_TESTS=1 (and have podman or docker) to build and run the image")
+@pytest.mark.skipif(not (os.environ.get("SCOUT_IMAGE_TESTS") and ENGINE), reason="set SCOUT_IMAGE_TESTS=1 (and have podman or docker) to build and run the image")
 def test_the_real_image_starts_seeds_its_config_and_answers(tmp_path):
-    tag = "localhost/opportunity-test:web"
+    tag = "localhost/scout-test:web"
     build = [ENGINE, "build"] + (["--format", "docker"] if "podman" in ENGINE else []) + ["--target", "core", "-t", tag, str(REPO)]
     assert subprocess.run(build, capture_output=True, text=True).returncode == 0
-    name = f"opp-test-{os.getpid()}"
-    run_cmd = [ENGINE, "run", "-d", "--name", name, "-p", "127.0.0.1::8480", "-e", "OPP_AUTH=none", "-e", "OPP_CONTACT=t@example.org", tag]
+    name = f"scout-test-{os.getpid()}"
+    run_cmd = [ENGINE, "run", "-d", "--name", name, "-p", "127.0.0.1::8480", "-e", "SCOUT_AUTH=none", "-e", "SCOUT_CONTACT=t@example.org", tag]
     subprocess.run(run_cmd, check=True, capture_output=True)
     try:
         port = None

@@ -11,9 +11,9 @@ from apscheduler.schedulers.blocking import BlockingScheduler
 from apscheduler.triggers.cron import CronTrigger
 from apscheduler.triggers.interval import IntervalTrigger
 
-from opp.core.pipeline import DEFAULT_EVERY, ConfigError, Pipeline, PluginSpec, feeds_signature
+from scout.core.pipeline import DEFAULT_EVERY, ConfigError, Pipeline, PluginSpec, feeds_signature
 
-log = logging.getLogger("opp.scheduler")
+log = logging.getLogger("scout.scheduler")
 
 _UNITS = {"s": "seconds", "m": "minutes", "h": "hours", "d": "days"}
 _DAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")

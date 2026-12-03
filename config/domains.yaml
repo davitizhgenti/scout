@@ -5,7 +5,7 @@
 #            each distinct one in the description counts 1. A topic is assigned at a score of 2 or more,
 #            so keep them specific: "python" would tag half the internet, "quantitative trader" will not.
 # description  one sentence; used to match by meaning when the ML extra is installed.
-# Add domains freely: `opp domains` lists them, `opp check` validates the file.
+# Add domains freely: `scout domains` lists them, `scout check` validates the file.
 
 domains:
   finance:

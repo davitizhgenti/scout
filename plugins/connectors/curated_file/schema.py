@@ -4,7 +4,7 @@ from datetime import date
 
 from pydantic import ConfigDict, Field, field_validator
 
-from opp.core.sdk import KINDS, Record as Base
+from scout.core.sdk import KINDS, Record as Base
 
 
 class Record(Base):

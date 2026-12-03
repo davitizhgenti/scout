@@ -1,11 +1,11 @@
   # What the engine is doing, as hostd's menu shows it (deploy/hostd/status): loopback only, read by hostd.
   status:
-    image: localhost/opportunity:hostd
+    image: localhost/scout:hostd
     restart: unless-stopped
     ports:
       - "127.0.0.1:8481:8481"
     environment:
-      OPP_CONFIG: /config/pipeline.yaml
+      SCOUT_CONFIG: /config/pipeline.yaml
     volumes:
       - config:/config
       - data:/data   # the page opens the database read-only

@@ -1,8 +1,8 @@
 import httpx
 import pytest
 
-from opp.core.pipeline import PluginSpec, instantiate
-from opp.testing import FakeSolver, source_fixture
+from scout.core.pipeline import PluginSpec, instantiate
+from scout.testing import FakeSolver, source_fixture
 
 PAGE = "https://example.test/programmes"
 

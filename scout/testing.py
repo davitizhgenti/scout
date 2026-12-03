@@ -1,9 +1,9 @@
 """Helpers for tests of the engine and of source folders (the "testing kit").
 
-    from opp.testing import FakeWeb, make_item, source_fixture
+    from scout.testing import FakeWeb, make_item, source_fixture
 
 Kept inside the package so tests under `sources/<name>/tests/` use exactly the same tools
-as the core tests, and `opp new-source` can scaffold tests that work out of the box.
+as the core tests, and `scout new-source` can scaffold tests that work out of the box.
 """
 
 from __future__ import annotations
@@ -14,8 +14,8 @@ from pathlib import Path
 from typing import Any, Callable
 
 import httpx
-from opp.core.http import Http
-from opp.core.item import Item
+from scout.core.http import Http
+from scout.core.item import Item
 
 REPO = Path(__file__).resolve().parents[1]
 FIXTURES = REPO / "tests" / "fixtures"            # fixtures shared by core tests

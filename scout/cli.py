@@ -1,26 +1,25 @@
-"""`opp run · serve · collect · process · train · check · backup · feeds · feed · domains`"""
+"""`scout run · serve · collect · process · train · check · backup · feeds · feed · domains`"""
 
 from __future__ import annotations
 
 import argparse
 import json
 import logging
-import os
 import sys
 
-from opp.core.pipeline import Config, ConfigError, Pipeline
-from opp.core.store import Store
+from scout.core.pipeline import Config, ConfigError, Pipeline, env
+from scout.core.store import Store
 
 
 def build_parser() -> argparse.ArgumentParser:
     """The whole command line. docs/cli.md is generated from this, so every command carries a
     one-line `help` and a longer `description`, and every option its own help."""
     parser = argparse.ArgumentParser(
-        prog="opp", description="Opportunity Engine: finds, filters, ranks and serves opportunities.",
+        prog="scout", description="Scout: finds, filters, ranks and serves opportunities.",
         epilog="Exit codes: 0 success, 1 the command ran and reported a problem (failed check, unknown source, "
                "stale docs), 2 the configuration is invalid.")
-    parser.add_argument("--config", help="path to pipeline.yaml (default: $OPP_CONFIG, else config/pipeline.yaml)")
-    parser.add_argument("--data", help="data directory holding opp.db, backups and models (default: $OPP_DATA, else ./data)")
+    parser.add_argument("--config", help="path to pipeline.yaml (default: $SCOUT_CONFIG, else config/pipeline.yaml)")
+    parser.add_argument("--data", help="data directory holding scout.db, backups and models (default: $SCOUT_DATA, else ./data)")
     parser.add_argument("-v", "--verbose", action="store_true", help="debug logging, including every HTTP request")
     sub = parser.add_subparsers(dest="command", required=True, metavar="command")
 
@@ -34,10 +33,10 @@ def build_parser() -> argparse.ArgumentParser:
     serve = cmd("serve", "start the feed API",
                 "Serves the API (see docs/api.md) with uvicorn. It binds to 127.0.0.1 by default; reach it from "
                 "other devices over a VPN rather than opening a port.")
-    serve.add_argument("--host", default=os.environ.get("OPP_HOST", "127.0.0.1"), help="address to bind (default: $OPP_HOST, else 127.0.0.1)")
-    serve.add_argument("--port", type=int, default=int(os.environ.get("OPP_PORT", "8480")), help="port (default: $OPP_PORT, else 8480)")
+    serve.add_argument("--host", default=env("HOST", "127.0.0.1"), help="address to bind (default: $SCOUT_HOST, else 127.0.0.1)")
+    serve.add_argument("--port", type=int, default=int(env("PORT", "8480")), help="port (default: $SCOUT_PORT, else 8480)")
     collect = cmd("collect", "run one source now",
-                  "Fetches one configured source and stores its native records in its own database (data/sources/). Run `opp process` "
+                  "Fetches one configured source and stores its native records in its own database (data/sources/). Run `scout process` "
                   "afterwards to turn new records into items.")
     collect.add_argument("source", help="name of a source entry in pipeline.yaml")
     collect.add_argument("--dry-run", action="store_true",
@@ -60,12 +59,12 @@ def build_parser() -> argparse.ArgumentParser:
         "source's schema does not declare (schema drift). Exits 1 if any target failed. Run it after every config change.")
     cmd("feeds", "list the feeds with what each shows",
         "Every feed defined in config/feeds: its profile, how many opportunities it shows and has rejected, the verdicts "
-        "among them, and when it last ran. Reads the database; run `opp process` first to fill it.")
+        "among them, and when it last ran. Reads the database; run `scout process` first to fill it.")
     feed = cmd("feed", "create a feed, issue its token, or explain a decision",
-               "`opp feed new NAME [--profile P]` writes config/feeds/NAME.yaml (and the profile, if it does not exist yet). "
-               "`opp feed token NAME` prints that feed's API token once; `opp feed token --admin` prints the operator token. "
+               "`scout feed new NAME [--profile P]` writes config/feeds/NAME.yaml (and the profile, if it does not exist yet). "
+               "`scout feed token NAME` prints that feed's API token once; `scout feed token --admin` prints the operator token. "
                "Only a hash is stored, so a lost token is replaced by issuing a new one. "
-               "`opp feed explain NAME ITEM` says why an item is, or is not, in the feed.")
+               "`scout feed explain NAME ITEM` says why an item is, or is not, in the feed.")
     feed.add_argument("action", choices=["new", "token", "explain"], help="what to do")
     feed.add_argument("name", nargs="?", help="the feed's name: lowercase letters, digits, - and _, starting with a letter")
     feed.add_argument("item", nargs="?", help="explain: the item's id, from any listing")
@@ -119,7 +118,7 @@ def _pipeline(config: Config) -> Pipeline:
 
 
 def cmd_run(config: Config, args: argparse.Namespace) -> int:
-    from opp.core.scheduler import Worker
+    from scout.core.scheduler import Worker
     Worker(_pipeline(config)).run_forever()
     return 0
 
@@ -127,7 +126,7 @@ def cmd_run(config: Config, args: argparse.Namespace) -> int:
 def cmd_serve(config: Config, args: argparse.Namespace) -> int:
     import uvicorn
 
-    from opp.core.api import create_app
+    from scout.core.api import create_app
     uvicorn.run(create_app(config, Store(config.db_path)), host=args.host, port=args.port)
     return 0
 
@@ -207,7 +206,7 @@ def cmd_check(config: Config, args: argparse.Namespace) -> int:
 
 
 FEED_TEMPLATE = """\
-# A feed: what you want to see. `opp domains` lists the topics; `opp check` validates this file.
+# A feed: what you want to see. `scout domains` lists the topics; `scout check` validates this file.
 title: {title}
 description: What this feed is for, in one sentence.
 {profile}
@@ -231,11 +230,11 @@ eligibility: {{}}
 
 
 def cmd_feeds(config: Config, args: argparse.Namespace) -> int:
-    from opp.core.pipeline import load_feeds
+    from scout.core.pipeline import load_feeds
     store = Store(config.db_path)
     feeds = load_feeds(config)
     if not len(feeds):
-        print(f"no feeds defined in {config.feeds_dir}; `opp feed new NAME` creates one")
+        print(f"no feeds defined in {config.feeds_dir}; `scout feed new NAME` creates one")
         return 0
     width = max(len(f.name) for f in feeds)
     print(f"{'feed':<{width}}  {'profile':<12} {'items':>5} {'dropped':>7}  verdicts")
@@ -248,12 +247,12 @@ def cmd_feeds(config: Config, args: argparse.Namespace) -> int:
 
 
 def cmd_feed(config: Config, args: argparse.Namespace) -> int:
-    from opp.core import feeds as feedlib
+    from scout.core import feeds as feedlib
     if args.action == "token" and args.admin:
         print(feedlib.Tokens(Store(config.db_path)).issue_admin())
         return 0
     if not args.name:
-        print(f"opp feed {args.action} needs a feed name", file=sys.stderr)
+        print(f"scout feed {args.action} needs a feed name", file=sys.stderr)
         return 2
     if args.action == "new":
         return _feed_new(config, args)
@@ -266,7 +265,7 @@ def cmd_feed(config: Config, args: argparse.Namespace) -> int:
         print(feedlib.Tokens(pipeline.store).issue_feed(args.name))
         return 0
     if not args.item:
-        print("opp feed explain needs an item id", file=sys.stderr)
+        print("scout feed explain needs an item id", file=sys.stderr)
         return 2
     found = feedlib.explain(pipeline.store, args.name, args.item)
     if found is None:
@@ -277,7 +276,7 @@ def cmd_feed(config: Config, args: argparse.Namespace) -> int:
 
 
 def _feed_new(config: Config, args: argparse.Namespace) -> int:
-    from opp.core.feeds import NAME
+    from scout.core.feeds import NAME
     if not NAME.match(args.name):
         print("a feed name is lowercase letters, digits, - and _, starting with a letter", file=sys.stderr)
         return 2
@@ -298,13 +297,13 @@ def _feed_new(config: Config, args: argparse.Namespace) -> int:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(FEED_TEMPLATE.format(title=args.name.replace("-", " ").replace("_", " ").capitalize(),
                                          profile=f"profile: {args.profile}" if args.profile else "# profile: someone   # a file in config/profiles; without one no eligibility check runs"))
-    print("created " + ", ".join(str(p) for p in made) + f"\nnext: edit it, then `opp check`, `opp process`, `opp feed token {args.name}`")
+    print("created " + ", ".join(str(p) for p in made) + f"\nnext: edit it, then `scout check`, `scout process`, `scout feed token {args.name}`")
     return 0
 
 
 def cmd_domains(config: Config, args: argparse.Namespace) -> int:
-    from opp.core.domains import DomainTree
-    from opp.core.store import FeedQuery
+    from scout.core.domains import DomainTree
+    from scout.core.store import FeedQuery
     if not config.domains.exists():
         print(f"no topic vocabulary at {config.domains}", file=sys.stderr)
         return 1
@@ -322,7 +321,7 @@ def cmd_backup(config: Config, args: argparse.Namespace) -> int:
 
 
 def cmd_sources(config: Config, args: argparse.Namespace) -> int:
-    from opp.core.catalog import Catalog
+    from scout.core.catalog import Catalog
     catalog = Catalog(config, Store(config.db_path))
     for heading, category in (("sources (real sites)", "source"), ("connectors usable as sources", "connector")):
         rows = [catalog.summary(n) for n in catalog.plugin_names(category)]
@@ -343,7 +342,7 @@ def cmd_sources(config: Config, args: argparse.Namespace) -> int:
 
 
 def cmd_plugins(config: Config, args: argparse.Namespace) -> int:
-    from opp.core.catalog import Catalog
+    from scout.core.catalog import Catalog
     for group, entries in Catalog(config, Store(config.db_path)).plugins().items():
         print(group)
         for e in entries:
@@ -359,12 +358,12 @@ def cmd_plugins(config: Config, args: argparse.Namespace) -> int:
 
 
 def cmd_docs(config: Config, args: argparse.Namespace) -> int:
-    from opp.core import docgen
+    from scout.core import docgen
     if args.check:
         stale = docgen.stale(config.base)
         for path in stale:
             print(f"stale: {path}", file=sys.stderr)
-        print("docs are up to date" if not stale else "run `opp docs` to regenerate")
+        print("docs are up to date" if not stale else "run `scout docs` to regenerate")
         return 1 if stale else 0
     written = docgen.write_all(config.base)
     print(f"wrote {len(written)} file(s)" + "".join(f"\n  {p}" for p in written))
@@ -372,16 +371,16 @@ def cmd_docs(config: Config, args: argparse.Namespace) -> int:
 
 
 def _scaffolded(config: Config, folder) -> int:
-    from opp.core import docgen, registry
+    from scout.core import docgen, registry
     registry.rescan()                                  # load just the new folder
     docgen.write_all(config.base)
     print(f"created {folder}\nnext: edit plugin.yaml and the code, record real input in fixtures/ where there is one, "
-          f"run `opp docs`, then `pytest {folder}`")
+          f"run `scout docs`, then `pytest {folder}`")
     return 0
 
 
 def cmd_new_source(config: Config, args: argparse.Namespace) -> int:
-    from opp.core import scaffold
+    from scout.core import scaffold
     try:
         folder = scaffold.create_source(config.sources_dir, args.name, args.connector)
     except (ValueError, FileExistsError) as exc:
@@ -391,7 +390,7 @@ def cmd_new_source(config: Config, args: argparse.Namespace) -> int:
 
 
 def cmd_new_plugin(config: Config, args: argparse.Namespace) -> int:
-    from opp.core import scaffold
+    from scout.core import scaffold
     try:
         folder = scaffold.create_plugin(config.plugins_dir, args.kind, args.name)
     except (ValueError, FileExistsError) as exc:

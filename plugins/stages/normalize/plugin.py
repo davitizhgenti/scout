@@ -6,7 +6,7 @@ import re
 
 from pydantic import BaseModel, Field
 
-from opp.core.sdk import canonical_url, Context, html_to_text, Item, KINDS, make_id, parse_loose_date, Stage, stage
+from scout.core.sdk import canonical_url, Context, html_to_text, Item, KINDS, make_id, parse_loose_date, Stage, stage
 
 MAX_DESCRIPTION = 20_000
 

@@ -2,9 +2,9 @@ from datetime import date
 
 import pytest
 
-from opp.core import registry
-from opp.core.pipeline import PluginSpec, instantiate
-from opp.testing import REPO
+from scout.core import registry
+from scout.core.pipeline import PluginSpec, instantiate
+from scout.testing import REPO
 
 SAMPLE = "plugins/connectors/curated_file/fixtures/sample.yaml"
 
@@ -50,7 +50,7 @@ def test_unconfirmed_entry(feed):
 
 def test_leap_day_rolls_to_the_28th():
     import importlib
-    module = importlib.import_module("opp_plugins.connectors.curated_file.plugin")
+    module = importlib.import_module("scout_plugins.connectors.curated_file.plugin")
     assert module.roll_forward(date(2024, 2, 29), date(2025, 1, 1)) == date(2025, 2, 28)
 
 

@@ -8,7 +8,7 @@ from typing import Iterable
 from pydantic import BaseModel, Field, field_validator
 from selectolax.lexbor import LexborHTMLParser
 
-from opp.core.sdk import Context, Item, Source, source
+from scout.core.sdk import Context, Item, Source, source
 
 from .schema import Record
 

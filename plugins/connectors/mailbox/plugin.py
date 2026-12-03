@@ -7,7 +7,7 @@ from typing import Iterable
 
 from pydantic import BaseModel, Field
 
-from opp.core.sdk import Context, Item, Reader, Source, source
+from scout.core.sdk import Context, Item, Reader, Source, source
 
 from .newsletter import split_newsletter
 from .reader import MailboxReader

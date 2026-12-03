@@ -14,7 +14,7 @@ from typing import Any
 import numpy as np
 from pydantic import BaseModel, Field
 
-from opp.core.sdk import Context, Item, Stage, stage
+from scout.core.sdk import Context, Item, Stage, stage
 
 
 def profile_paragraphs(profile: str) -> list[str]:

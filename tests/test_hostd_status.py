@@ -11,7 +11,7 @@ from http.server import ThreadingHTTPServer
 
 import pytest
 
-from opp.testing import REPO
+from scout.testing import REPO
 
 _spec = importlib.util.spec_from_file_location("hostd_status", REPO / "deploy" / "hostd" / "status" / "status.py")
 status = importlib.util.module_from_spec(_spec)
@@ -32,7 +32,7 @@ def iso(minutes_ago: float) -> str:
 
 @pytest.fixture()
 def dbfile(tmp_path):
-    path = tmp_path / "opp.db"
+    path = tmp_path / "scout.db"
     db = sqlite3.connect(path)
     db.executescript(SCHEMA)
     db.commit()
@@ -149,7 +149,7 @@ def test_it_answers_over_http_in_hostds_contract(dbfile):
         base = f"http://127.0.0.1:{server.server_address[1]}"
         with urllib.request.urlopen(base + "/status", timeout=5) as res:
             doc = json.load(res)
-        assert doc["title"] == "Opportunities" and doc["sections"] and set(doc["sections"][0]) == {"title", "rows"}
+        assert doc["title"] == "Scout" and doc["sections"] and set(doc["sections"][0]) == {"title", "rows"}
         for section in doc["sections"]:
             for row in section["rows"]:
                 assert set(row) <= {"title", "subtitle", "value", "badge", "tone"}

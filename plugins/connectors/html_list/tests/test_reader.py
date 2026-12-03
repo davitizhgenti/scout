@@ -1,5 +1,5 @@
-from opp_plugins.connectors.html_list.reader import PageLoader
-from opp.testing import FakeSolver
+from scout_plugins.connectors.html_list.reader import PageLoader
+from scout.testing import FakeSolver
 
 
 def test_direct_session_is_plain_get(web, ctx):

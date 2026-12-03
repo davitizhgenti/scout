@@ -1,8 +1,8 @@
 import pytest
 
-from opp.core.domains import DomainTree, covers
-from opp.core import registry
-from opp.testing import REPO, make_item
+from scout.core.domains import DomainTree, covers
+from scout.core import registry
+from scout.testing import REPO, make_item
 
 DOMAINS = REPO / "config" / "domains.yaml"
 

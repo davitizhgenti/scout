@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from opp.core.sdk import Item, Reader, Source, source
+from scout.core.sdk import Item, Reader, Source, source
 
 from .reader import RssReader
 from .schema import Record

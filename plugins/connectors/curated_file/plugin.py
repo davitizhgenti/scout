@@ -8,7 +8,7 @@ from typing import Callable, ClassVar
 
 from pydantic import BaseModel, Field
 
-from opp.core.sdk import Item, Reader, Source, source
+from scout.core.sdk import Item, Reader, Source, source
 
 from .reader import YamlListReader
 from .schema import Record

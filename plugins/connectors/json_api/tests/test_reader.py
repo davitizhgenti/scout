@@ -3,7 +3,7 @@
 import httpx
 import pytest
 
-from opp_plugins.connectors.json_api.reader import JsonReader, dig
+from scout_plugins.connectors.json_api.reader import JsonReader, dig
 
 
 def read(reader, ctx, target=None):

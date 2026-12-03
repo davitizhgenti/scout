@@ -22,14 +22,14 @@ from typing import Any, Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from opp.core.domains import DomainTree, covers
-from opp.core.item import KINDS
-from opp.core.plugin import FeedContext
+from scout.core.domains import DomainTree, covers
+from scout.core.item import KINDS
+from scout.core.plugin import FeedContext
 
 NAME = re.compile(r"^[a-z][a-z0-9_-]*$")
 TIERS = ("A", "B", "C", "negative")
 STAGE_BLOCKS = {"eligibility": "eligibility", "rank": "ranking", "match": "matching"}   # stage -> short block name
-TOKEN_PREFIX = "opp_"
+TOKEN_PREFIX = "scout_"
 
 
 class FeedError(Exception):
@@ -232,7 +232,7 @@ def _resolve(name: str, d: FeedDefinition, profiles: dict[str, ProfileDefinition
     if tree is not None:
         unknown = [t for t in [*d.interests.topics, *d.sources.domains] if not any(covers(t, k) for k in tree.topics)]
         if unknown:
-            raise FeedError(f"unknown topics {unknown}; `opp domains` lists them")
+            raise FeedError(f"unknown topics {unknown}; `scout domains` lists them")
     configured = set(source_domains)
     unknown_sources = [s for s in [*d.sources.names, *d.sources.exclude] if s not in configured and s not in aliases.values()]
     if unknown_sources:

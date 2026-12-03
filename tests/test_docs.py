@@ -14,11 +14,11 @@ from pathlib import Path
 import pytest
 import yaml
 
-from opp.core import registry
-from opp.core.plugin import FormatManifest, PluginManifest, SourceManifest, StageManifest
-from opp.core.pipeline import CORE_KEYS, TOP_LEVEL_KEYS
-from opp.core.docgen import examples, sample_client
-from opp.testing import REPO
+from scout.core import registry
+from scout.core.plugin import FormatManifest, PluginManifest, SourceManifest, StageManifest
+from scout.core.pipeline import CORE_KEYS, TOP_LEVEL_KEYS
+from scout.core.docgen import examples, sample_client
+from scout.testing import REPO
 
 DOCS = REPO / "docs"
 GUIDES = ["index", "getting-started", "architecture", "pipeline", "eligibility", "ranking", "configuration", "plugins", "operations"]
@@ -54,7 +54,7 @@ def test_every_manifest_field_is_documented():
 def test_every_environment_variable_in_the_code_is_documented():
     page = text("configuration")
     used = set()
-    for path in (REPO / "opp").rglob("*.py"):
+    for path in (REPO / "scout").rglob("*.py"):
         used |= set(re.findall(r'environ\.get\(\s*"([A-Z][A-Z0-9_]+)"', path.read_text()))
     for path in list((REPO / "plugins").rglob("*.py")) + list((REPO / "sources").rglob("*.py")):
         used |= set(re.findall(r'environ\.get\(\s*"([A-Z][A-Z0-9_]+)"', path.read_text()))
@@ -73,12 +73,12 @@ def test_every_endpoint_has_a_worked_example():
 
 
 def test_every_command_and_option_is_in_the_cli_reference():
-    from opp.cli import build_parser
+    from scout.cli import build_parser
     page = text("cli")
     parser = build_parser()
     sub = next(a for a in parser._actions if a.__class__.__name__ == "_SubParsersAction")
     for name, p in sub.choices.items():
-        assert f"### `opp {name}`" in page
+        assert f"### `scout {name}`" in page
         for action in p._actions:
             for flag in action.option_strings:
                 if flag != "-h" and flag != "--help":

@@ -1,5 +1,5 @@
-from opp.core import registry
-from opp.testing import make_item
+from scout.core import registry
+from scout.testing import make_item
 
 
 def feed():

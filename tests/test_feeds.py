@@ -5,9 +5,9 @@ from pathlib import Path
 import pytest
 import yaml
 
-from opp.core.domains import DomainTree
-from opp.core.feeds import FeedError, FeedSet, Principal, Tokens, hash_token, new_token, sync
-from opp.testing import REPO
+from scout.core.domains import DomainTree
+from scout.core.feeds import FeedError, FeedSet, Principal, Tokens, hash_token, new_token, sync
+from scout.testing import REPO
 
 SOURCES = {"greenhouse": ["finance", "cs"], "eurodesk": ["impact.youth", "education"], "recurring": []}
 ALIASES = {"greenhouse": "greenhouse", "eurodesk": "eurodesk", "recurring": "curated_file"}
@@ -186,7 +186,7 @@ class TestTokens:
         sync(store, feeds, {"a": "1", "b": "1"})
         tokens = Tokens(store)
         ta, tb, admin = tokens.issue_feed("a"), tokens.issue_feed("b"), tokens.issue_admin()
-        assert len({ta, tb, admin}) == 3 and all(t.startswith("opp_") and len(t) > 30 for t in (ta, tb, admin))
+        assert len({ta, tb, admin}) == 3 and all(t.startswith("scout_") and len(t) > 30 for t in (ta, tb, admin))
         assert tokens.resolve(ta) == Principal("feed", "a") and tokens.resolve(tb) == Principal("feed", "b")
         assert tokens.resolve(admin) == Principal("admin")
         assert store.get_feed("a").token_hash == hash_token(ta) != ta                            # only the hash is kept
@@ -198,7 +198,7 @@ class TestTokens:
         old = tokens.issue_feed("a")
         new = tokens.issue_feed("a")                       # issuing again replaces the old token
         assert tokens.resolve(old) is None and tokens.resolve(new) == Principal("feed", "a")
-        assert tokens.resolve("opp_made_up") is None and tokens.resolve("") is None and tokens.resolve(None) is None
+        assert tokens.resolve("scout_made_up") is None and tokens.resolve("") is None and tokens.resolve(None) is None
 
     def test_a_token_reads_only_its_own_feed(self):
         assert Principal("feed", "a").can_read("a") and not Principal("feed", "a").can_read("b")
@@ -213,10 +213,10 @@ class TestTheShippedSetup:
 
     @pytest.fixture
     def shipped(self, tmp_path):
-        from opp.core import registry
-        from opp.core.pipeline import Config, Pipeline, load_feeds
-        from opp.core.store import Store
-        from opp.testing import REPO
+        from scout.core import registry
+        from scout.core.pipeline import Config, Pipeline, load_feeds
+        from scout.core.store import Store
+        from scout.testing import REPO
         config = Config.load(REPO / "config" / "pipeline.yaml", data_dir=tmp_path)
         return config, Pipeline(config, Store(":memory:"), device="cpu"), load_feeds(config)
 
@@ -240,9 +240,9 @@ class TestTheShippedSetup:
         assert "finance.quant" in quant.definition.interests.topics and "finance.quant" not in study.definition.interests.topics
 
     def test_every_source_domain_is_in_the_vocabulary(self):
-        from opp.core import registry
-        from opp.core.domains import DomainTree
-        from opp.testing import REPO
+        from scout.core import registry
+        from scout.core.domains import DomainTree
+        from scout.testing import REPO
         registry.discover()
         tree = DomainTree.load(REPO / "config" / "domains.yaml")
         for name in registry.names("source"):
@@ -252,7 +252,7 @@ class TestTheShippedSetup:
 
     def test_a_feed_can_pick_sources_by_domain(self, shipped):
         config, pipeline, _ = shipped
-        from opp.core.feeds import _allowed_sources, SourceFilter
+        from scout.core.feeds import _allowed_sources, SourceFilter
         domains = {s.name: list(getattr(getattr(registry_get(s.use), "manifest", None), "domains", []) or []) for s in config.sources}
         chosen = _allowed_sources(SourceFilter(domains=["cs.algorithms"]), domains, {})
         # codeforces is about cs.algorithms; the SimplifyJobs list (configured as github_json) and SIROP are about cs, which covers it
@@ -260,7 +260,7 @@ class TestTheShippedSetup:
 
 
 def registry_get(use):
-    from opp.core import registry
+    from scout.core import registry
     registry.discover()
     return registry.get("source", use)
 
@@ -310,7 +310,7 @@ class TestFeedsMadeInThePage:
 
 class TestTheRegistry:
     def test_it_reloads_only_when_the_signature_changes(self):
-        from opp.core.feeds import FeedRegistry
+        from scout.core.feeds import FeedRegistry
         calls, sig = [], ["a"]
         reg = FeedRegistry(lambda: calls.append(1) or FeedSet(), lambda: tuple(sig))
         first = reg.current()
@@ -322,8 +322,8 @@ class TestTheRegistry:
         assert len(calls) == 3
 
     def test_a_pipeline_sees_an_edit_made_in_the_page(self, tmp_path, fake_sources, store):
-        from opp.core.pipeline import Config, Pipeline
-        from opp.testing import make_http, write_project
+        from scout.core.pipeline import Config, Pipeline
+        from scout.testing import make_http, write_project
         pipeline = Pipeline(Config.load(write_project(tmp_path, feeds=False), data_dir=tmp_path / "data"), store,
                             http=make_http(fake_sources), device="cpu")
         assert len(pipeline.feedset()) == 0

@@ -4,13 +4,13 @@ import feedparser
 import pytest
 from fastapi.testclient import TestClient
 
-from opp.testing import PIPELINE_YAML, make_http, make_item, write_project
+from scout.testing import PIPELINE_YAML, make_http, make_item, write_project
 
 FEED = "/feeds/me/items"           # the test project's one feed
-from opp.core import registry
-from opp.core.api import create_app
-from opp.core.pipeline import Config, Pipeline
-from opp.core.store import FeedItemRow
+from scout.core import registry
+from scout.core.api import create_app
+from scout.core.pipeline import Config, Pipeline
+from scout.core.store import FeedItemRow
 
 
 @pytest.fixture

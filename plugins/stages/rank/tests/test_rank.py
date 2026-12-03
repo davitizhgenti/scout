@@ -4,8 +4,8 @@ from datetime import datetime, timedelta, timezone
 import numpy as np
 import pytest
 
-from opp.testing import TODAY, make_item
-from opp_plugins.stages.rank.plugin import FEATURES, Rank, Taxonomy, precision_at, urgency
+from scout.testing import TODAY, make_item
+from scout_plugins.stages.rank.plugin import FEATURES, Rank, Taxonomy, precision_at, urgency
 
 TAXONOMY = Taxonomy(tiers={"A": ["market making", "options", "quantitative trader"], "B": ["c++", "probability"],
                            "C": ["python"], "negative": ["sales"]}, orgs=["Jane Street", "DRW", "SIG"])

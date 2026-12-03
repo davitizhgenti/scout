@@ -14,7 +14,7 @@ from urllib.parse import urljoin
 
 from selectolax.lexbor import LexborHTMLParser, LexborNode
 
-from opp.core.sdk import Context
+from scout.core.sdk import Context
 
 Via = Literal["direct", "solver"]
 

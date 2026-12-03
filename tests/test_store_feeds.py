@@ -5,8 +5,8 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from opp.core.store import DROPPED, MIGRATIONS, FeedItemRow, FeedQuery, Store
-from opp.testing import make_item
+from scout.core.store import DROPPED, MIGRATIONS, FeedItemRow, FeedQuery, Store
+from scout.testing import make_item
 
 T0 = datetime(2026, 11, 1, 8, 0, tzinfo=timezone.utc)
 

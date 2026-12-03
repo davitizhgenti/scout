@@ -4,10 +4,10 @@ from datetime import timedelta
 
 import pytest
 
-from opp.core.item import utcnow
-from opp.core.pipeline import Config, Pipeline
-from opp.core.store import FeedQuery, Store
-from opp.testing import PIPELINE_YAML, REPO, TODAY, make_http, make_item, write_project
+from scout.core.item import utcnow
+from scout.core.pipeline import Config, Pipeline
+from scout.core.store import FeedQuery, Store
+from scout.testing import PIPELINE_YAML, REPO, TODAY, make_http, make_item, write_project
 
 STAGES = """
 stages:

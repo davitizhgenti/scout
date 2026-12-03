@@ -12,7 +12,7 @@ from urllib.parse import urlsplit
 
 import httpx
 
-log = logging.getLogger("opp.http")
+log = logging.getLogger("scout.http")
 
 RETRY_STATUS = frozenset({429, 500, 502, 503, 504})
 
@@ -31,7 +31,7 @@ class Http:
         sleep: Callable[[float], None] = time.sleep,
         clock: Callable[[], float] = time.monotonic,
     ):
-        agent = "opportunity-engine/0.1"
+        agent = "scout/0.1"
         if contact:
             agent += f" (+{contact})"
         self._client = httpx.Client(
@@ -84,7 +84,7 @@ class Http:
         survive across `solve(url, session=...)` calls (needed to follow stateful links)."""
         if not self.solver:
             raise RuntimeError("this page needs a solver: set `solver:` in pipeline.yaml")
-        name = f"opp-{uuid.uuid4().hex[:12]}"
+        name = f"scout-{uuid.uuid4().hex[:12]}"
         self._solver_call({"cmd": "sessions.create", "session": name})
         try:
             yield name

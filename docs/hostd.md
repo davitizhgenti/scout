@@ -12,22 +12,28 @@ nothing from the project beyond one app file: `deploy/hostd/` is a small, option
 sudo hostd-setup add compose
 
 # as the hostd user
-git clone <this repository> ~/opportunity && cd ~/opportunity
+git clone <this repository> ~/scout && cd ~/scout
 deploy/hostd/install.sh --contact you@example.org --gpu
 ```
 
 `--contact` is sent in the User-Agent of every request so a website owner can reach you instead of blocking you; it is kept as
-the hostd secret `opp-contact`, never in a file. The script:
+the hostd secret `scout-contact`, never in a file. The script:
 
-1. builds the images (`localhost/opportunity:web`, `:worker`, and `:hostd` for the status page);
-2. writes the compose project hostd runs, `~/.config/hostd/apps/opportunity/compose.yaml`: the project's `compose.yaml` with
+1. builds the images (`localhost/scout:web`, `:worker`, and `:hostd` for the status page);
+2. writes the compose project hostd runs, `~/.config/hostd/apps/scout/compose.yaml`: the project's `compose.yaml` with
    its build context made absolute, plus the GPU and the status service if chosen;
-3. writes one app file, `~/.config/hostd/apps/opportunity.toml`, health-checked on `/healthz`;
+3. writes one app file, `~/.config/hostd/apps/scout.toml`, health-checked on `/healthz`;
 4. starts the app.
 
 Options: `--port N` (default 8480), `--gpu`, `--no-status`, `--no-build`, `--no-start`. Run it again to update after a
 `git pull`; your configuration and databases are in volumes and are not touched. `deploy/hostd/uninstall.sh` removes the app
 and keeps the volumes and images.
+
+**Upgrading from before the rename.** The app used to be called `opportunity`. The installer retires that app, reuses its
+contact secret, and copies its volumes (`hostd-opportunity_config`, `_data`, `_models`) to the new app's the first time, so
+your configuration, databases and models come along; the old volumes are kept until you remove them with
+`podman volume rm`. The worker renames the old `opp.db` to `scout.db` and splits its shared raw log into one database per
+source on its first start. Variables named `OPP_*` keep working as `SCOUT_*`, and tokens already issued stay valid.
 
 | Container | Does |
 |---|---|
@@ -48,9 +54,9 @@ that supports a Pascal card such as the GTX 1050 Ti; any NVIDIA driver from the 
 |---|---|
 | See what runs | the service's page in hostd's menu, `hostctl ps`, and the *Status* tab of the web page |
 | Read the logs | `podman logs hostd-opportunity_worker_1` (and `_web_1`, `_solver_1`) |
-| Restart | `hostctl restart opportunity` |
+| Restart | `hostctl restart scout` |
 | Change interests | the web page |
-| Change sources, stages or schedules | edit `pipeline.yaml` in the `config` volume (`podman volume inspect hostd-opportunity_config` shows where), then `hostctl restart opportunity` |
+| Change sources, stages or schedules | edit `pipeline.yaml` in the `config` volume (`podman volume inspect hostd-opportunity_config` shows where), then `hostctl restart scout` |
 | Update | `git pull && deploy/hostd/install.sh` |
 | Remove | `deploy/hostd/uninstall.sh` (keeps the volumes and images) |
 
@@ -59,9 +65,9 @@ that supports a Pascal card such as the GTX 1050 Ti; any NVIDIA driver from the 
 | What | Where |
 |---|---|
 | Configuration, feeds, profiles | the `config` volume (seeded from the project's defaults on the first start) |
-| The core database, every source's database, backups | the `data` volume: `opp.db`, `sources/<name>.db`, `backups/<date>/` |
+| The core database, every source's database, backups | the `data` volume: `scout.db`, `sources/<name>.db`, `backups/<date>/` |
 | Models | the `models` volume |
-| The contact address | the hostd secret `opp-contact` |
+| The contact address | the hostd secret `scout-contact` |
 
 **Back up.** The sources' databases and your labels are the irreplaceable parts. The worker writes a consistent copy of every
 database nightly to `backups/` in the `data` volume and keeps 14; copy that folder off the machine now and then
@@ -83,4 +89,4 @@ proxy that asks for a password.
 | `/health` says `"device": "cpu"` with `--gpu` | No CDI spec, or no driver | `nvidia-smi` must work; make the CDI spec (above) |
 | The page is empty for a long time | The first run is processing thousands of postings | *Status* shows the worker; its log shows batches; the feeds update about once a minute |
 | SIROP search is flagged "returned nothing 3 times" | FlareSolverr is not running, or the site changed | `podman logs hostd-opportunity_solver_1`; or remove that source from `pipeline.yaml` |
-| `hostctl: secret … not found` when the app starts | `opp-contact` was never set | `deploy/hostd/install.sh --contact you@example.org` |
+| `hostctl: secret … not found` when the app starts | `scout-contact` was never set | `deploy/hostd/install.sh --contact you@example.org` |

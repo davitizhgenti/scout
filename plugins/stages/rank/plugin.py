@@ -26,7 +26,7 @@ import numpy as np
 from pydantic import BaseModel, Field
 from rank_bm25 import BM25Okapi
 
-from opp.core.sdk import Context, covers, Item, KINDS, Stage, stage, to_iso, tokenize, utcnow
+from scout.core.sdk import Context, covers, Item, KINDS, Stage, stage, to_iso, tokenize, utcnow
 
 WEIGHTS = {"relevance": 0.35, "taxonomy": 0.25, "urgency": 0.20, "kind": 0.10, "trust": 0.10}
 TOPIC_WEIGHT = 0.10   # added on top, only for a feed that chose topics and whose weights do not say otherwise

@@ -136,5 +136,5 @@ and fresh labels reach older ones.
 
 ## Preview without storing
 
-`opp collect <source> --dry-run` runs the source and only the *preview* stages (normalize, extract, classify; those that
+`scout collect <source> --dry-run` runs the source and only the *preview* stages (normalize, extract, classify; those that
 neither store nor drop) and prints the items as JSON lines. Use it to check a new source or a field map before enabling it.

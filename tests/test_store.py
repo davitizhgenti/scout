@@ -3,9 +3,9 @@ from datetime import date, datetime, timedelta, timezone
 import numpy as np
 import pytest
 
-from opp.testing import TODAY, make_item
-from opp.core.sourcedb import SourceDB
-from opp.core.store import MIGRATIONS, FeedItemRow, FeedQuery, Store, fts_query
+from scout.testing import TODAY, make_item
+from scout.core.sourcedb import SourceDB
+from scout.core.store import MIGRATIONS, FeedItemRow, FeedQuery, Store, fts_query
 
 T0 = datetime(2026, 10, 24, 6, 0, tzinfo=timezone.utc)
 
@@ -29,7 +29,7 @@ def test_migrations_are_idempotent(tmp_path):
 
 def test_migration_2_clears_derived_data_but_keeps_labels_and_vectors(tmp_path):
     import sqlite3
-    from opp.core.store import MIGRATIONS
+    from scout.core.store import MIGRATIONS
     path = tmp_path / "old.db"
     db = sqlite3.connect(path)                  # a genuine schema-version-1 database
     db.executescript(MIGRATIONS[0])
@@ -48,7 +48,7 @@ def test_migration_2_clears_derived_data_but_keeps_labels_and_vectors(tmp_path):
 
 def test_migration_3_rekeys_records_and_schedules_a_rebuild(tmp_path):
     import sqlite3
-    from opp.core.store import MIGRATIONS
+    from scout.core.store import MIGRATIONS
     path = tmp_path / "v2.db"
     db = sqlite3.connect(path)
     for script in MIGRATIONS[:2]:
@@ -189,7 +189,7 @@ def test_backup_copies_every_database_and_keeps_the_newest(store, tmp_path):
         store.backup(tmp_path / "b", keep=2, today=date(2026, 1, 1) + timedelta(days=day))
     assert sorted(p.name for p in (tmp_path / "b").iterdir()) == ["2026-01-03", "2026-01-04"]
     copy = tmp_path / "b" / "2026-01-04"
-    assert Store(copy / "opp.db").count_items() == 0
+    assert Store(copy / "scout.db").count_items() == 0
     assert SourceDB(copy / "sources" / "greenhouse.db", "greenhouse").count() == 1
 
 

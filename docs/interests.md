@@ -6,7 +6,7 @@ rules, so use whichever suits you.
 | Where | Best for | How |
 |---|---|---|
 | **The web page**, *Interests* tab | Most people. Nothing to install, with a live preview of what each change would do. | Open the page, choose **+ New interests**. See [the walk-through](#in-the-web-page). |
-| **A file**, `config/feeds/<name>.yaml` | Keeping your interests in version control, or setting them up before the first start. | `opp feed new NAME`, then edit. See [in a file](#in-a-file). |
+| **A file**, `config/feeds/<name>.yaml` | Keeping your interests in version control, or setting them up before the first start. | `scout feed new NAME`, then edit. See [in a file](#in-a-file). |
 | **The API** | Scripts. | `PUT /feeds/{name}`, with `POST /feeds/preview` to try a draft. See [through the API](#through-the-api). |
 
 Feeds made in the page are stored in the database; feeds from files are shown in the page read-only, with a **Make an editable
@@ -72,15 +72,15 @@ against the same person.
 9. **Create** (or **Save changes**). The worker picks it up within about 30 seconds and builds it; the page tells you when it is
    up to date. Then look in **Opportunities**.
 
-A message in the preview, such as *unknown topics ['finance.quants']*, is the same message `opp check` would give for a file, and
+A message in the preview, such as *unknown topics ['finance.quants']*, is the same message `scout check` would give for a file, and
 **Create** will refuse until it is fixed.
 
 ## In a file
 
 ```bash
-opp feed new quant-internships --profile davit     # writes config/feeds/quant-internships.yaml and a profile template
+scout feed new quant-internships --profile davit     # writes config/feeds/quant-internships.yaml and a profile template
 $EDITOR config/profiles/davit.yaml config/feeds/quant-internships.yaml
-opp check                                          # validates both, and every feed's overrides
+scout check                                          # validates both, and every feed's overrides
 ```
 
 The worker notices a changed file within about 30 seconds. The keys are in [Feeds and profiles](feeds.md#a-feed); a profile is
@@ -137,7 +137,7 @@ one per sentence. Leave out what you do *not* want; put that under **Not wanted*
   If they say *no interest matched*, read the examples: add the topic or the word they share.
 - **Too many?** Remove broad topics (choose `finance.quant` instead of `finance`), add words to **Not wanted**, or narrow the kinds.
 - **Why is this item here?** Open it on the page (*Details*) and read *Why each interest kept it*.
-- **Why is this item *not* here?** Ask the server: `opp feed explain NAME ITEM`, or `GET /feeds/{feed}/explain/{id}`. A rejected item
+- **Why is this item *not* here?** Ask the server: `scout feed explain NAME ITEM`, or `GET /feeds/{feed}/explain/{id}`. A rejected item
   keeps its reason.
 - **Do not trust the preview for scores.** It shows what gets in and the verdicts. Scores depend on your labels and models, so the
   page shows them only once the feed has run.
@@ -146,7 +146,7 @@ one per sentence. Leave out what you do *not* want; put that under **Not wanted*
 
 | You see | Why | What to do |
 |---|---|---|
-| "Not valid yet: unknown topics …" | A topic id that is not in the vocabulary. | Pick from the list in the editor, or run `opp domains`. |
+| "Not valid yet: unknown topics …" | A topic id that is not in the vocabulary. | Pick from the list in the editor, or run `scout domains`. |
 | Saved, but nothing appears | The worker has not run yet, or the feed keeps nothing. | The page says when it is up to date. Open **Status**; check the preview. |
 | "profile … does not exist" | A file feed names a profile that is not there. | Create the profile, or remove the `profile:` line. |
 | "defined in a file" (409) | You tried to change a feed that comes from a file. | Use **Make an editable copy**, or edit the file. |

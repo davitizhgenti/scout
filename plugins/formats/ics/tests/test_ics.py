@@ -2,8 +2,8 @@ from datetime import datetime, timezone
 
 import pytest
 
-from opp.testing import make_item
-from opp_plugins.formats.ics.plugin import Ics, escape, fold
+from scout.testing import make_item
+from scout_plugins.formats.ics.plugin import Ics, escape, fold
 
 
 @pytest.fixture

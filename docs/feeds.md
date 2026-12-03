@@ -17,15 +17,15 @@ restores its history).
 ## Creating one
 
 ```bash
-opp feed new quant-internships --profile davit    # writes config/feeds/quant-internships.yaml and a profile template
+scout feed new quant-internships --profile davit    # writes config/feeds/quant-internships.yaml and a profile template
 $EDITOR config/profiles/davit.yaml config/feeds/quant-internships.yaml
-opp check                                         # validates both, and every feed's overrides
-opp process                                       # decide for the new feed
-opp feed token quant-internships                  # prints its API token, once
+scout check                                         # validates both, and every feed's overrides
+scout process                                       # decide for the new feed
+scout feed token quant-internships                  # prints its API token, once
 ```
 
-`opp feeds` lists them with what each shows. Inside Docker, create the files on the host (`./config` is mounted read-only)
-and run the others with `docker compose exec api opp ...`.
+`scout feeds` lists them with what each shows. Inside Docker, create the files on the host (`./config` is mounted read-only)
+and run the others with `docker compose exec api scout ...`.
 
 ## From the web page
 
@@ -85,7 +85,7 @@ sources: {domains: [finance, cs]}
 | `eligibility`, `ranking`, `matching`, `stages` | Parameter overrides for the stage of that name, for this feed only. |
 
 Parameters merge in one direction: the stage's entry in `pipeline.yaml` is the default, the profile overrides it, the feed
-overrides both. Unknown keys, unknown topics, unknown sources and unknown parameters are rejected by `opp check`, with the file
+overrides both. Unknown keys, unknown topics, unknown sources and unknown parameters are rejected by `scout check`, with the file
 named.
 
 ## What a feed does with an item
@@ -103,20 +103,20 @@ Every new or changed item in the corpus passes through the feed's own stages, in
    gets a small bonus for items on them (`weights.topic`, default 0.10). [Details](ranking.md).
 
 The result is stored per feed. Items the feed rejected are stored too, with the reason, so
-`GET /feeds/{feed}/explain/{id}` (or `opp feed explain NAME ITEM`) can answer "why isn't it here?". Labels, status
+`GET /feeds/{feed}/explain/{id}` (or `scout feed explain NAME ITEM`) can answer "why isn't it here?". Labels, status
 (`saved`, `applied`, `dismissed`) and the learned ranker belong to the feed: **what you tell one feed never changes another.**
 
 ### When a feed is reprocessed
 
 A feed remembers how far it has read the corpus and works only on what changed since. Editing its file, its profile, or the
-parameters of its stages changes its fingerprint, and it is rebuilt from scratch on the next run. `opp process --feed NAME
+parameters of its stages changes its fingerprint, and it is rebuilt from scratch on the next run. `scout process --feed NAME
 --all` forces a rebuild of one feed; nothing is fetched. A feed that fails (say, an invalid override) is logged and skipped;
 the others still run.
 
 ## Access
 
 With `auth: tokens` (the default) and at least one feed, every API call except `/health` needs a token:
-`Authorization: Bearer <token>`. A feed's token reads and labels only that feed; the operator token (`opp feed token --admin`)
+`Authorization: Bearer <token>`. A feed's token reads and labels only that feed; the operator token (`scout feed token --admin`)
 reads every feed, lists them, and may push items to `/ingest`. Calendars and feed readers cannot send headers, so `GET` also
 accepts `?token=`: treat such a link as a password, because URLs end up in logs. A token for another feed is answered with
 `403` without revealing whether that feed exists. Only hashes are stored; to replace a lost token, issue a new one.

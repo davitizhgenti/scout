@@ -20,8 +20,8 @@
 | **Verdict** | A feed's judgement of whether its person can apply: `eligible`, `needs_visa` or `check_eligibility`. |
 | **Sighting** | One source's report of an opportunity. An opportunity reported by three places has three sightings and is one item. |
 | **Label** | Feedback you give: *More like this*, *Less like this*, *Save*, *I applied*, *Dismiss*. Belongs to a feed. |
-| **Worker** | The process that fetches, processes, trains and backs up (`opp run`). |
-| **API** | The server that answers questions and serves the page (`opp serve`). |
+| **Worker** | The process that fetches, processes, trains and backs up (`scout run`). |
+| **API** | The server that answers questions and serves the page (`scout serve`). |
 | **Preview** | The editor's dry run of a draft feed over the corpus. Saves nothing. |
 | **hostd** | The home-server system this can run on. See [Hosting on hostd](hostd.md). |
 
@@ -44,7 +44,7 @@ match first**, the order is purely by how well it matches, whatever the verdict.
 
 ### Why is an opportunity I know exists not here?
 
-Ask the server why: `opp feed explain NAME ITEM`, or `GET /feeds/{feed}/explain/{id}`. The usual answers: its kind is not one you
+Ask the server why: `scout feed explain NAME ITEM`, or `GET /feeds/{feed}/explain/{id}`. The usual answers: its kind is not one you
 accepted; it matched none of your interests; you cannot apply (eligibility dropped it); its source is not enabled or has not been
 fetched yet. Find the item's id in the corpus: `GET /corpus/items?q=words`.
 
@@ -82,10 +82,10 @@ No accuracy figure is claimed here: measuring it against hand-checked postings i
 
 ### How do I add a source, a topic or a new kind of processing?
 
-A source: `opp new-source NAME` ([Writing plugins](plugins.md)). A topic: add it to `config/domains.yaml` ([Domains and topics](domains.md)).
-A stage or format: `opp new-plugin`.
+A source: `scout new-source NAME` ([Writing plugins](plugins.md)). A topic: add it to `config/domains.yaml` ([Domains and topics](domains.md)).
+A stage or format: `scout new-plugin`.
 
 ### I broke something. How do I start over?
 
-Your database is the only state. `opp process --all` rebuilds the corpus and every feed from the sources' databases without fetching. A backup of
-`opp.db` restores everything including your marks ([Operations](operations.md#backups-and-restore)).
+Your database is the only state. `scout process --all` rebuilds the corpus and every feed from the sources' databases without fetching. A backup of
+`scout.db` restores everything including your marks ([Operations](operations.md#backups-and-restore)).

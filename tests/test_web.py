@@ -7,8 +7,8 @@ import subprocess
 import pytest
 from fastapi.testclient import TestClient
 
-from opp.core.api import PAGE, create_app
-from opp.testing import write_project
+from scout.core.api import PAGE, create_app
+from scout.testing import write_project
 
 HTML = PAGE.read_text()
 
@@ -40,14 +40,14 @@ def test_the_script_parses():
 
 def test_it_is_packaged_with_the_engine():
     assert PAGE.name == "index.html" and PAGE.parent.name == "web" and (PAGE.parent / "__init__.py").exists()
-    assert '"opp.web" = ["*.html"]' in (PAGE.parents[2] / "pyproject.toml").read_text()
+    assert '"scout.web" = ["*.html"]' in (PAGE.parents[2] / "pyproject.toml").read_text()
 
 
 def test_the_api_serves_it_at_the_root(tmp_path, store):
     config = write_project(tmp_path)
-    from opp.core.pipeline import Config
+    from scout.core.pipeline import Config
     client = TestClient(create_app(Config.load(config, data_dir=tmp_path / "data"), store))
     r = client.get("/")
     assert r.status_code == 200 and r.headers["content-type"].startswith("text/html") and r.headers["cache-control"] == "no-cache"
-    assert "<title>Opportunities</title>" in r.text
+    assert "<title>Scout</title>" in r.text
     assert "/" not in client.get("/openapi.json").json()["paths"]            # a page, not part of the data API

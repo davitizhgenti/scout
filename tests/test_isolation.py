@@ -3,8 +3,8 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from opp.core.api import create_app
-from opp.core.feeds import Tokens
+from scout.core.api import create_app
+from scout.core.feeds import Tokens
 from tests.test_feed_pipeline import pipeline  # noqa: F401  (the three-feed fixture)
 
 
@@ -27,7 +27,7 @@ class TestWhoMaySee:
         assert r.status_code == 401 and r.headers["www-authenticate"] == "Bearer"
 
     def test_an_unknown_token_is_refused(self, api):
-        assert get(api[0], "/feeds", "opp_nonsense").status_code == 401
+        assert get(api[0], "/feeds", "scout_nonsense").status_code == 401
 
     def test_a_feed_token_reads_its_own_feed(self, api):
         client, t = api
@@ -147,8 +147,8 @@ class TestOpenModes:
             assert get(client, path, t["admin"]).status_code == 404
 
     def test_without_feeds_the_api_is_open(self, tmp_path, fake_sources, store):
-        from opp.core.pipeline import Config
-        from opp.testing import write_project
+        from scout.core.pipeline import Config
+        from scout.testing import write_project
         config = Config.load(write_project(tmp_path, feeds=False), data_dir=tmp_path / "data")
         client = TestClient(create_app(config, store))
         assert client.get("/feeds").json()["count"] == 0 and client.get("/sources").status_code == 200

@@ -8,7 +8,7 @@ from pathlib import Path
 
 import yaml
 
-from opp.testing import REPO, FakeWeb, make_http, write_project
+from scout.testing import REPO, FakeWeb, make_http, write_project
 
 FROZEN = date(2026, 11, 15)
 SOLVER_OR_LOCAL = {"sirop_search", "mailbox", "push", "html_list", "json_api", "rss", "curated_file"}
@@ -16,7 +16,7 @@ SOLVER_OR_LOCAL = {"sirop_search", "mailbox", "push", "html_list", "json_api", "
 
 def fixture_sources() -> tuple[list[dict], dict[str, str], dict[str, str]]:
     """(pipeline source entries, web routes, environment) built from the plugins' own fixture recipes."""
-    from opp.core import registry
+    from scout.core import registry
     registry.discover()
     entries, routes, env = [], {}, {}
     for name in registry.names("source"):
@@ -55,7 +55,7 @@ def pipeline_yaml() -> str:
 
 
 def freeze_clock(monkeypatch) -> None:
-    from opp.core import registry
+    from scout.core import registry
     registry.discover()
     for kind, name in (("stage", "eligibility"), ("stage", "rank"), ("stage", "extract"), ("source", "curated_file")):
         monkeypatch.setattr(registry.get(kind, name), "today", staticmethod(lambda: FROZEN))

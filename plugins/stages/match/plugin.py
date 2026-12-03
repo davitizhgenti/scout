@@ -7,7 +7,7 @@ import re
 import numpy as np
 from pydantic import BaseModel, Field
 
-from opp.core.sdk import Context, covers, FeedContext, Item, Stage, stage, tokenize
+from scout.core.sdk import Context, covers, FeedContext, Item, Stage, stage, tokenize
 
 
 def _pattern(term: str) -> re.Pattern:

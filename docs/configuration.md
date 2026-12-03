@@ -11,7 +11,7 @@ in the engine's code.
 | [`kind_examples.yaml`](#kind_examplesyaml) | example titles per kind, for the kind classifier |
 | [`.env`](#environment-and-secrets) | secrets and per-machine settings (never committed) |
 
-**Validate after every change:** `opp check`. It rejects unknown keys, unknown plugins and invalid parameters with a message
+**Validate after every change:** `scout check`. It rejects unknown keys, unknown plugins and invalid parameters with a message
 naming the entry, then makes a live request per source.
 
 ## pipeline.yaml
@@ -21,14 +21,14 @@ naming the entry, then makes a live request per source.
 | Key | Default | Meaning |
 |---|---|---|
 | `device` | `auto` | `auto` (use CUDA if available), `cuda` or `cpu`. Only matters for the ML stages. |
-| `contact` | `$OPP_CONTACT` | An address put in the User-Agent of every request, so a site can reach you. `$OPP_CONTACT` overrides it, so the address can be kept out of the file (a hostd secret, say). |
-| `solver` | none | Address of a [FlareSolverr](operations.md#flaresolverr-cloudflare-protected-pages) instance, e.g. `http://solver:8191/v1`. Only sources that need it use it. `$OPP_SOLVER` overrides it. |
-| `sources_dir` | `sources` | Folder of source plugins (`$OPP_SOURCES` overrides). Relative paths are from the project root. |
-| `plugins_dir` | `plugins` | Folder holding `connectors/`, `stages/`, `formats/` (`$OPP_PLUGINS` overrides). |
-| `feeds_dir` | `config/feeds` | One YAML file per feed: what a person or interest wants. `$OPP_FEEDS` overrides. |
-| `profiles_dir` | `config/profiles` | One YAML file per person: the eligibility facts shared by their feeds. `$OPP_PROFILES` overrides. |
-| `domains` | `config/domains.yaml` | The topic vocabulary feeds choose from. `$OPP_DOMAINS` overrides. |
-| `auth` | `tokens` | `tokens`: every API call needs a bearer token; `none`: open, for one local user and the [web page](page.md). `$OPP_AUTH` overrides it. |
+| `contact` | `$SCOUT_CONTACT` | An address put in the User-Agent of every request, so a site can reach you. `$SCOUT_CONTACT` overrides it, so the address can be kept out of the file (a hostd secret, say). |
+| `solver` | none | Address of a [FlareSolverr](operations.md#flaresolverr-cloudflare-protected-pages) instance, e.g. `http://solver:8191/v1`. Only sources that need it use it. `$SCOUT_SOLVER` overrides it. |
+| `sources_dir` | `sources` | Folder of source plugins (`$SCOUT_SOURCES` overrides). Relative paths are from the project root. |
+| `plugins_dir` | `plugins` | Folder holding `connectors/`, `stages/`, `formats/` (`$SCOUT_PLUGINS` overrides). |
+| `feeds_dir` | `config/feeds` | One YAML file per feed: what a person or interest wants. `$SCOUT_FEEDS` overrides. |
+| `profiles_dir` | `config/profiles` | One YAML file per person: the eligibility facts shared by their feeds. `$SCOUT_PROFILES` overrides. |
+| `domains` | `config/domains.yaml` | The topic vocabulary feeds choose from. `$SCOUT_DOMAINS` overrides. |
+| `auth` | `tokens` | `tokens`: every API call needs a bearer token; `none`: open, for one local user and the [web page](page.md). `$SCOUT_AUTH` overrides it. |
 | `edit_interests` | `true` | Whether the [web page](feeds.md#from-the-web-page) may create, change and delete feeds and profiles. `false` makes interests read-only there (files only). With tokens enforced, only the operator token may edit. |
 | `sources` | `[]` | The [sources](#sources) to run. |
 | `stages` | `[]` | The [stages](#stages), in processing order. |
@@ -57,13 +57,13 @@ sources:
 
 | Key | Meaning |
 |---|---|
-| `use` | The plugin: any name from [`opp sources`](cli.md#opp-sources), including connectors and former names. |
+| `use` | The plugin: any name from [`scout sources`](cli.md#scout-sources), including connectors and former names. |
 | `name` | Instance name; defaults to `use`. Required to run the same plugin twice (two RSS feeds, two JSON APIs). It is part of every item's `source` and of its stored records, so **renaming an entry orphans its stored data**. |
 | `every` | Refresh interval: `90s`, `15m`, `6h`, `1d`, or `auto`. Default: the source's own `default_every` (shown in its [reference page](reference/index.md#sources)). |
 | `min`, `max` | With `every: auto`: the bounds of the adaptive interval (defaults 1h and 24h). The worker shortens the interval by a third after a run that found something new and lengthens it by half after one that did not, within the bounds, and remembers it. |
 | *anything else* | A parameter of the plugin. Each plugin's parameters, with defaults and meaning, are on its reference page; an unknown parameter is an error. |
 
-Sources that need a key read it from the environment (`opp sources` shows what each needs). Respect each site's own limits: the
+Sources that need a key read it from the environment (`scout sources` shows what each needs). Respect each site's own limits: the
 intervals chosen in the reference pages already do.
 
 ### Stages
@@ -177,13 +177,13 @@ Put these in `.env` (copy `.env.example`); Docker Compose loads it, and for a lo
 
 | Variable | Used by | Meaning |
 |---|---|---|
-| `OPP_CONFIG` | CLI | Path to `pipeline.yaml` (default `config/pipeline.yaml`). |
-| `OPP_DATA` | CLI | Data directory (default `./data`; `/data` in Docker). |
-| `OPP_CONTACT` | all fetching | Contact address for the User-Agent; overrides `contact:`. |
-| `OPP_AUTH` | the API | `tokens` or `none`; overrides `auth:`. A service manager sets it so the file stays the same everywhere. |
-| `OPP_SOLVER` | solver sources | FlareSolverr address; overrides `solver:`. |
-| `OPP_SOURCES`, `OPP_PLUGINS` | startup | Plugin folders; override `sources_dir` and `plugins_dir`. |
-| `OPP_HOST`, `OPP_PORT` | `opp serve` | Bind address and port (default `127.0.0.1:8480`). |
+| `SCOUT_CONFIG` | CLI | Path to `pipeline.yaml` (default `config/pipeline.yaml`). |
+| `SCOUT_DATA` | CLI | Data directory (default `./data`; `/data` in Docker). |
+| `SCOUT_CONTACT` | all fetching | Contact address for the User-Agent; overrides `contact:`. |
+| `SCOUT_AUTH` | the API | `tokens` or `none`; overrides `auth:`. A service manager sets it so the file stays the same everywhere. |
+| `SCOUT_SOLVER` | solver sources | FlareSolverr address; overrides `solver:`. |
+| `SCOUT_SOURCES`, `SCOUT_PLUGINS` | startup | Plugin folders; override `sources_dir` and `plugins_dir`. |
+| `SCOUT_HOST`, `SCOUT_PORT` | `scout serve` | Bind address and port (default `127.0.0.1:8480`). |
 | `IMAP_HOST`, `IMAP_USER`, `IMAP_PASSWORD` | [mailbox](reference/connectors/mailbox.md) | A dedicated mailbox folder. Use an **app password**; the connector reads one folder read-only and never marks mail as read. The password variable's name is the `password_env` parameter. |
 | `CLIST_USERNAME`, `CLIST_API_KEY` | [clist](reference/sources/clist.md) | Free CLIST.by API key. |
 | `HF_HOME` | ML stages | Where models are cached (a volume in Docker). |

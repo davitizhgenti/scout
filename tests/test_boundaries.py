@@ -1,7 +1,7 @@
 """The dependency rule, enforced on every import in the code (tests excluded):
 
-    opp      imports nothing from plugins or sources
-    plugins  (sources, connectors, stages, formats) import only `opp.core.sdk` from the engine, and never each other:
+    scout      imports nothing from plugins or sources
+    plugins  (sources, connectors, stages, formats) import only `scout.core.sdk` from the engine, and never each other:
              a source reaches its connector's Readers through `self.connector`
 """
 
@@ -12,11 +12,11 @@ from pathlib import Path
 
 import pytest
 
-from opp.testing import REPO
+from scout.testing import REPO
 
 PLUGIN_ROOTS = {"sources": REPO / "sources", "connectors": REPO / "plugins" / "connectors",
                 "stages": REPO / "plugins" / "stages", "formats": REPO / "plugins" / "formats"}
-OTHER_PLUGINS = ("opp_plugins", "opp_sources")
+OTHER_PLUGINS = ("scout_plugins", "scout_sources")
 
 
 def code_files(root: Path) -> list[Path]:
@@ -42,13 +42,13 @@ def violations_in(path: Path, plugin: bool) -> list[str]:
             out.append(f"{where} relative import leaves its folder")
         elif level == 0 and (module in OTHER_PLUGINS or module.startswith(tuple(p + "." for p in OTHER_PLUGINS))):
             out.append(f"{where} imports {module}")
-        elif plugin and level == 0 and (module == "opp" or module.startswith("opp.")) and module != "opp.core.sdk":
-            out.append(f"{where} imports {module}; plugins use opp.core.sdk")
+        elif plugin and level == 0 and (module == "scout" or module.startswith("scout.")) and module != "scout.core.sdk":
+            out.append(f"{where} imports {module}; plugins use scout.core.sdk")
     return out
 
 
 def test_the_engine_imports_no_plugin():
-    found = [v for path in code_files(REPO / "opp") for v in violations_in(path, plugin=False)]
+    found = [v for path in code_files(REPO / "scout") for v in violations_in(path, plugin=False)]
     assert not found, "\n".join(found)
 
 
@@ -60,6 +60,6 @@ def test_plugins_import_only_the_sdk_and_never_each_other(kind):
 
 def test_the_rule_catches_a_violation(tmp_path):
     bad = tmp_path / "bad.py"
-    bad.write_text("from opp_plugins.stages.rank.plugin import Rank\nfrom ..elsewhere import x\nfrom opp.core.store import Store\n"
-                   "from opp.core.sdk import Item\nfrom .schema import Record\n")
+    bad.write_text("from scout_plugins.stages.rank.plugin import Rank\nfrom ..elsewhere import x\nfrom scout.core.store import Store\n"
+                   "from scout.core.sdk import Item\nfrom .schema import Record\n")
     assert len(violations_in(bad, plugin=True)) == 3                    # the sdk and the plugin's own files are fine

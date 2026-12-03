@@ -3,8 +3,8 @@ from datetime import date, datetime, timedelta, timezone
 import numpy as np
 import pytest
 
-from opp.testing import make_item
-from opp_plugins.stages.dedup.plugin import Dedup, dedup_key, simhash
+from scout.testing import make_item
+from scout_plugins.stages.dedup.plugin import Dedup, dedup_key, simhash
 
 T0 = datetime(2026, 10, 1, tzinfo=timezone.utc)
 TODAY_PLUS = date.today() + timedelta(days=30)

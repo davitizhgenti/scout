@@ -13,7 +13,7 @@ from typing import Any, Iterable
 
 from pydantic import BaseModel, Field, field_validator
 
-from opp.core.sdk import Context, Item, Reader, Source, source
+from scout.core.sdk import Context, Item, Reader, Source, source
 
 from .reader import JsonReader, dig
 from .schema import Record

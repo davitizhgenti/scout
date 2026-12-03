@@ -4,8 +4,8 @@
 
 | Process | Command | Needs | Does |
 |---|---|---|---|
-| **worker** | `opp run` | the data volume; the ML extra and a GPU are optional | fetches every source on its timer, processes new records every 15 minutes, trains weekly, backs up nightly |
-| **API** | `opp serve` | the data volume | serves the feed; writes only labels and pushed items |
+| **worker** | `scout run` | the data volume; the ML extra and a GPU are optional | fetches every source on its timer, processes new records every 15 minutes, trains weekly, backs up nightly |
+| **API** | `scout serve` | the data volume | serves the feed; writes only labels and pushed items |
 
 They share one SQLite database in WAL mode, so the API can read while the worker writes. Run exactly one worker.
 
@@ -22,8 +22,8 @@ docker compose -f compose.yaml -f compose.gpu.yaml up -d --build  # the worker o
 
 | Service | Image | Notes |
 |---|---|---|
-| `web` | `core` target (no torch) | `opp serve` on port **8480** (`OPP_PORT` changes the published port); health-checked on `/healthz` |
-| `worker` | `ml` target (CPU PyTorch; CUDA 12.6 with `compose.gpu.yaml`) | `opp run`; `TZ` sets the job schedule's time zone; models are cached in the `models` volume |
+| `web` | `core` target (no torch) | `scout serve` on port **8480** (`SCOUT_PORT` changes the published port); health-checked on `/healthz` |
+| `worker` | `ml` target (CPU PyTorch; CUDA 12.6 with `compose.gpu.yaml`) | `scout run`; `TZ` sets the job schedule's time zone; models are cached in the `models` volume |
 | `solver` | FlareSolverr | reachable from the worker at `http://solver:8191/v1`; never published |
 
 Volumes: `config` (seeded from the project's defaults on the first start, then yours: edit it with
@@ -54,8 +54,8 @@ internet, so keep the port off it.
 Tokens are issued from the command line and printed once; only a hash is stored:
 
 ```bash
-docker compose exec api opp feed token quant-internships     # a feed's token
-docker compose exec api opp feed token --admin               # the operator's: every feed, and /ingest
+docker compose exec api scout feed token quant-internships     # a feed's token
+docker compose exec api scout feed token --admin               # the operator's: every feed, and /ingest
 ```
 
 Feeds and profiles are easiest to change in the [web page](page.md); files in the `config` volume work too, and the worker
@@ -68,7 +68,7 @@ opens the page in a real browser, waits out the challenge and returns the HTML. 
 source that declares `requires_solver`) and used by no other source.
 
 - Compose starts it as the `solver` service. For a local run without compose, start the container yourself and set `solver:`
-  (or `$OPP_SOLVER`, e.g. `http://localhost:8191/v1`).
+  (or `$SCOUT_SOLVER`, e.g. `http://localhost:8191/v1`).
 - It is slow (seconds per page, about two minutes for the whole SIROP run) and breaks whenever Cloudflare changes its checks. It
   cannot solve CAPTCHAs. Keep it to a few pages a day.
 - Stateful sites are read in one browser session (`PageLoader.session()`), which is destroyed afterwards even on errors.
@@ -94,25 +94,25 @@ next processing run (at most 15 minutes).
 
 `GET /health` (no token needed) returns, per source, the last success, the last count and error and whether it is **flagged**
 (three runs in a row returned nothing or failed), plus each job's last run, the live scorer, the device and the number of
-items. Each feed's own run is recorded as the job `feed:<name>` (see `opp feeds` and `GET /feeds` for what each shows). It answers
+items. Each feed's own run is recorded as the job `feed:<name>` (see `scout feeds` and `GET /feeds` for what each shows). It answers
 **HTTP 503** when the process job has not succeeded for 6 hours, so any uptime checker can watch it.
 
 ```bash
 curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8480/health      # 200 healthy, 503 stale
 ```
 
-`opp sources` shows the same per source with its stored records. The worker logs one line per source run, per processing run
+`scout sources` shows the same per source with its stored records. The worker logs one line per source run, per processing run
 (`dropped N items: {...}`, `verdicts: {...}`) and per backup; `-v` adds every HTTP request. Budget about 30 minutes a week of
-upkeep: drop sources that produced no positive labels in 60 days, and glance at `opp check` after a config change.
+upkeep: drop sources that produced no positive labels in 60 days, and glance at `scout check` after a config change.
 
 ## Backups and restore
 
 The nightly job writes `data/backups/<date>/` (a consistent copy of the core database and of every source's, made with
-`VACUUM INTO`) and keeps the newest 14. Copy one off the machine now and then. `opp backup` makes one on demand.
+`VACUUM INTO`) and keeps the newest 14. Copy one off the machine now and then. `scout backup` makes one on demand.
 
-To restore: stop the worker and API, replace `data/opp.db` and `data/sources/` with the backup's (delete any `-wal` and `-shm`
+To restore: stop the worker and API, replace `data/scout.db` and `data/sources/` with the backup's (delete any `-wal` and `-shm`
 files next to them), start them again. Only the **sources' databases and your labels** are irreplaceable: items, feeds and
-vectors are rebuilt by `opp process --all`.
+vectors are rebuilt by `scout process --all`.
 
 ## Upgrading and migrations
 
@@ -126,10 +126,10 @@ Day to day:
 
 | You changed | Run |
 |---|---|
-| a mapping, a stage parameter in `pipeline.yaml` | `opp process --all` (rebuilds every item from the sources' databases, fetches nothing) |
-| a source's parameters | `opp check`, then restart the worker |
-| the engine or a plugin's code | restart the worker and API (rebuild the image if `opp/` or dependencies changed) |
-| nothing, but you want fresh data now | `opp collect <source>` then `opp process` |
+| a mapping, a stage parameter in `pipeline.yaml` | `scout process --all` (rebuilds every item from the sources' databases, fetches nothing) |
+| a source's parameters | `scout check`, then restart the worker |
+| the engine or a plugin's code | restart the worker and API (rebuild the image if `scout/` or dependencies changed) |
+| nothing, but you want fresh data now | `scout collect <source>` then `scout process` |
 
 Renaming a pipeline.yaml entry's `name:` orphans the records stored under the old name; keep the old name (as the shipped config
 does for `recurring` and `github_json`).
@@ -146,14 +146,14 @@ the engine at sites that forbid it or add LinkedIn or Indeed scraping: it is aga
 
 | Symptom | Likely cause and fix |
 |---|---|
-| `opp check` fails for one board | The board name changed or the company left the ATS. Check `boards-api.greenhouse.io/v1/boards/<name>/jobs` in a browser; remove or rename the entry. |
-| A source is flagged in `/health` | Three empty or failed runs. `opp collect <name>` shows the error. For HTML sources the site probably changed layout or started blocking. |
-| `check` reports `undeclared fields: ...` | The site added a field. Add it to the source's `schema.py` with a description, then `opp docs`. Nothing is lost meanwhile: unknown fields are stored. |
-| An item is missing | `curl '/feeds/<feed>/items?q=...&everything=true'`: it may be dismissed or expired; `/feeds/<feed>/explain/<id>` says whether the feed dropped it. Otherwise the worker log line `dropped N items: {...}` says why items were dropped; lower `drop_no_sponsorship`, widen `levels` or `countries`, then `opp process --all`. |
+| `scout check` fails for one board | The board name changed or the company left the ATS. Check `boards-api.greenhouse.io/v1/boards/<name>/jobs` in a browser; remove or rename the entry. |
+| A source is flagged in `/health` | Three empty or failed runs. `scout collect <name>` shows the error. For HTML sources the site probably changed layout or started blocking. |
+| `check` reports `undeclared fields: ...` | The site added a field. Add it to the source's `schema.py` with a description, then `scout docs`. Nothing is lost meanwhile: unknown fields are stored. |
+| An item is missing | `curl '/feeds/<feed>/items?q=...&everything=true'`: it may be dismissed or expired; `/feeds/<feed>/explain/<id>` says whether the feed dropped it. Otherwise the worker log line `dropped N items: {...}` says why items were dropped; lower `drop_no_sponsorship`, widen `levels` or `countries`, then `scout process --all`. |
 | An item is `needs_visa` and shouldn't be | Open `/feeds/<feed>/items/<id>`: `eligibility.reasons` says why. Usually `work_countries` does not list the country. |
 | `/health` says `stale` (503) | The process job has not succeeded for 6 hours: the worker is not running, or processing fails. Check the worker log. |
 | Everything is on the CPU | `/health` shows `device: cpu` when the GPU or the ML extra is missing; that is expected and harmless. |
-| `config error: unknown source 'x'` | A typo in `use:`, or a plugin folder failed to load. `opp plugins` lists what loaded; the worker log shows import errors. |
+| `config error: unknown source 'x'` | A typo in `use:`, or a plugin folder failed to load. `scout plugins` lists what loaded; the worker log shows import errors. |
 | SIROP fails every run | FlareSolverr is not running or `solver:` is wrong, or Cloudflare changed its challenge. |
 | After renaming a source the old data vanished | Records are stored under the entry's `name:`. Restore the old name. |
 

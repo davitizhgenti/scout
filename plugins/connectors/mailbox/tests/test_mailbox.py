@@ -2,8 +2,8 @@ import importlib
 
 import pytest
 
-from opp.core.pipeline import PluginSpec, instantiate
-from opp.testing import source_fixture
+from scout.core.pipeline import PluginSpec, instantiate
+from scout.testing import source_fixture
 
 
 def imap(**params):
@@ -11,7 +11,7 @@ def imap(**params):
 
 
 def module():
-    return importlib.import_module("opp_plugins.connectors.mailbox.newsletter")
+    return importlib.import_module("scout_plugins.connectors.mailbox.newsletter")
 
 
 def split(html=None, text=None):

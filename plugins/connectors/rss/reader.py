@@ -10,7 +10,7 @@ from typing import Iterable, Mapping, Sequence
 
 import feedparser
 
-from opp.core.sdk import Context
+from scout.core.sdk import Context
 
 ENTRY_FIELDS = ("feed", "feed_title", "id", "link", "title", "summary", "published", "author", "tags")
 

@@ -5,9 +5,9 @@ from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.cron import CronTrigger
 from apscheduler.triggers.interval import IntervalTrigger
 
-from opp.testing import make_http, write_project
-from opp.core.pipeline import Config, ConfigError, Pipeline
-from opp.core.scheduler import AdaptiveInterval, Worker, parse_interval, parse_schedule
+from scout.testing import make_http, write_project
+from scout.core.pipeline import Config, ConfigError, Pipeline
+from scout.core.scheduler import AdaptiveInterval, Worker, parse_interval, parse_schedule
 
 
 @pytest.mark.parametrize("text, expected", [

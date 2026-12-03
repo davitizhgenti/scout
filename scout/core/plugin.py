@@ -15,7 +15,7 @@ Every plugin is a folder with the same shape:
     kind: format      a feed renderer in plugins/formats/<name>/
 
 A source reads *native records* and maps each to the normalised `Item` in `to_item()`. The native record is what is
-stored, so fixing a mapping and running `opp process --all` needs no re-fetch. Plugins import only `opp.core.sdk`.
+stored, so fixing a mapping and running `scout process --all` needs no re-fetch. Plugins import only `scout.core.sdk`.
 """
 
 from __future__ import annotations
@@ -29,11 +29,11 @@ from typing import TYPE_CHECKING, Any, ClassVar, Iterable, Literal, Protocol, ru
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from opp.core.item import KINDS, Item
+from scout.core.item import KINDS, Item
 
 if TYPE_CHECKING:
-    from opp.core.http import Http
-    from opp.core.store import Store
+    from scout.core.http import Http
+    from scout.core.store import Store
 
 
 # -- what the core hands a plugin -----------------------------------------------------------------------------------
@@ -260,7 +260,7 @@ class Plugin:
 
 class Record(BaseModel):
     """Base for every source's native record. Unknown upstream fields are kept (extra="allow")
-    and reported by `opp check` as schema drift."""
+    and reported by `scout check` as schema drift."""
 
     model_config = ConfigDict(extra="allow", populate_by_name=True)
 
@@ -293,7 +293,7 @@ class Source(Plugin):
     def connector(self) -> SimpleNamespace:
         """What the connector named in plugin.yaml (`connector:`) provides, e.g. `self.connector.JsonReader(...)`.
         Sources never import another plugin's code: the core hands them their connector's tools."""
-        from opp.core import registry          # local: the registry imports this module
+        from scout.core import registry          # local: the registry imports this module
         name = getattr(self.manifest, "connector", None)
         if not name:
             raise RuntimeError(f"{self.name}: plugin.yaml names no connector")
@@ -365,7 +365,7 @@ class Source(Plugin):
 
 
 class Stage(Plugin):
-    # Pure stages (no store writes, no dropping) also run in `opp collect --dry-run`.
+    # Pure stages (no store writes, no dropping) also run in `scout collect --dry-run`.
     dry_run: ClassVar[bool] = False
 
     def run(self, items: list[Item], ctx: Context) -> list[Item]:

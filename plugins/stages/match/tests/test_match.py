@@ -3,9 +3,9 @@ import dataclasses
 import numpy as np
 import pytest
 
-from opp.core import registry
-from opp.core.plugin import FeedContext
-from opp.testing import make_item
+from scout.core import registry
+from scout.core.plugin import FeedContext
+from scout.testing import make_item
 
 
 def run(ctx, feed: FeedContext, *items, **params):

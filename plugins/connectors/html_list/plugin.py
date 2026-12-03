@@ -11,7 +11,7 @@
       via: solver                   # direct (default) or solver (FlareSolverr, see `solver:`)
 
 Find the selectors with your browser's inspector, then confirm with
-`opp collect <name> --dry-run`. Relative links are resolved against the page URL.
+`scout collect <name> --dry-run`. Relative links are resolved against the page URL.
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from opp.core.sdk import Item, parse_loose_date, Reader, Source, source
+from scout.core.sdk import Item, parse_loose_date, Reader, Source, source
 
 from .reader import ListingReader
 from .schema import Record

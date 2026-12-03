@@ -6,12 +6,12 @@ from typing import Iterable
 
 import yaml
 
-from opp.core.sdk import Context
+from scout.core.sdk import Context
 
 
 class YamlListReader:
     """Reads `path` (relative to the project) as a YAML list and yields its entries as they are;
-    validation is the job of the record schema. `label` names the single target in `opp check`."""
+    validation is the job of the record schema. `label` names the single target in `scout check`."""
 
     def __init__(self, path: str, *, label: str):
         self.path, self.label = path, label

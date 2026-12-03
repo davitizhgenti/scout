@@ -1,4 +1,4 @@
-"""ML stages against real (small) models. Opt-in: OPP_ML_TESTS=1, needs the ml extra,
+"""ML stages against real (small) models. Opt-in: SCOUT_ML_TESTS=1, needs the ml extra,
 and downloads models on first run."""
 
 import os
@@ -7,17 +7,17 @@ from pathlib import Path
 
 import pytest
 
-from opp.testing import make_item
+from scout.testing import make_item
 
-if not os.environ.get("OPP_ML_TESTS"):
-    pytest.skip("set OPP_ML_TESTS=1 to run the ML tests", allow_module_level=True)
+if not os.environ.get("SCOUT_ML_TESTS"):
+    pytest.skip("set SCOUT_ML_TESTS=1 to run the ML tests", allow_module_level=True)
 pytest.importorskip("sentence_transformers")
 
-from opp_plugins.stages.classify.plugin import Classify  # noqa: E402
-from opp_plugins.stages.dedup.plugin import Dedup  # noqa: E402
-from opp_plugins.stages.embed.plugin import Embed  # noqa: E402
-from opp_plugins.stages.extract.plugin import Extract  # noqa: E402
-from opp_plugins.stages.rank.plugin import Rank  # noqa: E402
+from scout_plugins.stages.classify.plugin import Classify  # noqa: E402
+from scout_plugins.stages.dedup.plugin import Dedup  # noqa: E402
+from scout_plugins.stages.embed.plugin import Embed  # noqa: E402
+from scout_plugins.stages.extract.plugin import Extract  # noqa: E402
+from scout_plugins.stages.rank.plugin import Rank  # noqa: E402
 
 SMALL = "sentence-transformers/all-MiniLM-L6-v2"
 CONFIG = Path(__file__).resolve().parents[1] / "config"

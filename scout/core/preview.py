@@ -12,17 +12,17 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
-from opp.core.item import Item
-from opp.core.pipeline import Config, ConfigError, feed_stages, instantiate, load_feeds
-from opp.core.plugin import Context
-from opp.core.store import FeedQuery, Store
+from scout.core.item import Item
+from scout.core.pipeline import Config, ConfigError, feed_stages, instantiate, load_feeds
+from scout.core.plugin import Context
+from scout.core.store import FeedQuery, Store
 
-log = logging.getLogger("opp.preview")
+log = logging.getLogger("scout.preview")
 GATES = ("topic", "keyword", "organisation", "similar", "shares words")
 
 
 class DraftError(Exception):
-    """The draft is not a valid feed or profile; the message says what is wrong, in the words `opp check` uses."""
+    """The draft is not a valid feed or profile; the message says what is wrong, in the words `scout check` uses."""
 
 
 def validate(config: Config, store: Store, kind: str, name: str, body: dict[str, Any], extra: tuple = ()):

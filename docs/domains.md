@@ -20,7 +20,7 @@ domains:
         keywords: [quantitative trader, market making, derivatives, algorithmic trading, volatility]
 ```
 
-`finance.quant` is a topic; a feed choosing `finance` receives it and everything else under `finance`. `opp domains` lists the
+`finance.quant` is a topic; a feed choosing `finance` receives it and everything else under `finance`. `scout domains` lists the
 whole tree with how many items each topic currently has, and `GET /domains` returns the same.
 
 | Field | Meaning |
@@ -44,10 +44,10 @@ already set are kept. If the vocabulary file is missing the stage does nothing, 
 ## Sources and topics
 
 A source's manifest may list the `domains` it is about (`domains: [finance, cs]`). A feed can then read only the sources
-about its topics (`sources: {domains: [finance]}`), instead of naming each source. `opp check` rejects a topic that is not in
+about its topics (`sources: {domains: [finance]}`), instead of naming each source. `scout check` rejects a topic that is not in
 the vocabulary.
 
 ## Adding a topic
 
-Add it to `config/domains.yaml` and run `opp check`. New items are tagged on the next processing run; to tag what is already
-stored, run `opp process --all` (it rebuilds items from the sources' databases and fetches nothing).
+Add it to `config/domains.yaml` and run `scout check`. New items are tagged on the next processing run; to tag what is already
+stored, run `scout process --all` (it rebuilds items from the sources' databases and fetches nothing).

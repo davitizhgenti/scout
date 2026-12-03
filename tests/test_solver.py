@@ -1,9 +1,9 @@
 import httpx
 import pytest
 
-from opp.testing import make_http
-from opp.core.http import Http
-from opp.core.pipeline import PluginSpec, instantiate
+from scout.testing import make_http
+from scout.core.http import Http
+from scout.core.pipeline import PluginSpec, instantiate
 
 PAGE = "https://sirop.org/app/search?q=quant"
 SOLVER = "http://solver.test:8191/v1"
@@ -60,7 +60,7 @@ def test_solve_is_polite_to_the_target_host():
 
 
 def test_solver_session_is_created_and_always_destroyed(web, ctx):
-    from opp.testing import FakeSolver
+    from scout.testing import FakeSolver
     fake = FakeSolver([])
     web.routes["solver.test"] = fake
     ctx.http.solver = SOLVER

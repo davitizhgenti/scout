@@ -11,7 +11,7 @@ from typing import Any, Callable, Iterable, Mapping
 
 import httpx
 
-from opp.core.sdk import Context
+from scout.core.sdk import Context
 
 Values = Mapping[str, Any] | Callable[[], Mapping[str, Any]]
 

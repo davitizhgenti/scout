@@ -1,4 +1,4 @@
-# Opportunity Engine
+# Scout
 
 A self-hosted engine that finds opportunities (internships, competitions, scholarships, exchanges, research programmes,
 summer schools, jobs) from many sources **once**, then lets any number of **feeds** (one per person and interest) filter, check
@@ -50,7 +50,7 @@ of the same API; `/sources/{name}/records` shows the raw data each source fetche
 ## Design in five rules
 
 1. **One API, pull only.** Data leaves through one API, per feed. The engine never pushes.
-2. **A small engine that knows nothing specific.** No website, processing step or output format lives in `opp/`; they are
+2. **A small engine that knows nothing specific.** No website, processing step or output format lives in `scout/`; they are
    plugins in folders. See [Architecture](architecture.md#layers-and-the-dependency-rule).
 3. **Rules decide what is eligible, models decide the order.** A model can never override a hard rule. Machine-learning
    parts are optional extras; the engine runs on rules alone.

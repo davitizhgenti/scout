@@ -5,11 +5,11 @@ A small server that exists only for hostd: it serves GET /status, a JSON documen
 the engine knows nothing of it: it only reads the engine's database, read-only, so the web page and the worker are
 untouched.
 
-    python status.py [--port 8481] [--db /data/opp.db]
+    python status.py [--port 8481] [--db /data/scout.db]
 
 The worker writes a row to `runs` when a job starts and finishes it when it ends, so a row with no end is running now. When
 a source runs next is its last start plus the interval it keeps (the worker's own `interval:<name>` for adaptive sources,
-else the spacing of its last two runs); process, train and backup follow the worker's schedule (opp's DEFAULT_JOBS and the
+else the spacing of its last two runs); process, train and backup follow the worker's schedule (scout's DEFAULT_JOBS and the
 `jobs:` of pipeline.yaml).
 """
 
@@ -24,7 +24,7 @@ from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-TITLE = "Opportunities"
+TITLE = "Scout"
 ORPHAN_AFTER = timedelta(hours=3)    # a run with no end older than this is a crashed worker's, not running
 QUIET_AFTER = timedelta(minutes=30)  # process runs every 15 minutes: nothing for this long is a worker that has stopped
 JOB_NAMES = {"process": "Process", "train": "Train", "backup": "Backup"}
@@ -64,14 +64,14 @@ def doing(job: str) -> str:
 
 
 def schedules(jobs: dict[str, str] | None) -> dict[str, str]:
-    """The three scheduled jobs and when they run: opp's defaults, as pipeline.yaml's `jobs:` changes them."""
-    from opp.core.scheduler import DEFAULT_JOBS
+    """The three scheduled jobs and when they run: scout's defaults, as pipeline.yaml's `jobs:` changes them."""
+    from scout.core.scheduler import DEFAULT_JOBS
     return {**DEFAULT_JOBS, **{k: str(v) for k, v in (jobs or {}).items() if k in DEFAULT_JOBS}}
 
 
 def next_scheduled(text: str, now: datetime, last_start: datetime | None) -> datetime | None:
     """When a scheduled job runs next: an interval after its last start, a daily or weekly time at that time."""
-    from opp.core.scheduler import parse_schedule
+    from scout.core.scheduler import parse_schedule
     try:
         trigger = parse_schedule(text)
         if hasattr(trigger, "interval"):
@@ -224,8 +224,8 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("--host", default="0.0.0.0")
     p.add_argument("--port", type=int, default=int(os.environ.get("STATUS_PORT", "8481")))
-    p.add_argument("--db", default=os.path.join(os.environ.get("OPP_DATA", "/data"), "opp.db"))
-    p.add_argument("--config", default=os.environ.get("OPP_CONFIG", "/config/pipeline.yaml"))
+    p.add_argument("--db", default=os.path.join(os.environ.get("SCOUT_DATA", "/data"), "scout.db"))
+    p.add_argument("--config", default=os.environ.get("SCOUT_CONFIG", "/config/pipeline.yaml"))
     a = p.parse_args(argv)
     server = ThreadingHTTPServer((a.host, a.port), handler(a.db, a.config))
     print(f"status page on {a.host}:{a.port} for {a.db}", file=sys.stderr, flush=True)

@@ -23,7 +23,7 @@ from datetime import date
 import numpy as np
 from pydantic import BaseModel, Field
 
-from opp.core.sdk import Context, Item, Stage, stage, tokenize
+from scout.core.sdk import Context, Item, Stage, stage, tokenize
 
 OFFICIAL = ["greenhouse", "lever", "ashby", "recurring", "codeforces", "clist", "ingest"]
 _FILL = ("org", "kind", "description", "location", "country", "remote", "deadline", "starts")

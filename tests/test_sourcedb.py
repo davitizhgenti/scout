@@ -5,9 +5,9 @@ from datetime import datetime, timedelta, timezone
 
 from pydantic import Field
 
-from opp.core.plugin import Record
-from opp.core.sourcedb import SourceDB, columns
-from opp.testing import make_item
+from scout.core.plugin import Record
+from scout.core.sourcedb import SourceDB, columns
+from scout.testing import make_item
 
 T0 = datetime(2026, 6, 1, tzinfo=timezone.utc)
 

@@ -1,7 +1,7 @@
 import pytest
 
-from opp.testing import TODAY, make_item
-from opp_plugins.stages.eligibility.plugin import Eligibility, work_countries
+from scout.testing import TODAY, make_item
+from scout_plugins.stages.eligibility.plugin import Eligibility, work_countries
 
 
 @pytest.fixture

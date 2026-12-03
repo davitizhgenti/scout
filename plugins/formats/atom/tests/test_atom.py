@@ -3,8 +3,8 @@ from datetime import datetime, timezone
 import feedparser
 import pytest
 
-from opp.testing import make_item
-from opp_plugins.formats.atom.plugin import Atom
+from scout.testing import make_item
+from scout_plugins.formats.atom.plugin import Atom
 
 
 @pytest.fixture

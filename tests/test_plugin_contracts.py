@@ -11,14 +11,14 @@ from pathlib import Path
 
 import pytest
 
-from opp.core import registry
-from opp.core.docgen import render_readme
+from scout.core import registry
+from scout.core.docgen import render_readme
 
-from opp.core.item import Item
-from opp.core.pipeline import PluginSpec, instantiate
-from opp.core.plugin import Context, FeedContext, Format, Source, Stage
-from opp.core.store import Store
-from opp.testing import PLUGINS, REPO, SOURCES, FakeSolver, FakeWeb, make_http, make_item
+from scout.core.item import Item
+from scout.core.pipeline import PluginSpec, instantiate
+from scout.core.plugin import Context, FeedContext, Format, Source, Stage
+from scout.core.store import Store
+from scout.testing import PLUGINS, REPO, SOURCES, FakeSolver, FakeWeb, make_http, make_item
 
 FOLDER_KINDS = [(SOURCES, "source"), (PLUGINS / "connectors", "connector"), (PLUGINS / "stages", "stage"),
                 (PLUGINS / "formats", "format")]
@@ -57,7 +57,7 @@ def test_loads_with_its_manifest(folder, kind):
 
 @pytest.mark.parametrize("folder, kind", FOLDERS)
 def test_readme_is_up_to_date(folder, kind):
-    assert (folder / "README.md").read_text() == render_readme(loaded(folder, kind)), "run `opp docs`"
+    assert (folder / "README.md").read_text() == render_readme(loaded(folder, kind)), "run `scout docs`"
 
 
 @pytest.mark.parametrize("folder, kind", FOLDERS)
@@ -182,7 +182,7 @@ def test_a_format_renders(folder, kind):
 # -- generated docs -------------------------------------------------------------------------
 
 def test_generated_docs_are_up_to_date():
-    """Every plugin README and docs/schema.md match the code. Fix with `opp docs`."""
-    from opp.core import docgen
+    """Every plugin README and docs/schema.md match the code. Fix with `scout docs`."""
+    from scout.core import docgen
     registry.discover()
     assert [p.relative_to(REPO) for p in docgen.stale(REPO) if p.is_relative_to(REPO)] == []

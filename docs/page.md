@@ -1,11 +1,11 @@
 # The web page
 
-The engine serves a page at its own address, `http://<machine>:8480/` (with `opp serve` on its own, `http://127.0.0.1:8480/`).
+The engine serves a page at its own address, `http://<machine>:8480/` (with `scout serve` on its own, `http://127.0.0.1:8480/`).
 It has no login: **anyone who can reach the address can read it and change your interests**, so keep it on a home
 network, a VPN or a tailnet (see [Hosting](hostd.md#the-network-boundary)). It is one file with no dependencies and no outside
 requests, and it works on a phone.
 
-It needs the API in open mode, `auth: none` in `pipeline.yaml` (or `OPP_AUTH=none`). With `auth: tokens` it says so and stops,
+It needs the API in open mode, `auth: none` in `pipeline.yaml` (or `SCOUT_AUTH=none`). With `auth: tokens` it says so and stops,
 because it would have to send a token and it has none to send. For several readers who must not see each other's items, use
 the [per-feed tokens](feeds.md#access) and your own client instead.
 

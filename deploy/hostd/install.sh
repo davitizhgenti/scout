@@ -12,7 +12,7 @@ usage() {
   cat <<'USAGE'
 usage: install.sh --contact ADDRESS [--port N] [--gpu] [--no-status] [--no-build] [--no-start]
 
-  --contact ADDRESS   sent in the User-Agent of every request (needed the first time); kept as the hostd secret opp-contact
+  --contact ADDRESS   sent in the User-Agent of every request (needed the first time); kept as the hostd secret scout-contact
   --port N            the page and API port (default 8480)
   --gpu               the worker uses the NVIDIA card (needs NVIDIA's CDI spec; see compose.gpu.yaml)
   --no-status         leave out the status page hostd's menu shows (deploy/hostd/status)
@@ -42,9 +42,12 @@ ROOT="$(cd "$HERE/../.." && pwd)"
 APPS="${HOSTD_APPS:-$HOME/.config/hostd/apps}"
 command -v hostctl >/dev/null || { echo "hostctl not found: run this as the user hostd runs as" >&2; exit 1; }
 
+SECRETS="$HOME/.config/hostd/secrets"
 if [ -n "$CONTACT" ]; then
-  printf %s "$CONTACT" | hostctl secret set opp-contact
-elif [ ! -f "$HOME/.config/hostd/secrets/opp-contact" ]; then
+  printf %s "$CONTACT" | hostctl secret set scout-contact
+elif [ ! -f "$SECRETS/scout-contact" ] && [ -f "$SECRETS/opp-contact" ]; then
+  hostctl secret set scout-contact < "$SECRETS/opp-contact"        # its name before the rename
+elif [ ! -f "$SECRETS/scout-contact" ]; then
   echo "give a contact address the first time: install.sh --contact you@example.org" >&2; exit 2
 fi
 if [ "$GPU" = 1 ] && [ ! -e /etc/cdi/nvidia.yaml ] && [ ! -e /var/run/cdi/nvidia.yaml ]; then
@@ -54,14 +57,29 @@ fi
 
 if [ "$BUILD" = 1 ]; then
   if [ "$GPU" = 1 ]; then INDEX=https://download.pytorch.org/whl/cu126; else INDEX=https://download.pytorch.org/whl/cpu; fi
-  podman build --format docker --target core -t localhost/opportunity:web "$ROOT"
-  podman build --format docker --target ml --build-arg "TORCH_INDEX=$INDEX" -t localhost/opportunity:worker "$ROOT"
-  if [ "$STATUS" = 1 ]; then podman build --format docker -t localhost/opportunity:hostd "$HERE/status"; fi
+  podman build --format docker --target core -t localhost/scout:web "$ROOT"
+  podman build --format docker --target ml --build-arg "TORCH_INDEX=$INDEX" -t localhost/scout:worker "$ROOT"
+  if [ "$STATUS" = 1 ]; then podman build --format docker -t localhost/scout:hostd "$HERE/status"; fi
 fi
 
+# Before the rename the app was called "opportunity". Retire it, and copy its volumes (configuration, databases, models)
+# to the new app's names the first time; the old volumes are kept until you remove them.
+if [ -f "$APPS/opportunity.toml" ]; then
+  hostctl stop opportunity 2>/dev/null || true
+  rm -f -- "$APPS/opportunity.toml"; rm -rf -- "${APPS:?}/opportunity"
+  echo "retired the old 'opportunity' app" >&2
+fi
+for v in config data models; do
+  if podman volume exists "hostd-opportunity_$v" 2>/dev/null && ! podman volume exists "hostd-scout_$v" 2>/dev/null; then
+    podman volume create "hostd-scout_$v" >/dev/null
+    podman run --rm --user 0 -v "hostd-opportunity_$v:/from:ro" -v "hostd-scout_$v:/to" localhost/scout:web cp -a /from/. /to/
+    echo "copied volume hostd-opportunity_$v to hostd-scout_$v (the old one is kept)" >&2
+  fi
+done
+
 # hostd runs one compose file: the project's, with its build context made absolute and the chosen extras added.
-mkdir -p "$APPS/opportunity"
-compose="$APPS/opportunity/compose.yaml"
+mkdir -p "$APPS/scout"
+compose="$APPS/scout/compose.yaml"
 sed -e "s|context: \.|context: $ROOT|" "$ROOT/compose.yaml" > "$compose.new"
 if [ "$GPU" = 1 ]; then
   sed -i -e '/^      - models:\/models$/a\    devices:\n      - nvidia.com/gpu=all' "$compose.new"
@@ -74,12 +92,12 @@ else
 fi
 mv "$compose.new" "$compose"
 sed -e "s|@PORT@|$PORT|g" -e "s|@TZ@|$(cat /etc/timezone 2>/dev/null || echo UTC)|g" -e "s|@STATUS@|$status|" \
-  "$HERE/app.toml.in" > "$APPS/opportunity.toml.new"
-mv "$APPS/opportunity.toml.new" "$APPS/opportunity.toml"
-echo "wrote $APPS/opportunity.toml and $compose"
+  "$HERE/app.toml.in" > "$APPS/scout.toml.new"
+mv "$APPS/scout.toml.new" "$APPS/scout.toml"
+echo "wrote $APPS/scout.toml and $compose"
 
 if [ "$START" = 1 ]; then
   sleep 2                                   # hostd picks up a changed app file within a second
-  hostctl restart opportunity 2>/dev/null || hostctl start opportunity
+  hostctl restart scout 2>/dev/null || hostctl start scout
   echo "the page: http://$(hostname):$PORT/ once the containers are up"
 fi

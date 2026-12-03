@@ -12,7 +12,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from opp.core.vocab import Label, Status
+from scout.core.vocab import Label, Status
 
 Obj = dict[str, Any]
 

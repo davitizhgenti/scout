@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from opp.core.item import KINDS, STATUSES
+from scout.core.item import KINDS, STATUSES
 
 LEVELS = {
     "bachelor": "open to bachelor's students",

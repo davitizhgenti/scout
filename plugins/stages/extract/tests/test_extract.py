@@ -2,8 +2,8 @@ from datetime import date
 
 import pytest
 
-from opp.testing import make_item
-from opp_plugins.stages.extract.plugin import Extract, detect_eligibility, detect_levels, pick
+from scout.testing import make_item
+from scout_plugins.stages.extract.plugin import Extract, detect_eligibility, detect_levels, pick
 
 TODAY = date(2026, 10, 24)
 

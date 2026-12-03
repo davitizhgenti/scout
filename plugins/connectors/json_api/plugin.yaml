@@ -7,7 +7,7 @@ description: >
   target, fallback hosts, paging, auth headers, status checks, filters). Used directly from
   pipeline.yaml, it reads any public JSON API described by a field map (no code needed); the
   stored record is then the raw JSON object. For a source you rely on, write a source folder
-  instead (`opp new-source --connector json_api`).
+  instead (`scout new-source --connector json_api`).
 access: api
 default_every: 12h
 kinds: []

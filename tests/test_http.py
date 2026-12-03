@@ -1,7 +1,7 @@
 import httpx
 import pytest
 
-from opp.core.http import Http
+from scout.core.http import Http
 
 
 def client(handler, **kw):

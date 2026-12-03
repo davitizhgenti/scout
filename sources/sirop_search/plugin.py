@@ -18,11 +18,11 @@ from urllib.parse import urljoin
 from pydantic import BaseModel, Field
 from selectolax.lexbor import LexborHTMLParser, LexborNode
 
-from opp.core.sdk import Context, Item, parse_loose_date, Source, source
+from scout.core.sdk import Context, Item, parse_loose_date, Source, source
 
 from .schema import Record
 
-log = logging.getLogger("opp.source.sirop_search")
+log = logging.getLogger("scout.source.sirop_search")
 
 SEARCH_URL = "https://sirop.org/app/searchOpportunity"
 

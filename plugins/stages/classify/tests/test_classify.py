@@ -2,10 +2,10 @@ from pathlib import Path
 
 import pytest
 
-from opp.testing import make_item
-from opp_plugins.stages.classify.plugin import Classify, keyword_kind, load_examples
+from scout.testing import make_item
+from scout_plugins.stages.classify.plugin import Classify, keyword_kind, load_examples
 
-from opp.testing import REPO_CONFIG as CONFIG
+from scout.testing import REPO_CONFIG as CONFIG
 
 
 @pytest.mark.parametrize("title, kind", [

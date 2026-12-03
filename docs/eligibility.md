@@ -97,4 +97,4 @@ current rules before booking travel.
   international office or the embassy before relying on them.
 
 To see why an item has its verdict, open it: `/feeds/<feed>/items/<id>` shows the reasons, the text and the keys that were detected under
-`eligibility`. To apply a changed profile to everything already collected: `opp process --all`.
+`eligibility`. To apply a changed profile to everything already collected: `scout process --all`.

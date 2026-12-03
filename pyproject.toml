@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "opp"
+name = "scout"
 version = "0.1.0"
 description = "A self-hosted engine that finds, ranks and serves opportunities through one local feed."
 readme = "README.md"
@@ -38,13 +38,13 @@ dev = ["pytest>=8", "scikit-learn>=1.4", "websocket-client>=1.7"]   # websocket-
 docs = ["mkdocs>=1.6", "mkdocs-material>=9.5"]    # build the documentation site: mkdocs serve
 
 [project.scripts]
-opp = "opp.cli:main"
+scout = "scout.cli:main"
 
 [tool.setuptools.packages.find]
-include = ["opp*"]
+include = ["scout*"]
 
 [tool.setuptools.package-data]
-"opp.web" = ["*.html"]
+"scout.web" = ["*.html"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "plugins", "sources"]

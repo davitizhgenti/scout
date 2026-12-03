@@ -3,7 +3,7 @@
 ## Layers and the dependency rule
 
 ```
-opp/                     the engine: Item, store, pipeline, scheduler, API, CLI, plugin contracts.
+scout/                     the engine: Item, store, pipeline, scheduler, API, CLI, plugin contracts.
                          Knows no site, no format, no processing step.
 plugins/
   connectors/<name>/     how data is read: json_api, rss, html_list, mailbox, curated_file, push
@@ -18,8 +18,8 @@ Dependencies point inward only, and `tests/test_boundaries.py` checks every impo
 
 | Layer | May import |
 |---|---|
-| `opp` | nothing from `plugins` or `sources` |
-| sources, connectors, stages, formats | `opp.core.sdk` only, and never another plugin |
+| `scout` | nothing from `plugins` or `sources` |
+| sources, connectors, stages, formats | `scout.core.sdk` only, and never another plugin |
 
 A source names its connector in `plugin.yaml`; the engine hands it that connector's tools (its `provides:`) as
 `self.connector`, so `self.connector.JsonReader(...)` replaces an import.
@@ -45,7 +45,7 @@ person, plain eligible for another) without either being wrong.
 ## Two processes, one database
 
 ```
-┌─ worker · opp run ───────────────────────────────────────────────────────┐
+┌─ worker · scout run ───────────────────────────────────────────────────────┐
 │ scheduler: one timer per source ─► collect ─► its own db (native records)│
 │ process job (every 15 min):                                              │
 │   corpus: log ─► to_item ─► normalize ─► embed ─► dedup ─► extract       │
@@ -54,9 +54,9 @@ person, plain eligible for another) without either being wrong.
 │ train job (weekly, per feed) · backup job (nightly)                      │
 └──────────────────────────────────────────────────────────────────────────┘
                                 │
-                  SQLite (WAL) in data/opp.db
+                  SQLite (WAL) in data/scout.db
                                 │
-┌─ api · opp serve ────────────────────────────────────────────────────────┐
+┌─ api · scout serve ────────────────────────────────────────────────────────┐
 │ /  (the page)  /opportunities  /feeds  /feeds/{feed}/items  /explain     │
 │ /corpus/items  /domains  /sources  /plugins  /schema  /health  /healthz  │
 └──────────────────────────────────────────────────────────────────────────┘
@@ -68,7 +68,7 @@ person, plain eligible for another) without either being wrong.
   and the GPU.
 - The **API** is small and CPU-only. It reads everything, and writes only labels and items pushed to `/ingest`.
 - Collecting and processing are **separate jobs**. Sources append raw records; processing handles whatever is new. Applying
-  a changed mapping to everything is one command, `opp process --all`, and fetches nothing.
+  a changed mapping to everything is one command, `scout process --all`, and fetches nothing.
 
 ## How a source becomes items
 
@@ -98,7 +98,7 @@ holding what the engine derives from them.
 
 ```
 data/
-  opp.db                  the core: corpus, feeds, labels, vectors, runs
+  scout.db                  the core: corpus, feeds, labels, vectors, runs
   sources/
     greenhouse.db         everything greenhouse fetched
     sirop_feed.db         ...one file per configured source entry, plus ingest.db for pushed items
@@ -115,7 +115,7 @@ data/
 
 | Table | Holds |
 |---|---|
-| `items` | The **corpus**: processed, merged items with their `topics` and a revision number (`rev`) that rises whenever one changes. Holds no feed's opinion. Rebuilt from the sources' databases by `opp process --all`. |
+| `items` | The **corpus**: processed, merged items with their `topics` and a revision number (`rev`) that rises whenever one changes. Holds no feed's opinion. Rebuilt from the sources' databases by `scout process --all`. |
 | `feeds` | One row per feed: its definition, a fingerprint of everything that decides what it shows, its token hash, and a cursor (the revision it has processed up to). Synced from `config/feeds`. |
 | `feed_defs` | Feeds and profiles made in the [web page](page.md), as JSON. Feeds from files are not stored here; the files are the source. A version number in `meta` changes whenever one is saved, which is how the worker and the API notice. |
 | `feed_items` | One row per item **per feed**: verdict, reasons, the tags the feed added, score and breakdown, explore flag, status. A rejected item keeps a row with the verdict `dropped` and the reason. |
@@ -149,7 +149,7 @@ Schema changes to the core are numbered migrations applied when it is opened. Se
 
 ## Politeness
 
-All HTTP goes through one client (`opp/core/http.py`): a User-Agent with your contact address, timeouts, retries with
+All HTTP goes through one client (`scout/core/http.py`): a User-Agent with your contact address, timeouts, retries with
 backoff on `429` and `5xx` (honouring `Retry-After`), and at least one second between requests to the same host. Each
 source's refresh interval respects its published limits. The browser-based
 [solver](operations.md#flaresolverr-cloudflare-protected-pages) is opt-in per source.

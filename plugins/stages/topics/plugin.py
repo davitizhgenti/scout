@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field
 
-from opp.core.sdk import Context, DomainTree, Item, Stage, stage
+from scout.core.sdk import Context, DomainTree, Item, Stage, stage
 
 
 @stage("topics")

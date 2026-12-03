@@ -6,7 +6,7 @@ from datetime import timedelta
 
 from pydantic import BaseModel, Field
 
-from opp.core.sdk import Format, format, Item, utcnow
+from scout.core.sdk import Format, format, Item, utcnow
 
 
 def escape(text: str) -> str:
@@ -37,7 +37,7 @@ class Ics(Format):
 
     def render(self, items: list[Item]) -> str:
         stamp = utcnow().strftime("%Y%m%dT%H%M%SZ")
-        lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//opportunity-engine//feed//EN",
+        lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//scout//feed//EN",
                  "CALSCALE:GREGORIAN", "METHOD:PUBLISH", f"X-WR-CALNAME:{escape(self.params.name)}"]
         for item in items:
             if item.deadline is None:
@@ -50,7 +50,7 @@ class Ics(Format):
                 item.url, item.description[: self.params.description_chars]) if p)
             lines += [
                 "BEGIN:VEVENT",
-                f"UID:{item.id}@opportunity-engine",
+                f"UID:{item.id}@opportunity-engine",          # kept from before the rename: a new UID would duplicate events
                 f"DTSTAMP:{stamp}",
                 f"DTSTART;VALUE=DATE:{item.deadline:%Y%m%d}",
                 f"DTEND;VALUE=DATE:{item.deadline + timedelta(days=1):%Y%m%d}",

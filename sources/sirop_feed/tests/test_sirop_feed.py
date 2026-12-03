@@ -1,7 +1,7 @@
 import pytest
 
-from opp.core.pipeline import ConfigError, PluginSpec, instantiate
-from opp.testing import source_fixture
+from scout.core.pipeline import ConfigError, PluginSpec, instantiate
+from scout.testing import source_fixture
 
 FEED = "https://feeds.sirop.org/1f/82/1f822c7b/1f822c7b.xhtml"
 

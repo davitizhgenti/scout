@@ -73,7 +73,7 @@ A **logistic regression** (scikit-learn) learns from your labels. Its coefficien
 - **Features** (the same numbers stored in `why.features` from the first run): relevance (and its BM25 form), similarity to
   liked and disliked items, keyword hits per tier, organisation prior, trust, number of sightings, days to deadline, remote
   and country flags, the verdict tags, and the kind.
-- **Training** happens in the weekly `train` job (or `opp train`) and needs `min_labels` (100) labels with at least
+- **Training** happens in the weekly `train` job (or `scout train`) and needs `min_labels` (100) labels with at least
   `min_per_class` (20) of each class.
 - **Shadow mode**: once trained, the model scores every item next to the rules (`why.learned`, `why.scorer`), but the rules
   stay in charge.

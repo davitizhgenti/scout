@@ -1,10 +1,10 @@
 # The project's compose.yaml as one hostd app. install.sh fills in the port and the time zone, and puts the compose file
 # beside this one.
-name      = "Opportunities"
-runner    = { type = "compose", file = "opportunity/compose.yaml" }
+name      = "Scout"
+runner    = { type = "compose", file = "scout/compose.yaml" }
 restart   = "always"
 autostart = true
-env       = { OPP_CONTACT = "{secret:opp-contact}", OPP_PORT = "@PORT@", TZ = "@TZ@" }
+env       = { SCOUT_CONTACT = "{secret:scout-contact}", SCOUT_PORT = "@PORT@", TZ = "@TZ@" }
 @STATUS@
 
 [health]

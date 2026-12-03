@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field
 
-from opp.core.sdk import Item, Reader, Source, source
+from scout.core.sdk import Item, Reader, Source, source
 
 from .schema import Record
 

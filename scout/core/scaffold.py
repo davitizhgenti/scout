@@ -1,8 +1,8 @@
-"""Scaffolding: `opp new-source` and `opp new-plugin` create folders that already pass their contract.
+"""Scaffolding: `scout new-source` and `scout new-plugin` create folders that already pass their contract.
 
 A new source is a thin layer over a connector's Reader: replace the example endpoint, record a
 real response in fixtures/, declare every field in schema.py and write `to_item()`. Then run
-`opp docs` and the folder's tests.
+`scout docs` and the folder's tests.
 """
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ import re
 from pathlib import Path
 from string import Template
 
-from opp.core import registry
+from scout.core import registry
 
 NAME = re.compile(r"^[a-z][a-z0-9_]*$")
 SOURCE_CONNECTORS = ("json_api", "rss", "html_list")
@@ -30,14 +30,14 @@ rate_limit: null            # the site's published limit, if any
 terms: null                 # attribution / link-back rules
 default_every: 24h
 kinds: [job]                # Item kinds this source produces
-status: experimental        # stable once checked against live responses with `opp check`
+status: experimental        # stable once checked against live responses with `scout check`
 fixtures:
   routes:
     $route: $fixture
 """
 
-SOURCE_TEST = """from opp.core import registry
-from opp.testing import source_fixture
+SOURCE_TEST = """from scout.core import registry
+from scout.testing import source_fixture
 
 
 def feed():
@@ -102,7 +102,7 @@ SOURCE_SCHEMA = '''from __future__ import annotations
 
 from pydantic import Field
 
-from opp.core.sdk import Record as Base
+from scout.core.sdk import Record as Base
 
 
 class Record(Base):
@@ -116,7 +116,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field
 
-from opp.core.sdk import Item, Reader, Source, source
+from scout.core.sdk import Item, Reader, Source, source
 
 from .schema import Record
 
@@ -153,7 +153,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field
 
-from opp.core.sdk import Context, Item, Stage, stage
+from scout.core.sdk import Context, Item, Stage, stage
 
 
 @stage("$name")
@@ -168,8 +168,8 @@ class $cls(Stage):
                 item.tags.append(self.params.tag)
         return items
 ''',
-    "tests/test_$name.py": '''from opp.core import registry
-from opp.testing import make_item
+    "tests/test_$name.py": '''from scout.core import registry
+from scout.testing import make_item
 
 
 def test_tags_matching_titles(ctx):
@@ -195,7 +195,7 @@ from typing import ClassVar
 
 from pydantic import BaseModel
 
-from opp.core.sdk import Format, Item, format
+from scout.core.sdk import Format, Item, format
 
 
 @format("$name")
@@ -208,8 +208,8 @@ class $cls(Format):
     def render(self, items: list[Item]) -> str:
         return "".join(f"{i.title}\\t{i.url}\\n" for i in items)
 ''',
-    "tests/test_$name.py": '''from opp.core import registry
-from opp.testing import make_item
+    "tests/test_$name.py": '''from scout.core import registry
+from scout.testing import make_item
 
 
 def test_one_line_per_item():
@@ -239,7 +239,7 @@ from __future__ import annotations
 
 from typing import Iterable
 
-from opp.core.sdk import Context
+from scout.core.sdk import Context
 
 
 class ${cls}Reader:
@@ -261,7 +261,7 @@ class ${cls}Reader:
 
 from pydantic import Field
 
-from opp.core.sdk import Record as Base
+from scout.core.sdk import Record as Base
 
 
 class Record(Base):
@@ -276,7 +276,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field
 
-from opp.core.sdk import Item, Reader, Source, source
+from scout.core.sdk import Item, Reader, Source, source
 
 from .reader import ${cls}Reader
 from .schema import Record
@@ -296,7 +296,7 @@ class $cls(Source):
         return Item.new(url=r.url, title=r.title, source=self.instance_name)
 ''',
     "fixtures/lines.txt": "Example role | https://example.test/jobs/1\n",
-    "tests/test_$name.py": '''from opp.core.pipeline import PluginSpec, instantiate
+    "tests/test_$name.py": '''from scout.core.pipeline import PluginSpec, instantiate
 
 
 def test_reads_lines(web, ctx):

@@ -13,7 +13,7 @@ from typing import Any
 import yaml
 from pydantic import BaseModel, Field
 
-from opp.core.sdk import Context, Item, KINDS, Stage, stage
+from scout.core.sdk import Context, Item, KINDS, Stage, stage
 
 MODEL_DIR = "classify-setfit"     # under the data volume's models/ directory
 TRUSTED_SOURCES = ["codeforces", "clist", "recurring"]

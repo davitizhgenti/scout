@@ -7,7 +7,7 @@
 
 The core reads pending records from here, maps them with the source's `to_item()`, and keeps only what it derives (items,
 feeds, labels) in its own database. A source's data lives and dies with its file: delete the folder and the file, and
-nothing else needs to change; `opp process --all` rebuilds every item from these files.
+nothing else needs to change; `scout process --all` rebuilds every item from these files.
 """
 
 from __future__ import annotations
@@ -25,7 +25,7 @@ from typing import Any, Iterable
 
 from pydantic import BaseModel
 
-from opp.core.item import parse_datetime, to_iso, utcnow
+from scout.core.item import parse_datetime, to_iso, utcnow
 
 # Columns of `records` that the engine owns; a source's own fields never start with an underscore.
 FIXED = ("_source", "_key", "_url", "_version", "_first_seen", "_last_seen", "_record")

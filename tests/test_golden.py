@@ -8,10 +8,10 @@ from pathlib import Path
 import pytest
 import yaml
 
-from opp.core.api import item_summary
-from opp.core.pipeline import Config, Pipeline
-from opp.core.store import FeedQuery, Store
-from opp.testing import REPO, FakeWeb, make_http, write_project
+from scout.core.api import item_summary
+from scout.core.pipeline import Config, Pipeline
+from scout.core.store import FeedQuery, Store
+from scout.testing import REPO, FakeWeb, make_http, write_project
 from tests.golden.single_feed_inputs import FROZEN, fixture_sources, freeze_clock, normalise, pipeline_yaml
 
 GOLDEN = Path(__file__).parent / "golden" / "single_feed.json"
@@ -36,7 +36,7 @@ def build(tmp_path, monkeypatch, batch_size=None):
     for folder, text, name in ((cfg.profiles_dir, PROFILE, "davit"), (cfg.feeds_dir, FEED, "everything")):
         folder.mkdir(parents=True, exist_ok=True)
         (folder / f"{name}.yaml").write_text(text)
-    store = Store(tmp_path / "data/opp.db")
+    store = Store(tmp_path / "data/scout.db")
     pipeline = Pipeline(cfg, store, http=make_http(FakeWeb(routes)), device="cpu")
     for name in pipeline.sources:
         pipeline.collect(name)
@@ -92,7 +92,7 @@ def test_dropped_items_can_be_explained(built):
 
 
 def test_a_feed_can_be_processed_on_its_own(built, capsys):
-    from opp import cli
+    from scout import cli
     pipeline, store = built
     before = view(store)
     assert cli.cmd_process(pipeline.config, type("A", (), {"feed": "everything", "all": True})()) == 0

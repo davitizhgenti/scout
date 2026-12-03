@@ -6,7 +6,7 @@ import xml.etree.ElementTree as ET
 
 from pydantic import BaseModel, Field
 
-from opp.core.sdk import Format, format, Item, to_iso, utcnow
+from scout.core.sdk import Format, format, Item, to_iso, utcnow
 
 NS = "http://www.w3.org/2005/Atom"
 
@@ -17,7 +17,7 @@ class Atom(Format):
 
     class Params(BaseModel):
         title: str = Field("Opportunities", description="Feed title shown by the reader")
-        feed_id: str = Field("urn:opportunity-engine:feed", description="Stable feed identifier")
+        feed_id: str = Field("urn:opportunity-engine:feed", description="Stable feed identifier")   # kept from before the rename
         description_chars: int = Field(2000, description="Characters of the description in each entry summary")
 
     def render(self, items: list[Item]) -> str:
@@ -28,7 +28,7 @@ class Atom(Format):
         _sub(feed, "updated", to_iso(max((i.last_seen or i.first_seen for i in items
                                           if i.last_seen or i.first_seen), default=utcnow())))
         author = ET.SubElement(feed, f"{{{NS}}}author")
-        _sub(author, "name", "opportunity-engine")
+        _sub(author, "name", "scout")
         for item in items:
             entry = ET.SubElement(feed, f"{{{NS}}}entry")
             _sub(entry, "id", f"urn:opportunity-engine:item:{item.id}")

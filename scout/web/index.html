@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Opportunities</title>
+<title>Scout</title>
 <style>
   :root { --bg:#f6f6f3; --panel:#fff; --ink:#1b1b19; --muted:#66665f; --line:#e1e1da; --accent:#2457c5; --accent-ink:#fff;
           --ok:#1b7a3a; --warn:#936100; --bad:#b42318; --code:#f0f0ea; --soft:#eef2fb; }
@@ -98,7 +98,7 @@
 </head>
 <body>
 <header>
-  <h1>Opportunities</h1>
+  <h1>Scout</h1>
   <nav aria-label="Pages">
     <button id="tab-opportunities">Opportunities</button>
     <button id="tab-interests">Interests</button>
@@ -190,14 +190,14 @@ function explainFailure(e) {
 // ---- state ---------------------------------------------------------------------------------------------
 const state = {
   tab: "opportunities",
-  filters: store.get("opp-filters", { q: "", feeds: [], kind: "", topic: "", verdicts: [], due: "", sort: "fit", everything: false }),
+  filters: store.get("scout-filters", { q: "", feeds: [], kind: "", topic: "", verdicts: [], due: "", sort: "fit", everything: false }),
   limit: 50,
   data: null, loading: false, open: new Set(), details: new Map(),
   feeds: null, domains: null, sources: null, profiles: null,
   edit: null,                    // the interests editor: { name, isNew, origin, body, profileName, profileBody, ... }
-  lastVisit: store.get("opp-last-visit", null),
+  lastVisit: store.get("scout-last-visit", null),
 };
-addEventListener("pagehide", () => store.set("opp-last-visit", new Date().toISOString()));
+addEventListener("pagehide", () => store.set("scout-last-visit", new Date().toISOString()));
 
 async function loadShared() {
   state.feeds ??= (await api("/feeds"));
@@ -208,7 +208,7 @@ async function loadShared() {
 // Opportunities
 // ================================================================================================================
 let searchTimer;
-function setFilter(key, value) { state.filters[key] = value; store.set("opp-filters", state.filters); state.limit = 50; reloadList(); }
+function setFilter(key, value) { state.filters[key] = value; store.set("scout-filters", state.filters); state.limit = 50; reloadList(); }
 function toggleIn(key, value) {
   const list = state.filters[key];
   setFilter(key, list.includes(value) ? list.filter((x) => x !== value) : [...list, value]);
@@ -268,7 +268,7 @@ function emptyState() {
   const f = state.filters;
   const anyFilter = f.q || f.feeds.length || f.kind || f.topic || f.verdicts.length || f.due;
   if (anyFilter) return el("div", { class: "empty" }, el("h2", {}, "Nothing matches these filters"),
-    el("p", {}, el("button", { class: "btn", onclick: () => { Object.assign(state.filters, { q: "", feeds: [], kind: "", topic: "", verdicts: [], due: "" }); store.set("opp-filters", state.filters); showTab(); } }, "Clear the filters")));
+    el("p", {}, el("button", { class: "btn", onclick: () => { Object.assign(state.filters, { q: "", feeds: [], kind: "", topic: "", verdicts: [], due: "" }); store.set("scout-filters", state.filters); showTab(); } }, "Clear the filters")));
   if (state.feeds && !state.feeds.feeds.length) return el("div", { class: "empty" }, el("h2", {}, "No interests yet"),
     el("p", {}, "Say what you are looking for and the opportunities that fit will appear here."),
     el("button", { class: "btn primary", onclick: () => go("interests/new") }, "Describe what you want"));
@@ -602,7 +602,7 @@ async function showTab() {
 function runPreviewSoon() { if (state.edit) setTimeout(runPreview, 50); }
 for (const t of ["opportunities", "interests", "status"]) $("tab-" + t).onclick = () => go(t);
 addEventListener("hashchange", showTab);
-if (location.protocol === "file:") { $("apibox").style.display = "block"; $("api").value = store.get("opp-api", "http://127.0.0.1:8080"); $("api").onchange = () => { store.set("opp-api", $("api").value); state.feeds = state.data = null; showTab(); }; }
+if (location.protocol === "file:") { $("apibox").style.display = "block"; $("api").value = store.get("scout-api", "http://127.0.0.1:8080"); $("api").onchange = () => { store.set("scout-api", $("api").value); state.feeds = state.data = null; showTab(); }; }
 setInterval(() => { if (state.tab === "opportunities" && !document.hidden) reloadList(); }, 120000);
 showTab();
 </script>

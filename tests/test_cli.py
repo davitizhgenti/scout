@@ -2,8 +2,8 @@ import json
 
 import pytest
 
-from opp.testing import write_project
-from opp.cli import main
+from scout.testing import write_project
+from scout.cli import main
 
 RECURRING_ONLY = """
 profile: config/profile.md
@@ -76,7 +76,7 @@ def isolated_registry():
     """Snapshot the process-wide registry and restore it, so plugins a test creates cannot leak."""
     import copy
     import sys
-    from opp.core import registry
+    from scout.core import registry
     saved = {name: copy.copy(getattr(registry, name)) for name in
              ("_plugin_dirs", "_source_dirs", "_loaded_dirs", "_loaded_folders", "load_errors")}
     saved_registry = {k: dict(v) for k, v in registry._registry.items()}
@@ -96,7 +96,7 @@ def isolated_registry():
 
 
 def scratch_project(tmp_path):
-    from opp.testing import write_project
+    from scout.testing import write_project
     sources, plugins = tmp_path / "sources", tmp_path / "plugins"
     sources.mkdir()
     plugins.mkdir()
@@ -106,8 +106,8 @@ def scratch_project(tmp_path):
 
 @pytest.mark.parametrize("connector", ["json_api", "rss", "html_list"])
 def test_new_source_on_each_connector_works_out_of_the_box(connector, tmp_path, web, ctx, isolated_registry):
-    from opp.core import registry
-    from opp.core.scaffold import create_source
+    from scout.core import registry
+    from scout.core.scaffold import create_source
     folder = create_source(tmp_path / "sources", f"probe_{connector}", connector)
     registry.use_sources_dir(tmp_path / "sources")
     registry.rescan()
@@ -123,7 +123,7 @@ def test_new_source_on_each_connector_works_out_of_the_box(connector, tmp_path, 
 
 
 def test_new_source_command(tmp_path, capsys, isolated_registry):
-    from opp.testing import write_project
+    from scout.testing import write_project
     sources = tmp_path / "sources"
     sources.mkdir()
     config = write_project(tmp_path, f"sources_dir: {sources}\nsources: []\nstages: []\nformats: []\n")
@@ -137,10 +137,10 @@ def test_new_source_command(tmp_path, capsys, isolated_registry):
 
 @pytest.mark.parametrize("kind", ["stage", "format", "connector"])
 def test_new_plugin_works_out_of_the_box(kind, tmp_path, web, ctx, isolated_registry):
-    from opp.core import registry
-    from opp.core.docgen import render_readme
-    from opp.core.scaffold import create_plugin
-    from opp.testing import make_item
+    from scout.core import registry
+    from scout.core.docgen import render_readme
+    from scout.core.scaffold import create_plugin
+    from scout.testing import make_item
     folder = create_plugin(tmp_path / "plugins", kind, f"probe_{kind}")
     registry.use_plugins_dir(tmp_path / "plugins")
     registry.rescan()
@@ -159,7 +159,7 @@ def test_new_plugin_works_out_of_the_box(kind, tmp_path, web, ctx, isolated_regi
 
 
 def test_new_plugin_command(tmp_path, capsys, isolated_registry):
-    from opp.testing import write_project
+    from scout.testing import write_project
     plugins = tmp_path / "plugins"
     plugins.mkdir()
     config = write_project(tmp_path, f"plugins_dir: {plugins}\nsources: []\nstages: []\nformats: []\n")
@@ -176,7 +176,7 @@ def test_plugins_command(args, capsys):
 
 
 def test_docs_command(tmp_path, capsys):
-    from opp.testing import write_project
+    from scout.testing import write_project
     config = write_project(tmp_path)
     base = ["--config", str(config), "--data", str(tmp_path / "data")]
     assert main([*base, "docs", "--check"]) == 1             # the temporary project has no docs/schema.md yet
@@ -192,7 +192,7 @@ class TestFeedCommands:
 
     def test_no_feeds_yet(self, args, capsys):
         code, out, _ = self.run(args, capsys, "feeds")
-        assert code == 0 and "no feeds defined" in out and "opp feed new" in out
+        assert code == 0 and "no feeds defined" in out and "scout feed new" in out
 
     def test_new_writes_a_valid_feed_and_a_profile_template(self, args, capsys, tmp_path):
         code, out, _ = self.run(args, capsys, "feed", "new", "study-abroad", "--profile", "me")
@@ -235,14 +235,14 @@ class TestFeedCommands:
         code, out, _ = self.run(args, capsys, "feeds")
         assert code == 0 and out.splitlines()[1].startswith("a ")
         code, token, _ = self.run(args, capsys, "feed", "token", "a")
-        assert code == 0 and token.strip().startswith("opp_")
+        assert code == 0 and token.strip().startswith("scout_")
         code, admin, _ = self.run(args, capsys, "feed", "token", "--admin")
-        assert code == 0 and admin.strip().startswith("opp_") and admin != token
-        from opp.core.feeds import Tokens
-        from opp.core.store import Store
-        tokens = Tokens(Store(tmp_path / "data/opp.db"))
+        assert code == 0 and admin.strip().startswith("scout_") and admin != token
+        from scout.core.feeds import Tokens
+        from scout.core.store import Store
+        tokens = Tokens(Store(tmp_path / "data/scout.db"))
         assert tokens.resolve(token.strip()).feed == "a" and tokens.resolve(admin.strip()).kind == "admin"
-        item_id = Store(tmp_path / "data/opp.db")._query("SELECT item_id FROM feed_items WHERE feed = 'a' LIMIT 1")[0][0]
+        item_id = Store(tmp_path / "data/scout.db")._query("SELECT item_id FROM feed_items WHERE feed = 'a' LIMIT 1")[0][0]
         code, out, _ = self.run(args, capsys, "feed", "explain", "a", item_id)
         assert code == 0 and json.loads(out)["decision"] == "kept"
 

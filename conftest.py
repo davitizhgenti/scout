@@ -8,14 +8,14 @@ from typing import Callable
 
 import pytest
 
-from opp.core import registry
-from opp.core.plugin import Context
-from opp.core.store import Store
-from opp.testing import FAKE_ROUTES, PLUGINS, SOURCES, FakeWeb, fixture_json, make_http
+from scout.core import registry
+from scout.core.plugin import Context
+from scout.core.store import Store
+from scout.testing import FAKE_ROUTES, PLUGINS, SOURCES, FakeWeb, fixture_json, make_http
 
 registry.use_plugins_dir(PLUGINS)
 registry.use_sources_dir(SOURCES)
-registry.discover()          # before test modules import plugin code (opp_plugins.*, opp_sources.*)
+registry.discover()          # before test modules import plugin code (scout_plugins.*, scout_sources.*)
 
 
 @pytest.fixture
@@ -25,7 +25,7 @@ def web() -> FakeWeb:
 
 @pytest.fixture
 def store(tmp_path: Path) -> Store:
-    s = Store(tmp_path / "data" / "opp.db")
+    s = Store(tmp_path / "data" / "scout.db")
     yield s
     s.close()
 

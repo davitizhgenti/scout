@@ -3,7 +3,7 @@
 # yourself with `podman volume rm` and `podman rmi` if you want them gone.
 set -euo pipefail
 APPS="${HOSTD_APPS:-$HOME/.config/hostd/apps}"
-hostctl stop opportunity 2>/dev/null || true
-rm -f -- "$APPS/opportunity.toml"
-rm -rf -- "${APPS:?}/opportunity"
-echo "removed the opportunity app; kept its volumes and images"
+hostctl stop scout 2>/dev/null || true
+rm -f -- "$APPS/scout.toml"
+rm -rf -- "${APPS:?}/scout"
+echo "removed the scout app; kept its volumes and images"

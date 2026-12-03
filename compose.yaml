@@ -6,19 +6,19 @@
 #   docker compose -f compose.yaml -f compose.gpu.yaml up -d --build      # the worker on an NVIDIA card
 #
 # State lives in named volumes: config (seeded from the defaults on the first start, then yours to edit), data (the core
-# database, every source's database in data/sources/, backups) and models. The page has no login (`OPP_AUTH: none`):
+# database, every source's database in data/sources/, backups) and models. The page has no login (`SCOUT_AUTH: none`):
 # keep the port on a private network.
 services:
   web:
     build: {context: ., target: core}
-    image: localhost/opportunity:web
-    command: ["opp", "serve", "--host", "0.0.0.0", "--port", "8480"]
+    image: localhost/scout:web
+    command: ["scout", "serve", "--host", "0.0.0.0", "--port", "8480"]
     restart: unless-stopped
     ports:
-      - "${OPP_PORT:-8480}:8480"
+      - "${SCOUT_PORT:-8480}:8480"
     environment:
-      OPP_AUTH: ${OPP_AUTH:-none}
-      OPP_CONTACT: ${OPP_CONTACT:?set OPP_CONTACT (in .env) to a contact address}
+      SCOUT_AUTH: ${SCOUT_AUTH:-none}
+      SCOUT_CONTACT: ${SCOUT_CONTACT:?set SCOUT_CONTACT (in .env) to a contact address}
       TZ: ${TZ:-UTC}
     volumes:
       - config:/config
@@ -36,15 +36,15 @@ services:
       target: ml
       args:
         TORCH_INDEX: https://download.pytorch.org/whl/cpu
-    image: localhost/opportunity:worker
-    command: ["opp", "run"]
+    image: localhost/scout:worker
+    command: ["scout", "run"]
     restart: unless-stopped
     depends_on:
       - solver
     environment:
-      OPP_AUTH: ${OPP_AUTH:-none}
-      OPP_CONTACT: ${OPP_CONTACT:?set OPP_CONTACT (in .env) to a contact address}
-      OPP_SOLVER: http://solver:8191/v1
+      SCOUT_AUTH: ${SCOUT_AUTH:-none}
+      SCOUT_CONTACT: ${SCOUT_CONTACT:?set SCOUT_CONTACT (in .env) to a contact address}
+      SCOUT_SOLVER: http://solver:8191/v1
       HF_HOME: /models
       TZ: ${TZ:-UTC}
       IMAP_HOST: ${IMAP_HOST:-}              # only for the optional mailbox source

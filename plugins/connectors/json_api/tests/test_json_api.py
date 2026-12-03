@@ -2,8 +2,8 @@ import json
 
 import pytest
 
-from opp.core.pipeline import ConfigError, PluginSpec, instantiate
-from opp.testing import source_fixture
+from scout.core.pipeline import ConfigError, PluginSpec, instantiate
+from scout.testing import source_fixture
 
 MAP = {"title": "title", "org": "company_name", "url": "url", "description": "description",
        "location": "candidate_required_location", "tags": "tags"}
@@ -53,7 +53,7 @@ def test_map_validation():
 
 def test_dig():
     import importlib
-    dig = importlib.import_module("opp_plugins.connectors.json_api.reader").dig
+    dig = importlib.import_module("scout_plugins.connectors.json_api.reader").dig
     data = {"a": {"b": [{"c": 1}]}}
     assert dig(data, "a.b.0.c") == 1
     assert dig(data, "a.x.c") is None and dig(data, "a.b.5") is None and dig(data, "") is data

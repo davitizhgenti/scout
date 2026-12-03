@@ -1,4 +1,4 @@
-site_name: Opportunity Engine
+site_name: Scout
 site_description: Finds opportunities once, then filters, checks and ranks them per feed, and serves each feed through one local API.
 docs_dir: docs
 site_dir: site

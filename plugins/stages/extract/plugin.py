@@ -13,7 +13,7 @@ from typing import Any, Callable, ClassVar
 
 from pydantic import BaseModel, Field
 
-from opp.core.sdk import Context, Item, parse_loose_date, Stage, stage
+from scout.core.sdk import Context, Item, parse_loose_date, Stage, stage
 
 _MONTH = (r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|"
           r"sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?")

@@ -3,11 +3,11 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from opp.core.api import create_app
-from opp.core.feeds import Tokens
-from opp.core.item import utcnow
-from opp.core.store import FeedQuery
-from opp.testing import TODAY
+from scout.core.api import create_app
+from scout.core.feeds import Tokens
+from scout.core.item import utcnow
+from scout.core.store import FeedQuery
+from scout.testing import TODAY
 from tests.test_feed_pipeline import pipeline  # noqa: F401  (three feeds over four items)
 
 

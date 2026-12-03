@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 from pydantic import BaseModel, Field
 
-from opp.core.sdk import Item, Reader, Source, source
+from scout.core.sdk import Item, Reader, Source, source
 
 from .schema import Record
 

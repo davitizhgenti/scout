@@ -1,6 +1,6 @@
 """SQLite storage for what the core derives: items, sightings, labels, feeds, vectors, runs, FTS5 search.
 
-What each source fetched lives in that source's own file (opp.core.sourcedb), beside this one in `sources/`."""
+What each source fetched lives in that source's own file (scout.core.sourcedb), beside this one in `sources/`."""
 
 from __future__ import annotations
 
@@ -16,9 +16,9 @@ from typing import Any, Iterable, Iterator
 
 import numpy as np
 
-from opp.core import vocab
-from opp.core.item import STATUSES, Item, make_id, parse_date, parse_datetime, record_key, to_iso, utcnow
-from opp.core.sourcedb import SourceDB, SourceRecord
+from scout.core import vocab
+from scout.core.item import STATUSES, Item, make_id, parse_date, parse_datetime, record_key, to_iso, utcnow
+from scout.core.sourcedb import SourceDB, SourceRecord
 
 MIGRATIONS: list[str] = [
     # 1: initial schema
@@ -239,6 +239,7 @@ class Store:
         self.path = str(path)
         if self.path != ":memory:":
             Path(self.path).parent.mkdir(parents=True, exist_ok=True)
+            _adopt_old_name(Path(self.path))
         self._db = sqlite3.connect(self.path, check_same_thread=False, isolation_level=None)
         self._db.row_factory = sqlite3.Row
         self._lock = threading.RLock()
@@ -848,6 +849,15 @@ class Store:
 
 
 # -- helpers ----------------------------------------------------------------
+
+def _adopt_old_name(path: Path) -> None:
+    """Before the project was called scout its database was opp.db: take it over under the new name."""
+    old = path.with_name("opp.db")
+    if path.name == "scout.db" and not path.exists() and old.exists():
+        for suffix in ("", "-wal", "-shm"):
+            if Path(f"{old}{suffix}").exists():
+                Path(f"{old}{suffix}").rename(f"{path}{suffix}")
+
 
 def fts_query(text: str) -> str:
     """Turn free text into a safe FTS5 query: every word must match."""
