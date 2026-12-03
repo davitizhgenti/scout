@@ -109,7 +109,7 @@ class Himalayas(Source):
 
     def reader(self):                                          # how it is read (connector)
         return self.connector.JsonReader(API, params={"q": self.params.query}, items="jobs",
-                          page_param="page", total_key="totalCount", max_pages=self.params.pages)
+                                         page_param="page", total_key="totalCount", max_pages=self.params.pages)
 
     def to_item(self, r: Record) -> Item: ...                  # what it means
 ```
