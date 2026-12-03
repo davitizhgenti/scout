@@ -3,7 +3,7 @@
 A self-hosted engine that finds opportunities (quant internships, competitions,
 scholarships, research programs, summer schools, remote jobs), ranks them, and
 serves them through one local feed API. No LLMs, no UI, no push. The original
-design is in [plan.md](plan.md).
+design is in [docs/history/original-plan.md](docs/history/original-plan.md).
 
 **Documentation** lives in [`docs/`](docs/index.md): getting started, architecture, the
 processing pipeline, eligibility and ranking explained, configuration, writing plugins,

@@ -180,4 +180,4 @@ the engine at sites that forbid it or add LinkedIn or Indeed scraping: it is aga
 | SIROP fails every run | FlareSolverr is not running or `solver:` is wrong, or Cloudflare changed its challenge. |
 | After renaming a source the old data vanished | Records are stored under the entry's `name:`. Restore the old name. |
 
-The original design document, with the reasoning behind each decision, is `plan.md` in the repository root.
+The original design document, with the reasoning behind each decision, is `docs/history/original-plan.md` (historical; parts of it are out of date).

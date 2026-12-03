@@ -2,6 +2,8 @@ site_name: Opportunity Engine
 site_description: Finds opportunities once, then filters, checks and ranks them per feed, and serves each feed through one local API.
 docs_dir: docs
 site_dir: site
+exclude_docs: |
+  history/
 use_directory_urls: false          # plain page.html files: the built site also works opened from disk
 
 theme:
