@@ -113,25 +113,26 @@ upkeep: drop sources that produced no positive labels in 60 days, and glance at 
 
 ## Backups and restore
 
-The nightly job writes `data/backups/opp-<date>.db` (a consistent copy made with `VACUUM INTO`) and keeps the newest 14. Copy one
-off the machine now and then. `opp backup` makes one on demand.
+The nightly job writes `data/backups/<date>/` (a consistent copy of the core database and of every source's, made with
+`VACUUM INTO`) and keeps the newest 14. Copy one off the machine now and then. `opp backup` makes one on demand.
 
-To restore: stop the worker and API, replace `data/opp.db` with the backup (delete `opp.db-wal` and `opp.db-shm` next to it),
-start them again. Only the **raw log and your labels** are irreplaceable: items, records-per-posting and vectors are rebuilt by
-`opp process --all` and the next collect.
+To restore: stop the worker and API, replace `data/opp.db` and `data/sources/` with the backup's (delete any `-wal` and `-shm`
+files next to them), start them again. Only the **sources' databases and your labels** are irreplaceable: items, feeds and
+vectors are rebuilt by `opp process --all`.
 
 ## Upgrading and migrations
 
-The database is versioned (`PRAGMA user_version`, currently 3) and migrated automatically when it is opened, inside a
-transaction. Migration 2 introduced native records and 3 re-keyed them; both cleared derived data (items, sightings) and left
-labels, vectors and the raw log in place, so after an upgrade that says so, run `opp collect` for your sources and
-`opp process --all`. A schema-version bump in a source (its `schema_version`) is recorded with every record.
+The core database is versioned (`PRAGMA user_version`) and migrated automatically when it is opened, inside a transaction.
+A database from before each source had its own file kept one shared raw log; the worker splits it into `data/sources/` on its
+first start, keeping every record's identity and whether it was processed. A source's database follows its `schema.py` by
+itself: when the fields change, its `records` table is rebuilt from its log. A schema-version bump in a source (its
+`schema_version`) is recorded with every record.
 
 Day to day:
 
 | You changed | Run |
 |---|---|
-| a mapping, a stage parameter in `pipeline.yaml` | `opp process --all` (rebuilds every item from the raw log, fetches nothing) |
+| a mapping, a stage parameter in `pipeline.yaml` | `opp process --all` (rebuilds every item from the sources' databases, fetches nothing) |
 | a source's parameters | `opp check`, then restart the worker |
 | the engine or a plugin's code | restart the worker and API (rebuild the image if `opp/` or dependencies changed) |
 | nothing, but you want fresh data now | `opp collect <source>` then `opp process` |

@@ -121,17 +121,17 @@ class Catalog:
             "instances": [self.instance_status(s) for s in specs],
         }
 
-    def records(self, plugin: str, feed: str | None, q: str | None, limit: int, offset: int) -> dict[str, Any]:
+    def records(self, plugin: str, instance: str | None, q: str | None, limit: int, offset: int) -> dict[str, Any]:
         names = [s.name for s in self.instances(plugin)]
-        if feed is not None:
-            if feed not in names:
-                raise KeyError(f"{feed!r} is not a configured instance of {plugin} ({', '.join(names) or 'none'})")
-            names = [feed]
+        if instance is not None:
+            if instance not in names:
+                raise KeyError(f"{instance!r} is not a configured instance of {plugin} ({', '.join(names) or 'none'})")
+            names = [instance]
         rows = [r for n in names for r in self.store.source_records(n, limit=limit + offset, q=q)]
         rows.sort(key=lambda r: r.last_seen, reverse=True)
         total = sum(self.store.count_source_records(n) for n in names)
         return {"total": total, "offset": offset, "count": len(rows[offset:offset + limit]), "records": [
-            {"feed": r.feed, "item_source": r.item_source, "url": r.url, "schema_version": r.schema_version,
+            {"instance": r.instance, "item_source": r.item_source, "url": r.url, "schema_version": r.schema_version,
              "first_seen": to_iso(r.first_seen), "last_seen": to_iso(r.last_seen), "record": r.record}
             for r in rows[offset:offset + limit]]}
 
@@ -165,18 +165,18 @@ class Catalog:
 
     # -- items ------------------------------------------------------------
 
-    def plugin_of(self, feed: str) -> str:
+    def plugin_of(self, instance: str) -> str:
         """The plugin an instance name belongs to (instances may be renamed with `name:`)."""
-        spec = next((s for s in self.config.sources if s.name == feed), None)
-        return registry.canonical("source", spec.use if spec else feed)
+        spec = next((s for s in self.config.sources if s.name == instance), None)
+        return registry.canonical("source", spec.use if spec else instance)
 
-    def source_card(self, feed: str) -> dict[str, Any] | None:
-        plugin = self.plugin_of(feed)
+    def source_card(self, instance: str) -> dict[str, Any] | None:
+        plugin = self.plugin_of(instance)
         try:
             m = registry.get("source", plugin).manifest
         except KeyError:
             return None
-        return {"plugin": plugin, "instance": feed, "title": m.title, "homepage": m.homepage,
+        return {"plugin": plugin, "instance": instance, "title": m.title, "homepage": m.homepage,
                 "access": m.access, "terms": m.terms} if m else None
 
     def item(self, item_id: str, feed: str | None = None, corpus: bool = False) -> dict[str, Any] | None:
@@ -187,9 +187,9 @@ class Catalog:
             return None
         sightings = []
         for s in self.store.sightings(item_id):
-            rec = self.store.source_record(s["source"], s["record_key"])
-            sightings.append({**{k: v for k, v in s.items() if k != "record_key"}, "feed": rec.feed if rec else None,
-                              "source_info": self.source_card(rec.feed) if rec else None,
+            rec = self.store.find_record(s["source"], s["record_key"])
+            sightings.append({**{k: v for k, v in s.items() if k != "record_key"}, "instance": rec.instance if rec else None,
+                              "source_info": self.source_card(rec.instance) if rec else None,
                               "schema_version": rec.schema_version if rec else None,
                               "record_last_seen": to_iso(rec.last_seen) if rec else None,
                               "record": rec.record if rec else None})

@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 
 from opp.testing import TODAY, make_item
+from opp.core.sourcedb import SourceDB
 from opp.core.store import MIGRATIONS, FeedItemRow, FeedQuery, Store, fts_query
 
 T0 = datetime(2026, 10, 24, 6, 0, tzinfo=timezone.utc)
@@ -63,17 +64,8 @@ def test_migration_3_rekeys_records_and_schedules_a_rebuild(tmp_path):
     db.commit(); db.close()
     s = Store(path)
     assert s.count_items() == 0 and s._query("SELECT count(*) FROM sightings")[0][0] == 0
-    assert [r.id for r in s.pending_raw()] == [1]            # the raw log survives and is queued for rebuilding
-    assert s.count_source_records("f") == 0 and "key" in [c[1] for c in s._query("PRAGMA table_info(source_records)")]
-
-
-def test_records_without_a_url_do_not_overwrite_each_other(store):
-    a, b = make_item("Programme A", url="", source="recurring"), make_item("Programme B", url="", source="recurring")
-    store.add_raw("recurring", a, {"title": "Programme A"}, T0)
-    store.add_raw("recurring", b, {"title": "Programme B"}, T0)
-    assert store.count_source_records("recurring") == 2
-    assert store.source_record("recurring", "title:programme a").record == {"title": "Programme A"}
-    assert store.source_record("recurring", "title:programme b").record == {"title": "Programme B"}
+    assert [r["id"] for r in s.legacy_raw()] == [1]           # the raw log survives, for the pipeline to split by source
+    assert "key" in [c[1] for c in s._query("PRAGMA table_info(source_records)")]
 
 
 def test_sightings_remember_their_record_key(store):
@@ -83,60 +75,6 @@ def test_sightings_remember_their_record_key(store):
     keyed = make_item("Keyed", url="https://example.com/k")
     saved(store, keyed)
     assert store.sightings(keyed.id)[0]["record_key"] == "https://example.com/k"
-
-
-def test_raw_identical_record_is_stored_once(store):
-    item, record = make_item(), {"native": "record", "n": 1}
-    assert store.add_raw("greenhouse", item, record, T0) is True
-    assert store.add_raw("greenhouse", item, record, T0 + timedelta(hours=6)) is False
-    assert len(store.pending_raw()) == 1
-    assert store.add_raw("greenhouse", item, {**record, "n": 2}, T0) is True
-
-
-def test_volatile_fields_do_not_make_a_record_new(store):
-    item = make_item()
-    assert store.add_raw("cf", item, {"id": 1, "countdown": -100}, T0, volatile=frozenset({"countdown"})) is True
-    assert store.add_raw("cf", item, {"id": 1, "countdown": -50}, T0, volatile=frozenset({"countdown"})) is False
-    assert store.source_record(item.source, item.url).record["countdown"] == -50     # latest value still kept
-    assert store.add_raw("cf", item, {"id": 2, "countdown": -50}, T0, volatile=frozenset({"countdown"})) is True
-
-
-def test_raw_keeps_the_native_record_and_its_feed(store):
-    item = make_item()
-    store.add_raw("greenhouse", item, {"id": 7, "extra": [1, 2]}, T0, schema_version=3)
-    raw = store.pending_raw()[0]
-    assert (raw.feed, raw.source, raw.schema_version) == ("greenhouse", item.source, 3)
-    assert raw.payload == {"id": 7, "extra": [1, 2]}
-
-
-def test_source_records_hold_the_latest_record_per_posting(store):
-    item = make_item()
-    store.add_raw("greenhouse", item, {"v": 1}, T0)
-    store.add_raw("greenhouse", item, {"v": 2}, T0 + timedelta(days=1))
-    other = make_item("Other", url="https://example.com/other")
-    store.add_raw("greenhouse", other, {"v": "x"}, T0)
-    rec = store.source_record(item.source, item.url)
-    assert rec.record == {"v": 2} and rec.first_seen == T0 and rec.last_seen == T0 + timedelta(days=1)
-    assert store.count_source_records("greenhouse") == 2 and store.count_source_records("lever") == 0
-    assert [r.url for r in store.source_records("greenhouse", q="x")] == [other.url]
-    assert len(store.source_records("greenhouse", limit=1, offset=1)) == 1
-
-
-def test_seeing_raw_again_refreshes_last_seen(store):
-    item = make_item()
-    saved(store, item)
-    store.add_raw("g", item, {"a": 1}, T0)
-    store.add_raw("g", item, {"a": 1}, T0 + timedelta(days=1))
-    assert store.get_item(item.id).last_seen == T0 + timedelta(days=1)
-
-
-def test_pending_and_processed(store):
-    store.add_raw("s", make_item("A"), {"title": "A"}, T0)
-    store.add_raw("s", make_item("B"), {"title": "B"}, T0)
-    pending = store.pending_raw()
-    assert [r.payload["title"] for r in pending] == ["A", "B"]
-    store.mark_processed([pending[0].id])
-    assert [r.payload["title"] for r in store.pending_raw()] == ["B"]
 
 
 def test_save_keeps_status_and_earliest_first_seen(store):
@@ -245,12 +183,14 @@ def test_runs_and_meta(store):
     assert store.get_meta("k") == {"a": 1} and store.get_meta("missing", 5) == 5
 
 
-def test_backup_keeps_the_newest(store, tmp_path):
+def test_backup_copies_every_database_and_keeps_the_newest(store, tmp_path):
+    store.source_db("greenhouse").add("greenhouse:x", "https://x", "https://x", {"title": "T"}, T0)
     for day in range(4):
         store.backup(tmp_path / "b", keep=2, today=date(2026, 1, 1) + timedelta(days=day))
-    names = sorted(p.name for p in (tmp_path / "b").iterdir())
-    assert names == ["opp-2026-01-03.db", "opp-2026-01-04.db"]
-    assert Store(tmp_path / "b" / names[-1]).count_items() == 0
+    assert sorted(p.name for p in (tmp_path / "b").iterdir()) == ["2026-01-03", "2026-01-04"]
+    copy = tmp_path / "b" / "2026-01-04"
+    assert Store(copy / "opp.db").count_items() == 0
+    assert SourceDB(copy / "sources" / "greenhouse.db", "greenhouse").count() == 1
 
 
 def test_today_is_injectable(store):

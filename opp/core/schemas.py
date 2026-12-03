@@ -85,7 +85,7 @@ class Sighting(BaseModel):
     source: str = Field(description="The item source string this report maps to, e.g. greenhouse:imc")
     url: str = Field(description="Address given by that source")
     seen_at: str = Field(description="When this source last reported it (UTC)")
-    feed: str | None = Field(None, description="Configured source entry that fetched the record")
+    instance: str | None = Field(None, description="Configured source entry that fetched the record")
     source_info: SourceCard | None = Field(None, description="Who that source is")
     schema_version: int | None = Field(None, description="Version of the source's record layout the record follows")
     record_last_seen: str | None = Field(None, description="When that source last reported it (UTC)")
@@ -202,7 +202,7 @@ class SourceDetail(SourceSummary):
 
 
 class StoredRecord(BaseModel):
-    feed: str = Field(description="Configured source entry that fetched it")
+    instance: str = Field(description="Configured source entry that fetched it")
     item_source: str = Field(description="The item source string the record maps to, e.g. greenhouse:imc")
     url: str = Field(description="The posting's address (empty for hand-written entries)")
     schema_version: int = Field(description="Version of the record layout")

@@ -118,7 +118,7 @@ Connectors also work on their own from `pipeline.yaml` (`use: rss` with `feeds: 
 ad-hoc feeds. Former names still work: `imap` = mailbox, `recurring` = curated_file,
 `ingest` = push, `github_json` = simplify_internships.
 
-The raw log keeps each source's **native record**, so a mapping fix is applied with
+Each source keeps its **native records** in its own database (`data/sources/<name>.db`), so a mapping fix is applied with
 `opp process --all`, without fetching again.
 
 ```bash

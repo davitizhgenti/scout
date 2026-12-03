@@ -46,9 +46,9 @@ person, plain eligible for another) without either being wrong.
 
 ```
 ┌─ worker · opp run ───────────────────────────────────────────────────────┐
-│ scheduler: one timer per source ─► collect ─► raw log (native records)   │
+│ scheduler: one timer per source ─► collect ─► its own db (native records)│
 │ process job (every 15 min):                                              │
-│   corpus: raw ─► to_item ─► normalize ─► embed ─► dedup ─► extract       │
+│   corpus: log ─► to_item ─► normalize ─► embed ─► dedup ─► extract       │
 │                 ─► classify ─► topics ─► items                           │
 │   then, for each feed: match ─► eligibility ─► rank ─► feed_items        │
 │ train job (weekly, per feed) · backup job (nightly)                      │
@@ -87,31 +87,49 @@ class Himalayas(Source):
         ...
 ```
 
-Reading produces **native records** (what the site sent, validated against the source's `Record`). The raw log stores
+Reading produces **native records** (what the site sent, validated against the source's `Record`). The source's database stores
 those, not the mapped items. At process time each native record is mapped with `to_item()` and sent through the stages. That
 is why changing a mapping needs no new fetch, and why the API can show you exactly what each source said.
 
 ## Storage
 
-One SQLite file in WAL mode (`data/opp.db`).
+SQLite files in WAL mode: **one per source**, holding what that source fetched in its own shape, and **one for the core**,
+holding what the engine derives from them.
+
+```
+data/
+  opp.db                  the core: corpus, feeds, labels, vectors, runs
+  sources/
+    greenhouse.db         everything greenhouse fetched
+    sirop_feed.db         ...one file per configured source entry, plus ingest.db for pushed items
+```
+
+**A source's database** has two tables:
 
 | Table | Holds |
 |---|---|
-| `raw` | Append-only log of native records: `feed` (the pipeline.yaml entry), `source` (the item source string), `schema_version`, `payload` (JSON), `processed`. Identical records are stored once; seeing one again only refreshes `seen_at`. Fields a source declares *volatile* (a countdown, a feed's generation time) do not make a record new. |
-| `source_records` | The **latest** native record per posting: keyed by `(item_source, key)` where `key` is the URL, or `title:<title>` for entries with no URL. This is what `/sources/{name}/records` and `/items/{id}` show. |
-| `items` | The **corpus**: processed, merged items with their `topics` and a revision number (`rev`) that rises whenever one changes. Holds no feed's opinion. Rebuilt from `raw` by `opp process --all`. |
+| `log` | Every distinct version of every native record it fetched: `item_source` (the item source string), `key` (the URL, or `title:<title>` when there is none), `schema_version`, `payload` (JSON), `processed`. Identical records are stored once; seeing one again only refreshes `seen_at`. Fields a source declares *volatile* (a countdown, a feed's generation time) do not make a record new. |
+| `records` | The **latest** record of each posting, with **one column per top-level field of the source's `schema.py`** (plus `_source`, `_key`, `_url`, `_first_seen`, `_last_seen`, `_version` and the whole record as `_record`). Any SQLite tool can query it: `sqlite3 data/sources/greenhouse.db 'select title, board from records'`. When `schema.py` changes, the table is rebuilt from `log`. This is what `/sources/{name}/records` and an item's sightings show. |
+
+**The core database:**
+
+| Table | Holds |
+|---|---|
+| `items` | The **corpus**: processed, merged items with their `topics` and a revision number (`rev`) that rises whenever one changes. Holds no feed's opinion. Rebuilt from the sources' databases by `opp process --all`. |
 | `feeds` | One row per feed: its definition, a fingerprint of everything that decides what it shows, its token hash, and a cursor (the revision it has processed up to). Synced from `config/feeds`. |
 | `feed_defs` | Feeds and profiles made in the [web page](page.md), as JSON. Feeds from files are not stored here; the files are the source. A version number in `meta` changes whenever one is saved, which is how the worker and the API notice. |
 | `feed_items` | One row per item **per feed**: verdict, reasons, the tags the feed added, score and breakdown, explore flag, status. A rejected item keeps a row with the verdict `dropped` and the reason. |
-| `sightings` | One row per source that reported an item (`item_id`, `source`, `url`, `record_key`). `record_key` links it to its `source_records` row. |
+| `sightings` | One row per source that reported an item (`item_id`, `source`, `url`, `record_key`). `record_key` is the `key` of its record in that source's database. |
 | `labels` | Feedback, append-only, **per feed**. Item ids are stable, so labels survive a rebuild. |
 | `vectors` | Embeddings, one per item and model, plus one set per feed for its interest text (only with the ML extra). |
 | `runs` | One row per job run (`source:<name>`, `process`, `feed:<name>`, `train`, `backup`): start, finish, ok, counts, error. Drives `/health`. |
-| `meta` | Small key-values: the device, the live scorer's report, adaptive intervals. |
+| `meta` | Small key-values: the device, each feed's live scorer, adaptive intervals. |
 | `items_fts` | SQLite FTS5 index over title, organisation and description (the `q=` search). |
 
-Schema changes are numbered migrations applied when the database is opened (currently version 5). The raw log and the
-labels are the irreplaceable parts; everything else, the corpus and every feed, can be rebuilt. See [Operations](operations.md#upgrading-and-migrations).
+The sources' databases and the labels are the irreplaceable parts; everything else, the corpus and every feed, can be
+rebuilt. Removing a source means removing its folder (or its `pipeline.yaml` entry) and its file; nothing else refers to it.
+Schema changes to the core are numbered migrations applied when it is opened. See
+[Operations](operations.md#upgrading-and-migrations).
 
 ## Identity
 

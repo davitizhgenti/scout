@@ -37,7 +37,7 @@ def build_parser() -> argparse.ArgumentParser:
     serve.add_argument("--host", default=os.environ.get("OPP_HOST", "127.0.0.1"), help="address to bind (default: $OPP_HOST, else 127.0.0.1)")
     serve.add_argument("--port", type=int, default=int(os.environ.get("OPP_PORT", "8080")), help="port (default: $OPP_PORT, else 8080)")
     collect = cmd("collect", "run one source now",
-                  "Fetches one configured source and appends its native records to the raw log. Run `opp process` "
+                  "Fetches one configured source and stores its native records in its own database (data/sources/). Run `opp process` "
                   "afterwards to turn new records into items.")
     collect.add_argument("source", help="name of a source entry in pipeline.yaml")
     collect.add_argument("--dry-run", action="store_true",
@@ -47,7 +47,7 @@ def build_parser() -> argparse.ArgumentParser:
                   "processed yet, then each feed's stages (match, eligibility, rank) over what changed since it last ran. "
                   "With --feed, only that feed's stages run, from the items already stored.")
     process.add_argument("--all", action="store_true",
-                         help="rebuild every item from the raw log, e.g. after changing a mapping or the eligibility profile; fetches nothing")
+                         help="rebuild every item from the sources' databases, e.g. after changing a mapping; fetches nothing")
     process.add_argument("--feed", metavar="NAME", help="process only this feed (with --all: rebuild it from the stored items)")
     train = cmd("train", "run every fit() now and report the promotion decision",
                 "Runs every stage that learns (the kind classifier, and the ranker once per feed from that feed's own "
@@ -75,7 +75,7 @@ def build_parser() -> argparse.ArgumentParser:
         "The topics items are tagged with and feeds choose from (config/domains.yaml), indented by level, with how many "
         "items each currently has.")
     cmd("backup", "write a database backup now",
-        "Writes data/backups/opp-<date>.db (a consistent copy, via VACUUM INTO) and keeps the newest 14.")
+        "Writes data/backups/<date>/ (a consistent copy of every database, via VACUUM INTO) and keeps the newest 14.")
     cmd("sources", "list sources and connectors with their status and stored data",
         "Every concrete source and every connector usable as a source: its connector, access type, status, how many "
         "native records are stored, which pipeline.yaml entries use it, and what it needs (a key, FlareSolverr).")

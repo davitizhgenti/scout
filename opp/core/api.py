@@ -21,7 +21,7 @@ from opp.core.catalog import Catalog
 from opp.core.domains import DomainTree
 from opp.core.feeds import NAME, FeedRegistry, FeedSet, Principal, Tokens
 from opp.core.feeds import explain as explain_item
-from opp.core.item import Item, to_iso, utcnow
+from opp.core.item import Item, record_key, to_iso, utcnow
 from opp.core.pipeline import Config, feed_registry, load_formats
 from opp.core.plugin import Format
 from opp.core.preview import DraftError, preview, validate
@@ -519,7 +519,7 @@ def create_app(config: Config, store: Store) -> FastAPI:
     @app.get("/sources/{name}/records", tags=["sources"], response_model=RecordsResponse, responses={**DENIED, **NOT_FOUND},
              dependencies=[Depends(principal)])
     def source_records(name: str = Path(description="A source or connector name"),
-                       feed: str | None = Query(None, description="Only the records of one configured entry (an instance name from pipeline.yaml)"),
+                       instance: str | None = Query(None, description="Only the records of one configured entry (an instance name from pipeline.yaml)"),
                        q: str | None = Query(None, description="Text to find inside the record"),
                        limit: int = Query(50, ge=1, le=500, description="Page size"),
                        offset: int = Query(0, ge=0, description="Records to skip")) -> dict[str, Any]:
@@ -528,7 +528,7 @@ def create_app(config: Config, store: Store) -> FastAPI:
         if name not in catalog.plugin_names():
             raise HTTPException(404, f"no source {name!r}")
         try:
-            return catalog.records(name, feed, q, limit, offset)
+            return catalog.records(name, instance, q, limit, offset)
         except KeyError as exc:
             raise HTTPException(404, exc.args[0]) from None
 
@@ -543,12 +543,13 @@ def create_app(config: Config, store: Store) -> FastAPI:
         as native records of the `push` connector and join the feed at the next processing run (within 15 minutes)."""
         entries = body if isinstance(body, list) else [body]
         cls = registry.get("source", "ingest")
-        feed = cls(cls.Params())
+        push, db = cls(cls.Params()), store.source_db("ingest", cls.Record)
         new = 0
         for entry in entries:
-            record = feed.validate(entry.model_dump())
-            item = feed.to_item(record)
-            new += store.add_raw("ingest", item, record.model_dump(mode="json"), schema_version=feed.schema_version)
+            record = push.validate(entry.model_dump())
+            item = push.to_item(record)
+            new += db.add(item.source, record_key(item.url, item.title), item.url, record.model_dump(mode="json"),
+                          schema_version=push.schema_version)
         return {"accepted": len(entries), "new": new}
 
     @app.get("/health", tags=["operations"], response_model=HealthResponse,

@@ -134,7 +134,7 @@ def test_a_crash_midway_keeps_what_was_already_saved(tmp_path, monkeypatch):
     pipeline.run_stages = flaky
     with pytest.raises(RuntimeError):
         pipeline.process()
-    assert 0 < store.count_items() and store._query("SELECT count(*) FROM raw WHERE processed = 0")[0][0] > 0
+    assert 0 < store.count_items() and any(db.pending() for db in store.source_dbs().values())
     pipeline.run_stages = real
     pipeline.process()                                                          # picks up where it stopped
     assert view(store) == json.loads(GOLDEN.read_text())

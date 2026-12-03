@@ -1,10 +1,12 @@
-"""SQLite storage: the raw log, items, sightings, labels, vectors, runs, FTS5 search."""
+"""SQLite storage for what the core derives: items, sightings, labels, feeds, vectors, runs, FTS5 search.
+
+What each source fetched lives in that source's own file (opp.core.sourcedb), beside this one in `sources/`."""
 
 from __future__ import annotations
 
-import hashlib
 import json
 import re
+import shutil
 import sqlite3
 import threading
 from dataclasses import dataclass, field
@@ -16,6 +18,7 @@ import numpy as np
 
 from opp.core import vocab
 from opp.core.item import STATUSES, Item, make_id, parse_date, parse_datetime, record_key, to_iso, utcnow
+from opp.core.sourcedb import SourceDB, SourceRecord
 
 MIGRATIONS: list[str] = [
     # 1: initial schema
@@ -151,28 +154,6 @@ DROPPED = "dropped"                 # feed_items.verdict of an item a feed's sta
 
 
 @dataclass
-class RawRecord:
-    id: int
-    source: str                 # the Item.source string the record maps to
-    fetched_at: datetime
-    payload: dict[str, Any]     # the source's native record
-    feed: str = ""              # name of the configured source that produced it
-    schema_version: int = 1
-
-
-@dataclass
-class SourceRecord:
-    item_source: str
-    key: str
-    url: str
-    feed: str
-    record: dict[str, Any]
-    schema_version: int
-    first_seen: datetime
-    last_seen: datetime
-
-
-@dataclass
 class FeedQuery:
     kinds: list[str] = field(default_factory=list)
     tags: list[str] = field(default_factory=list)   # any of these
@@ -265,6 +246,7 @@ class Store:
         if self.path != ":memory:":
             self._db.execute("PRAGMA journal_mode = WAL")
         self._db.execute("PRAGMA synchronous = NORMAL")
+        self._sources: dict[str, SourceDB] = {}
         self._migrate()
 
     # -- plumbing ---------------------------------------------------------
@@ -301,75 +283,85 @@ class Store:
 
     def close(self) -> None:
         with self._lock:
+            for source in self._sources.values():
+                source.close()
             self._db.close()
 
-    # -- raw log ----------------------------------------------------------
+    # -- the sources' own databases ----------------------------------------------------------------
 
-    def add_raw(self, feed: str, item: Item, record: dict[str, Any], fetched_at: datetime | None = None,
-                schema_version: int = 1, volatile: frozenset[str] = frozenset()) -> bool:
-        """Append a source's native `record`, which maps to `item`. Identical records are stored
-        once; seeing one again only refreshes `last_seen`. The latest record per posting is also
-        kept in `source_records`. Returns True when the record is new."""
-        fetched = to_iso(fetched_at or utcnow())
-        body = json.dumps(record, sort_keys=True, ensure_ascii=False, default=str)
-        stable = json.dumps({k: v for k, v in record.items() if k not in volatile}, sort_keys=True,
-                            ensure_ascii=False, default=str) if volatile else body
-        digest = hashlib.sha1(f"{feed}\n{item.source}\n{item.url}\n{stable}".encode()).hexdigest()
+    @property
+    def sources_dir(self) -> Path | None:
+        """Where the per-source files live: `sources/` beside this database (None in memory)."""
+        return None if self.path == ":memory:" else Path(self.path).parent / "sources"
+
+    def source_db(self, instance: str, record: type | None = None) -> SourceDB:
+        """The database of one configured source entry, created on first use. Given the source's Record model, its
+        `records` table follows that model's fields."""
+        with self._lock:
+            db = self._sources.get(instance)
+            if db is None:
+                path = ":memory:" if self.sources_dir is None else self.sources_dir / f"{instance}.db"
+                db = self._sources[instance] = SourceDB(path, instance, record)
+            elif record is not None:
+                db.use_schema(record)
+            return db
+
+    def source_dbs(self) -> dict[str, SourceDB]:
+        """Every source database: the ones open and every file in sources/."""
+        if self.sources_dir is not None and self.sources_dir.is_dir():
+            for path in sorted(self.sources_dir.glob("*.db")):
+                self.source_db(path.stem)
+        return dict(self._sources)
+
+    def _existing(self, instance: str) -> SourceDB | None:
+        """The source's database if it has one; reading never creates a file."""
+        if instance in self._sources or (self.sources_dir is not None and (self.sources_dir / f"{instance}.db").is_file()):
+            return self.source_db(instance)
+        return None
+
+    def source_records(self, instance: str, limit: int = 50, offset: int = 0, q: str | None = None) -> list[SourceRecord]:
+        """The latest native record of each posting one source entry fetched, most recently seen first."""
+        db = self._existing(instance)
+        return db.list(limit, offset, q) if db else []
+
+    def count_source_records(self, instance: str) -> int:
+        db = self._existing(instance)
+        return db.count() if db else 0
+
+    def find_record(self, item_source: str, key: str) -> SourceRecord | None:
+        """The latest native record behind a sighting, from whichever source database holds it."""
+        for db in self.source_dbs().values():
+            found = db.latest(item_source, key)
+            if found is not None:
+                return found
+        return None
+
+    def touch(self, item: Item, seen_at: datetime) -> None:
+        """A source reported a known record again: it is still live. Dedup may have merged it into another item, so
+        sightings are followed too."""
+        at = to_iso(seen_at)
         with self._tx() as db:
-            db.execute(
-                "INSERT INTO source_records (item_source, key, url, feed, record, schema_version, first_seen, last_seen)"
-                " VALUES (:s, :k, :u, :f, :r, :v, :at, :at)"
-                " ON CONFLICT(item_source, key) DO UPDATE SET record = :r, feed = :f, schema_version = :v,"
-                " url = :u, last_seen = :at",
-                {"s": item.source, "k": record_key(item.url, item.title), "u": item.url, "f": feed,
-                 "r": body, "v": schema_version, "at": fetched})
-            if db.execute("SELECT 1 FROM raw WHERE hash = ?", (digest,)).fetchone() is None:
-                db.execute("INSERT INTO raw (source, feed, schema_version, fetched_at, seen_at, hash, payload)"
-                           " VALUES (?, ?, ?, ?, ?, ?, ?)",
-                           (item.source, feed, schema_version, fetched, fetched, digest, body))
-                return True
-            db.execute("UPDATE raw SET seen_at = ? WHERE hash = ?", (fetched, digest))
-            # Dedup may have merged the record into another item, so follow sightings too.
-            db.execute(
-                "UPDATE items SET last_seen = max(coalesce(last_seen, ''), :at) WHERE id = :id"
-                " OR id IN (SELECT item_id FROM sightings WHERE source = :source AND url = :url)",
-                {"at": fetched, "id": item.id, "source": item.source, "url": item.url})
+            db.execute("UPDATE items SET last_seen = max(coalesce(last_seen, ''), :at) WHERE id = :id"
+                       " OR id IN (SELECT item_id FROM sightings WHERE source = :source AND url = :url)",
+                       {"at": at, "id": item.id, "source": item.source, "url": item.url})
             db.execute("UPDATE sightings SET seen_at = max(seen_at, ?) WHERE source = ? AND url = ?",
-                       (fetched, item.source, item.url))
-            return False
+                       (at, item.source, item.url))
 
-    def pending_raw(self, limit: int | None = None) -> list[RawRecord]:
-        sql = ("SELECT id, source, feed, schema_version, fetched_at, payload FROM raw"
-               " WHERE processed = 0 ORDER BY id")
-        if limit:
-            sql += f" LIMIT {int(limit)}"
-        return [RawRecord(r["id"], r["source"], parse_datetime(r["fetched_at"]), json.loads(r["payload"]),
-                          r["feed"], r["schema_version"]) for r in self._query(sql)]
+    # -- the shared raw log of earlier versions, split into the sources' databases once --------------
 
-    # -- native source records --------------------------------------------
+    def legacy_raw(self) -> list[sqlite3.Row]:
+        """Rows of the raw log that every source used to share (empty once split, or in a new database)."""
+        if not self._query("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'raw'"):
+            return []
+        return self._query("SELECT * FROM raw ORDER BY id")
 
-    def source_record(self, item_source: str, key: str) -> SourceRecord | None:
-        """The latest native record for a sighting: `key` is the sighting's record_key."""
-        rows = self._query("SELECT * FROM source_records WHERE item_source = ? AND key = ?", (item_source, key))
-        return _row_to_source_record(rows[0]) if rows else None
-
-    def source_records(self, feed: str, limit: int = 50, offset: int = 0, q: str | None = None) -> list[SourceRecord]:
-        sql, args = "SELECT * FROM source_records WHERE feed = ?", [feed]
-        if q:
-            sql += " AND record LIKE ? ESCAPE '\\'"
-            args.append("%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%")
-        sql += " ORDER BY last_seen DESC, url LIMIT ? OFFSET ?"
-        return [_row_to_source_record(r) for r in self._query(sql, [*args, limit, offset])]
-
-    def count_source_records(self, feed: str) -> int:
-        return self._query("SELECT count(*) FROM source_records WHERE feed = ?", (feed,))[0][0]
-
-    def mark_processed(self, raw_ids: Iterable[int]) -> None:
+    def drop_legacy_raw(self) -> None:
         with self._tx() as db:
-            db.executemany("UPDATE raw SET processed = 1 WHERE id = ?", [(i,) for i in raw_ids])
+            db.execute("DROP TABLE IF EXISTS raw")
+            db.execute("DROP TABLE IF EXISTS source_records")
 
     def reset_items(self) -> None:
-        """Forget derived state so `items` can be rebuilt from the raw log.
+        """Forget derived state so `items` can be rebuilt from the sources' databases.
         Labels and vectors are kept: both are keyed by stable item IDs."""
         with self._tx() as db:
             db.execute("DELETE FROM items")
@@ -377,7 +369,8 @@ class Store:
             db.execute("DELETE FROM sightings")
             db.execute("DELETE FROM feed_items")
             db.execute("UPDATE feeds SET cursor = 0, processed_hash = ''")      # every feed reprocesses
-            db.execute("UPDATE raw SET processed = 0")
+        for source in self.source_dbs().values():
+            source.reset()
 
     # -- items ------------------------------------------------------------
 
@@ -840,14 +833,17 @@ class Store:
     # -- maintenance ------------------------------------------------------
 
     def backup(self, directory: str | Path, keep: int = 14, today: date | None = None) -> Path:
+        """A consistent copy of this database and every source's, in `directory/<date>/`; the newest `keep` are kept."""
         directory = Path(directory)
-        directory.mkdir(parents=True, exist_ok=True)
-        target = directory / f"opp-{(today or date.today()).isoformat()}.db"
-        target.unlink(missing_ok=True)
+        target = directory / (today or date.today()).isoformat()
+        shutil.rmtree(target, ignore_errors=True)
+        (target / "sources").mkdir(parents=True)
         with self._lock:
-            self._db.execute("VACUUM INTO ?", (str(target),))
-        for old in sorted(directory.glob("opp-*.db"))[:-keep]:
-            old.unlink()
+            self._db.execute("VACUUM INTO ?", (str(target / Path(self.path).name),))
+        for name, source in self.source_dbs().items():
+            source.backup(target / "sources" / f"{name}.db")
+        for old in sorted(p for p in directory.iterdir() if p.is_dir() and re.fullmatch(r"\d{4}-\d{2}-\d{2}", p.name))[:-keep]:
+            shutil.rmtree(old)
         return target
 
 
@@ -876,11 +872,6 @@ def _row_to_view(row: sqlite3.Row) -> Item:
     if verdict and verdict != DROPPED:
         item.eligibility = {**item.eligibility, "verdict": verdict, "reasons": reasons}
     return item
-
-
-def _row_to_source_record(row: sqlite3.Row) -> SourceRecord:
-    return SourceRecord(row["item_source"], row["key"], row["url"], row["feed"], json.loads(row["record"]),
-                        row["schema_version"], parse_datetime(row["first_seen"]), parse_datetime(row["last_seen"]))
 
 
 def _split_sql(script: str) -> Iterator[str]:

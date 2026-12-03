@@ -9,7 +9,7 @@ reader: the `quant-internships` feed, for a Georgian citizen studying in Bulgari
 ## 1. The source says something
 
 Every [source](plugins.md#writing-a-source) reads one site its own way. Greenhouse has a public API per company; the `greenhouse`
-source asked for the board `imc` and got one JSON record per job. The record is kept **exactly as sent**, in the raw log, so you can
+source asked for the board `imc` and got one JSON record per job. The record is kept **exactly as sent**, in the source's own database, so you can
 always see what the site said:
 
 ```json

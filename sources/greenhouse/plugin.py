@@ -9,7 +9,6 @@ from opp.core.sdk import Item, parse_date, Reader, Source, source
 from .schema import Record
 
 HOSTS = ("https://boards-api.greenhouse.io/v1/boards", "https://boards-api.eu.greenhouse.io/v1/boards")
-INTERNSHIP = ("internship", "intern")           # Employment Type values that mean an internship
 
 
 @source("greenhouse")
@@ -34,7 +33,7 @@ class Greenhouse(Source):
         return Item.new(
             url=r.absolute_url, title=r.title, source=f"greenhouse:{r.board}",
             org=r.company_name or r.board,
-            kind="internship" if any(w in employment.lower() for w in INTERNSHIP) else "job",
+            kind="internship" if "intern" in employment.lower() else "job",
             location=(r.location.name if r.location else None) or (r.offices[0].location if r.offices else None),
             description="\n".join(p for p in [r.content, *facts] if p),
             tags=[d.name for d in r.departments if d.name], **extra,

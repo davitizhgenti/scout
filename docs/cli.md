@@ -61,7 +61,7 @@ opp serve [-h] [--host HOST] [--port PORT]
 
 ### `opp collect`
 
-Fetches one configured source and appends its native records to the raw log. Run `opp process` afterwards to turn new records into items.
+Fetches one configured source and stores its native records in its own database (data/sources/). Run `opp process` afterwards to turn new records into items.
 
 ```text
 opp collect [-h] [--dry-run] source
@@ -82,7 +82,7 @@ opp process [-h] [--all] [--feed NAME]
 
 | Argument | Meaning |
 |---|---|
-| `--all` | rebuild every item from the raw log, e.g. after changing a mapping or the eligibility profile; fetches nothing |
+| `--all` | rebuild every item from the sources' databases, e.g. after changing a mapping; fetches nothing |
 | `--feed` | process only this feed (with --all: rebuild it from the stored items) |
 
 ### `opp train`
@@ -139,7 +139,7 @@ opp domains [-h]
 
 ### `opp backup`
 
-Writes data/backups/opp-<date>.db (a consistent copy, via VACUUM INTO) and keeps the newest 14.
+Writes data/backups/<date>/ (a consistent copy of every database, via VACUUM INTO) and keeps the newest 14.
 
 ```text
 opp backup [-h]

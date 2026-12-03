@@ -23,7 +23,7 @@ All commands read `config/pipeline.yaml` and keep data in `./data` (see the [com
 ```bash
 .venv/bin/opp sources            # what exists, what needs a key
 .venv/bin/opp check              # validate the config; make one live request per source target
-.venv/bin/opp collect greenhouse # fetch one source into the raw log
+.venv/bin/opp collect greenhouse # fetch one source into data/sources/greenhouse.db
 .venv/bin/opp process            # clean and merge raw records into the shared corpus, then update every feed
 .venv/bin/opp serve              # the API on http://127.0.0.1:8080  (interactive docs at /docs)
 ```

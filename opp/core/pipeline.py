@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import os
 import threading
@@ -21,6 +22,7 @@ from opp.core.feeds import FeedError, FeedRegistry, FeedSet, ResolvedFeed
 from opp.core.http import Http
 from opp.core.item import Item, record_key, utcnow
 from opp.core.plugin import CheckResult, Context, Format, Source, Stage
+from opp.core.sourcedb import LogEntry, SourceDB
 from opp.core.store import DROPPED, FeedItemRow, Store
 
 log = logging.getLogger("opp.pipeline")
@@ -281,6 +283,7 @@ class Pipeline:
         self.device = device or resolve_device(config.device)
         self.feed_registry = feed_registry(config, store)
         self._work = threading.RLock()        # processing and training never overlap (the feed watcher and the timers share them)
+        self._split_shared_raw_log()
 
     def context(self, kind: str, name: str, feed: ResolvedFeed | None = None) -> Context:
         return Context(http=self.http, store=self.store, device=self.device,
@@ -310,12 +313,13 @@ class Pipeline:
     # -- jobs -------------------------------------------------------------
 
     def collect(self, name: str, dry_run: bool = False) -> CollectResult:
-        """Fetch one source and append its native records to the raw log (or preview the items)."""
+        """Fetch one source and store its native records in its own database (or, dry, just show the items)."""
         if name not in self.sources:
             raise KeyError(f"no source named {name!r} (configured: {', '.join(self.sources) or 'none'})")
         _, plugin = self.sources[name]
         ctx = self.context("source", name)
         run_id = None if dry_run else self.store.start_run(f"source:{name}")
+        db = None if dry_run else self.source_db(name)
         items: list[Item] = []
         new = 0
         try:
@@ -323,9 +327,13 @@ class Pipeline:
             for record in plugin.records(ctx):
                 item = plugin.to_item(record)
                 items.append(item)
-                if not dry_run:
-                    new += self.store.add_raw(name, item, record.model_dump(mode="json"), fetched_at,
-                                              plugin.schema_version, plugin.volatile_fields)
+                if db is None:
+                    continue
+                if db.add(item.source, record_key(item.url, item.title), item.url, record.model_dump(mode="json"),
+                          fetched_at, plugin.schema_version, plugin.volatile_fields):
+                    new += 1
+                else:
+                    self.store.touch(item, fetched_at)                # seen again: still live
         except Exception as exc:
             if run_id is not None:
                 self.store.finish_run(run_id, ok=False, count=len(items), new=new, error=_brief(exc))
@@ -342,7 +350,7 @@ class Pipeline:
                 items = stage.run(items, self.context("stage", spec.name))
         return items
 
-    def feed_for(self, name: str) -> Source | None:
+    def source_for(self, name: str) -> Source | None:
         """The configured source called `name`; `ingest` is built in and needs no config entry."""
         if name in self.sources:
             return self.sources[name][1]
@@ -353,19 +361,50 @@ class Pipeline:
             return self._builtin["ingest"]
         return None
 
-    def _to_item(self, record: Any) -> Item | None:
-        plugin = self.feed_for(record.feed)
+    def source_db(self, name: str) -> SourceDB:
+        """The database of source entry `name`, laid out after its Record model."""
+        plugin = self.source_for(name)
+        return self.store.source_db(name, type(plugin).Record if plugin is not None else None)
+
+    def _pending(self, limit: int) -> list[tuple[str, LogEntry]]:
+        """Up to `limit` records not yet processed: configured sources in config order, then any other database."""
+        files = self.store.source_dbs()
+        batch: list[tuple[str, LogEntry]] = []
+        for name in [*self.sources, *sorted(n for n in files if n not in self.sources)]:
+            if name in files and len(batch) < limit:
+                batch += [(name, entry) for entry in self.source_db(name).pending(limit - len(batch))]
+        return batch
+
+    def _to_item(self, name: str, entry: LogEntry) -> Item | None:
+        plugin = self.source_for(name)
         if plugin is None:
-            log.warning("raw record %s is from %r, which is not configured; skipped", record.id, record.feed)
+            log.warning("record %s of %r: that source is not configured; skipped", entry.id, name)
             return None
         try:
-            return plugin.to_item(plugin.load_record(record.payload))
+            return plugin.to_item(plugin.load_record(entry.payload))
         except Exception:
-            log.exception("could not map raw record %s from %s; skipped", record.id, record.feed)
+            log.exception("could not map record %s of %s; skipped", entry.id, name)
             return None
 
+    def _split_shared_raw_log(self) -> None:
+        """Databases written before each source had its own file kept one raw log for all of them. Move every row into
+        its source's file (keeping its identity, times and whether it was processed), then drop the shared tables."""
+        rows = self.store.legacy_raw()
+        for r in rows:
+            plugin = self.source_for(r["feed"])
+            try:
+                item = plugin.to_item(plugin.load_record(json.loads(r["payload"]))) if plugin else None
+            except Exception:
+                item = None
+            key, url = (record_key(item.url, item.title), item.url) if item else (f"raw:{r['id']}", "")
+            self.source_db(r["feed"]).adopt(r["hash"], r["source"], key, url, json.loads(r["payload"]), r["schema_version"],
+                                            r["fetched_at"], r["seen_at"], bool(r["processed"]))
+        if rows:
+            log.info("moved %d raw records into the sources' own databases", len(rows))
+        self.store.drop_legacy_raw()
+
     def process(self, rebuild: bool = False) -> int:
-        """Run every stage over raw records not yet processed; returns items saved."""
+        """Run the shared stages over every record not yet processed, then bring the feeds up to date; returns items saved."""
         with self._work:
             return self._process(rebuild)
 
@@ -383,24 +422,25 @@ class Pipeline:
             last_feeds = time.monotonic()
             first = True
             while True:
-                records = self.store.pending_raw(limit=self.batch_size)
+                records = self._pending(self.batch_size)
                 if not records and not first:
                     break
                 first = False
                 items = []
-                for record in records:
-                    item = self._to_item(record)
+                for name, entry in records:
+                    item = self._to_item(name, entry)
                     if item is None:
                         continue
-                    item.first_seen = item.last_seen = record.fetched_at
-                    item.sightings = [{"source": item.source, "url": item.url, "seen_at": record.fetched_at,
+                    item.first_seen = item.last_seen = entry.fetched_at
+                    item.sightings = [{"source": item.source, "url": item.url, "seen_at": entry.fetched_at,
                                        "key": record_key(item.url, item.title)}]
                     items.append(item)
                 saved += self.store.save_items(self.run_stages(items, stages))
-                self.store.mark_processed(r.id for r in records)
+                for name in {n for n, _ in records}:
+                    self.source_db(name).mark_processed(e.id for n, e in records if n == name)
                 total += len(records)
                 if records:
-                    log.info("processed %d raw records (%d so far)", len(records), total)
+                    log.info("processed %d records (%d so far)", len(records), total)
                 if feeds and records and time.monotonic() - last_feeds >= self.FEEDS_EVERY:
                     self.process_feeds(feeds)               # show progress; the last batch is followed by a final pass
                     last_feeds = time.monotonic()

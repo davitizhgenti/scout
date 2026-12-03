@@ -50,4 +50,4 @@ the vocabulary.
 ## Adding a topic
 
 Add it to `config/domains.yaml` and run `opp check`. New items are tagged on the next processing run; to tag what is already
-stored, run `opp process --all` (it rebuilds items from the raw log and fetches nothing).
+stored, run `opp process --all` (it rebuilds items from the sources' databases and fetches nothing).

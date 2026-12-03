@@ -26,7 +26,7 @@ feeds existed.
 ## 0. Collecting and mapping (before the stages)
 
 A source's [Reader](plugins.md#readers-the-connectors) returns **native records**; each is validated against the source's
-`Record` and stored in the raw log. At process time `to_item()` maps every unprocessed record to the normalised
+`Record` and stored in the source's own database. At process time `to_item()` maps every unprocessed record to the normalised
 [Item](schema.md#the-normalised-item). Only mapping happens here: no network, no clock.
 
 Records are processed in the order they arrived. Each item starts with `first_seen` and `last_seen` set to when its record

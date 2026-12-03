@@ -832,7 +832,7 @@ curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8080/feeds/study-abroad
       "source": "greenhouse:janestreet",
       "url": "https://www.janestreet.com/join-jane-street/apply/8498547002?gh_jid=8498547002",
       "seen_at": "2026-11-06T08:00:00Z",
-      "feed": "greenhouse",
+      "instance": "greenhouse",
       "source_info": {
         "plugin": "greenhouse",
         "instance": "greenhouse",
@@ -1204,7 +1204,7 @@ curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8080/corpus/items/19b01
       "source": "greenhouse:janestreet",
       "url": "https://www.janestreet.com/join-jane-street/apply/8498547002?gh_jid=8498547002",
       "seen_at": "2026-11-06T08:00:00Z",
-      "feed": "greenhouse",
+      "instance": "greenhouse",
       "source_info": {
         "plugin": "greenhouse",
         "instance": "greenhouse",
@@ -1521,7 +1521,7 @@ The latest native record of each posting, exactly as the source sent it.
 | Parameter | In | Type | Default | Meaning |
 |---|---|---|---|---|
 | `name` | path | string | required | A source or connector name |
-| `feed` | query | string or null | none | Only the records of one configured entry (an instance name from pipeline.yaml) |
+| `instance` | query | string or null | none | Only the records of one configured entry (an instance name from pipeline.yaml) |
 | `q` | query | string or null | none | Text to find inside the record |
 | `limit` | query | integer | `50` | Page size |
 | `offset` | query | integer | `0` | Records to skip |
@@ -1547,7 +1547,7 @@ curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8080/sources/greenhouse
   "count": 1,
   "records": [
     {
-      "feed": "greenhouse",
+      "instance": "greenhouse",
       "item_source": "greenhouse:janestreet",
       "url": "https://www.janestreet.com/join-jane-street/apply/8498547002?gh_jid=8498547002",
       "schema_version": 1,
@@ -2423,7 +2423,7 @@ Everything known about one opportunity.
 | `source` | string | The item source string this report maps to, e.g. greenhouse:imc |
 | `url` | string | Address given by that source |
 | `seen_at` | string | When this source last reported it (UTC) |
-| `feed` | string or null | Configured source entry that fetched the record |
+| `instance` | string or null | Configured source entry that fetched the record |
 | `source_info` | [SourceCard](#sourcecard) or null | Who that source is |
 | `schema_version` | integer or null | Version of the source's record layout the record follows |
 | `record_last_seen` | string or null | When that source last reported it (UTC) |
@@ -2517,7 +2517,7 @@ Everything known about one opportunity.
 
 | Field | Type | Meaning |
 |---|---|---|
-| `feed` | string | Configured source entry that fetched it |
+| `instance` | string | Configured source entry that fetched it |
 | `item_source` | string | The item source string the record maps to, e.g. greenhouse:imc |
 | `url` | string | The posting's address (empty for hand-written entries) |
 | `schema_version` | integer | Version of the record layout |

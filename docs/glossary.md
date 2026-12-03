@@ -7,7 +7,7 @@
 | **Opportunity** | An internship, job, competition, scholarship, exchange, summer school, research position or event. In the code, an *item*. |
 | **Source** | A website or file the engine reads, one folder in `sources/` (Greenhouse, Codeforces, Eurodesk ...). |
 | **Connector** | A reusable way of reading data (a JSON API, an RSS feed, an HTML list, a mailbox ...). A source is a thin layer on one connector. |
-| **Native record** | What a source sent, exactly as it sent it. Stored in the raw log. |
+| **Native record** | What a source sent, exactly as it sent it. Stored in that source's own database (`data/sources/<name>.db`). |
 | **Raw log** | The append-only record of everything fetched. Everything else can be rebuilt from it. |
 | **Stage** | One processing step (normalize, dedup, extract, match, eligibility, rank ...). A *plugin* in `plugins/stages/`. |
 | **Corpus** | Every opportunity the engine knows, cleaned and merged, with nothing personal on it. Built once for everyone. |
@@ -87,5 +87,5 @@ A stage or format: `opp new-plugin`.
 
 ### I broke something. How do I start over?
 
-Your database is the only state. `opp process --all` rebuilds the corpus and every feed from the raw log without fetching. A backup of
+Your database is the only state. `opp process --all` rebuilds the corpus and every feed from the sources' databases without fetching. A backup of
 `opp.db` restores everything including your marks ([Operations](operations.md#backups-and-restore)).

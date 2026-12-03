@@ -28,7 +28,7 @@ def test_collect_process_and_backup(args, capsys, tmp_path):
     assert "items saved" in capsys.readouterr().out
     assert main([*args, "process", "--all"]) == 0
     assert main([*args, "backup"]) == 0
-    assert list((tmp_path / "data" / "backups").glob("opp-*.db"))
+    assert list((tmp_path / "data" / "backups").glob("*/sources/recurring.db"))
 
 
 def test_dry_run_prints_json_lines(args, capsys):

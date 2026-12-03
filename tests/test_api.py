@@ -175,7 +175,7 @@ def test_item_detail_has_everything(client):
     assert "features" in d["why"] and d["why"]["rules_score"] >= 0 and d["has_embedding"] is False
     assert d["sources"] == ["greenhouse:janestreet"] and d["simhash"] and len(d["simhash"]) == 16
     sighting = d["sightings"][0]
-    assert sighting["feed"] == "greenhouse" and sighting["source_info"]["title"] == "Greenhouse job boards"
+    assert sighting["instance"] == "greenhouse" and sighting["source_info"]["title"] == "Greenhouse job boards"
     assert sighting["source_info"]["plugin"] == "greenhouse" and sighting["schema_version"] == 1
     rec = sighting["record"]                       # the native record, not the mapped item
     assert rec["board"] == "janestreet" and rec["id"] and rec["absolute_url"]
@@ -243,14 +243,14 @@ def test_unconfigured_source_still_documents_its_data(client):
 def test_generic_source_instances_use_their_own_names(client):
     d = client.get("/sources/json_api").json()
     assert [i["name"] for i in d["instances"]] == ["remotive"] and d["instances"][0]["records"] == 1
-    assert client.get("/sources/json_api/records", params={"feed": "remotive"}).json()["total"] == 1
+    assert client.get("/sources/json_api/records", params={"instance": "remotive"}).json()["total"] == 1
 
 
 def test_source_records(client):
     body = client.get("/sources/greenhouse/records").json()
     assert body["total"] >= 2 and body["count"] == len(body["records"])
     r = body["records"][0]
-    assert r["feed"] == "greenhouse" and r["item_source"].startswith("greenhouse:") and r["record"]["board"] == "janestreet"
+    assert r["instance"] == "greenhouse" and r["item_source"].startswith("greenhouse:") and r["record"]["board"] == "janestreet"
     assert client.get("/sources/greenhouse/records", params={"q": "Trader"}).json()["total"] >= 1
     assert client.get("/sources/greenhouse/records", params={"limit": 1, "offset": 1}).json()["count"] == 1
 
@@ -258,7 +258,7 @@ def test_source_records(client):
 def test_source_errors(client):
     assert client.get("/sources/nope").status_code == 404
     assert client.get("/sources/nope/records").status_code == 404
-    assert client.get("/sources/greenhouse/records", params={"feed": "other"}).status_code == 404
+    assert client.get("/sources/greenhouse/records", params={"instance": "other"}).status_code == 404
 
 
 def test_schema_publishes_the_whole_data_model(client):
@@ -291,7 +291,7 @@ def test_ingest_records_appear_under_the_ingest_source(setup):
     pipeline.process()
     item = client.get(FEED, params={"source": "watch:imc"}).json()["items"][0]
     d = client.get(f"{FEED}/{item['id']}").json()
-    assert d["sightings"][0]["feed"] == "ingest" and d["sightings"][0]["record"]["title"] == "IMC Prosperity 4"
+    assert d["sightings"][0]["instance"] == "ingest" and d["sightings"][0]["record"]["title"] == "IMC Prosperity 4"
     assert client.get("/sources/push").json()["instances"][0]["records"] == 1
     assert client.get("/sources/ingest").json()["name"] == "push"          # the old name still resolves
 
