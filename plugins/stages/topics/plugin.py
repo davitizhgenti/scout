@@ -4,15 +4,12 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field
 
-from opp.core.domains import DomainTree
-from opp.core.item import Item
-from opp.core.plugin import Context, Stage
-from opp.core.registry import stage
+from opp.core.sdk import Context, DomainTree, Item, Stage, stage
 
 
 @stage("topics")
 class Topics(Stage):
-    preview = True
+    dry_run = True
 
     class Params(BaseModel):
         domains: str = Field("config/domains.yaml", description="The topic vocabulary: a tree of domains with keywords")

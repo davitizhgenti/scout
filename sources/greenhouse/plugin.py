@@ -4,12 +4,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field
 
-from opp.core.feed import Feed
-from opp.core.item import Item, parse_date
-from opp.core.plugin import Reader
-from opp.core.registry import source
-
-from opp_plugins.connectors.json_api.reader import JsonReader
+from opp.core.sdk import Item, parse_date, Reader, Source, source
 
 from .schema import Record
 
@@ -18,7 +13,7 @@ INTERNSHIP = ("internship", "intern")           # Employment Type values that me
 
 
 @source("greenhouse")
-class Greenhouse(Feed):
+class Greenhouse(Source):
     Record = Record
 
     class Params(BaseModel):
@@ -26,7 +21,7 @@ class Greenhouse(Feed):
 
     def reader(self) -> Reader:
         # A board missing on the US host is tried on the EU host; the host that answers is remembered.
-        return JsonReader(f"{HOSTS[0]}/{{target}}/jobs", fallbacks=[f"{HOSTS[1]}/{{target}}/jobs"],
+        return self.connector.JsonReader(f"{HOSTS[0]}/{{target}}/jobs", fallbacks=[f"{HOSTS[1]}/{{target}}/jobs"],
                           targets=self.params.boards, params={"content": "true"}, items="jobs", annotate="board")
 
     def to_item(self, r: Record) -> Item:

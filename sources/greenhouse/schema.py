@@ -4,7 +4,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from opp.core.feed import Record as Base
+from opp.core.sdk import Record as Base
 
 
 class Named(BaseModel):

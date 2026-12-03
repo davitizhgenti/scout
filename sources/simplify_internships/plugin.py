@@ -4,13 +4,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field
 
-from opp.core.feed import Feed
-from opp.core.item import Item
-from opp.core.plugin import Reader
-from opp.core.registry import source
-from opp.core.text import from_timestamp
-
-from opp_plugins.connectors.json_api.reader import JsonReader
+from opp.core.sdk import from_timestamp, Item, Reader, Source, source
 
 from .schema import Record
 
@@ -20,7 +14,7 @@ DEGREES = {"bachelor's": "bachelor", "master's": "master", "phd": "phd"}
 
 
 @source("simplify_internships")
-class SimplifyInternships(Feed):
+class SimplifyInternships(Source):
     Record = Record
 
     class Params(BaseModel):
@@ -36,7 +30,7 @@ class SimplifyInternships(Feed):
                 return False
             return not wanted or str(listing.get("category", "")).lower() in wanted
 
-        return JsonReader(self.params.url, targets=[self.instance_name], keep=keep)
+        return self.connector.JsonReader(self.params.url, targets=[self.instance_name], keep=keep)
 
     def to_item(self, r: Record) -> Item:
         sponsorship = (r.sponsorship or "").lower()

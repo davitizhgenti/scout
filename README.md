@@ -104,11 +104,11 @@ picks a Reader, and maps a record to an Item:
 
 ```python
 @source("himalayas")
-class Himalayas(Feed):
+class Himalayas(Source):
     Record = Record                                            # what the site provides
 
     def reader(self):                                          # how it is read (connector)
-        return JsonReader(API, params={"q": self.params.query}, items="jobs",
+        return self.connector.JsonReader(API, params={"q": self.params.query}, items="jobs",
                           page_param="page", total_key="totalCount", max_pages=self.params.pages)
 
     def to_item(self, r: Record) -> Item: ...                  # what it means

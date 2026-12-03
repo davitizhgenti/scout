@@ -116,7 +116,7 @@ def test_new_source_on_each_connector_works_out_of_the_box(connector, tmp_path, 
     for route, file in cls.manifest.fixtures.routes.items():
         web.routes[route] = (folder / "fixtures" / file).read_text()
     feed = cls(cls.Params())
-    items = [feed.to_item(r) for r in feed.fetch(ctx)]
+    items = [feed.to_item(r) for r in feed.records(ctx)]
     assert [i.source for i in items] == [folder.name] and items[0].url.startswith("https://example.test/")
     for f in ("plugin.yaml", "schema.py", "plugin.py", f"tests/test_{folder.name}.py"):
         assert (folder / f).is_file(), f
@@ -138,7 +138,7 @@ def test_new_source_command(tmp_path, capsys, isolated_registry):
 @pytest.mark.parametrize("kind", ["stage", "format", "connector"])
 def test_new_plugin_works_out_of_the_box(kind, tmp_path, web, ctx, isolated_registry):
     from opp.core import registry
-    from opp.core.docs import render_readme
+    from opp.core.docgen import render_readme
     from opp.core.scaffold import create_plugin
     from opp.testing import make_item
     folder = create_plugin(tmp_path / "plugins", kind, f"probe_{kind}")
@@ -155,7 +155,7 @@ def test_new_plugin_works_out_of_the_box(kind, tmp_path, web, ctx, isolated_regi
     else:
         web.routes["example.test"] = (folder / "fixtures" / "lines.txt").read_text()
         feed = cls(cls.Params(url=f"https://example.test/{folder.name}.txt"))
-        assert [feed.to_item(r).title for r in feed.fetch(ctx)] == ["Example role"]
+        assert [feed.to_item(r).title for r in feed.records(ctx)] == ["Example role"]
 
 
 def test_new_plugin_command(tmp_path, capsys, isolated_registry):

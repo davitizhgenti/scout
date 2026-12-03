@@ -20,7 +20,7 @@ def feed(ctx, monkeypatch):
     monkeypatch.setattr(cls, "today", staticmethod(lambda: date(2026, 10, 24)))
     f = recurring()
     ctx = ctx.__class__(**{**ctx.__dict__, "base": REPO})
-    return f, {r.title: f.to_item(r) for r in f.fetch(ctx)}
+    return f, {r.title: f.to_item(r) for r in f.records(ctx)}
 
 
 def test_firm_entry(feed):
@@ -39,7 +39,7 @@ def test_roll_forward_can_be_turned_off(ctx, monkeypatch):
     monkeypatch.setattr(cls, "today", staticmethod(lambda: date(2026, 10, 24)))
     f = recurring(roll_forward=False)
     ctx = ctx.__class__(**{**ctx.__dict__, "base": REPO})
-    old = next(f.to_item(r) for r in f.fetch(ctx) if r.title == "Old Programme")
+    old = next(f.to_item(r) for r in f.records(ctx) if r.title == "Old Programme")
     assert old.deadline == date(2001, 1, 15) and old.tags == []      # has a URL and a deadline: nothing to confirm
 
 
@@ -58,7 +58,7 @@ def test_unknown_fields_and_kinds_are_rejected(tmp_path, ctx):
     bad = tmp_path / "bad.yaml"
     bad.write_text("- title: X\n  colour: red\n")
     with pytest.raises(RuntimeError, match="every target failed"):
-        list(recurring(file=str(bad)).fetch(ctx))
+        list(recurring(file=str(bad)).records(ctx))
     assert "colour" in recurring(file=str(bad)).check(ctx)[0].detail
     bad.write_text("- title: X\n  kind: gig\n")
     assert "kind must be one of" in recurring(file=str(bad)).check(ctx)[0].detail

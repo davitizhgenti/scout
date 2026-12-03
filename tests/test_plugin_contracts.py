@@ -12,11 +12,11 @@ from pathlib import Path
 import pytest
 
 from opp.core import registry
-from opp.core.docs import render_readme
-from opp.core.feed import Feed
+from opp.core.docgen import render_readme
+
 from opp.core.item import Item
 from opp.core.pipeline import PluginSpec, instantiate
-from opp.core.plugin import Context, FeedContext, Format, Stage
+from opp.core.plugin import Context, FeedContext, Format, Source, Stage
 from opp.core.store import Store
 from opp.testing import PLUGINS, REPO, SOURCES, FakeSolver, FakeWeb, make_http, make_item
 
@@ -76,7 +76,7 @@ RECORD_FOLDERS = [p for p in FOLDERS if p.values[1] in RECORD_KINDS]
 @pytest.mark.parametrize("folder, kind", RECORD_FOLDERS)
 def test_every_native_field_is_documented(folder, kind):
     cls = loaded(folder, kind)
-    assert issubclass(cls, Feed) and cls.Record.model_json_schema()["properties"]
+    assert issubclass(cls, Source) and cls.Record.model_json_schema()["properties"]
     undocumented = [f for f, info in cls.Record.model_fields.items() if not info.description]
     assert not undocumented, f"fields without a description in schema.py: {undocumented}"
 
@@ -97,7 +97,7 @@ def test_replays_offline_into_valid_items(folder, kind, tmp_path, monkeypatch):
     ctx = Context(http=http, store=Store(":memory:"), device="cpu", log=logging.getLogger("contract"),
                   base=REPO, data_dir=tmp_path)
     feed = instantiate(PluginSpec("source", folder.name, folder.name, dict(recipe.params)))
-    records = list(feed.fetch(ctx))
+    records = list(feed.records(ctx))
     assert records, "the recorded fixtures produced no records"
     for record in records:
         assert isinstance(record, cls.Record)
@@ -116,9 +116,10 @@ def test_a_source_declares_and_uses_a_connector(folder, kind):
     connector = cls.manifest.connector
     assert connector, "plugin.yaml must name the connector the source reads with (`connector:`)"
     assert registry.get("source", connector).manifest.kind == "connector"
-    used = {node.module.split(".")[2] for node in ast.walk(ast.parse((folder / "plugin.py").read_text()))
-            if isinstance(node, ast.ImportFrom) and (node.module or "").startswith("opp_plugins.connectors.")}
-    assert used == {connector}, f"plugin.py should build on {connector}, it uses {sorted(used) or 'none'}"
+    used = {node.attr for node in ast.walk(ast.parse((folder / "plugin.py").read_text()))
+            if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Attribute) and node.value.attr == "connector"}
+    provided = set(registry.get("source", connector).manifest.provides)
+    assert used and used <= provided, f"plugin.py should use what {connector} provides ({sorted(provided)}), uses {sorted(used)}"
 
 
 @pytest.mark.parametrize("folder, kind", [p for p in FOLDERS if p.values[1] == "connector"])
@@ -182,6 +183,6 @@ def test_a_format_renders(folder, kind):
 
 def test_generated_docs_are_up_to_date():
     """Every plugin README and docs/schema.md match the code. Fix with `opp docs`."""
-    from opp.core import docs
+    from opp.core import docgen
     registry.discover()
-    assert [p.relative_to(REPO) for p in docs.stale(REPO) if p.is_relative_to(REPO)] == []
+    assert [p.relative_to(REPO) for p in docgen.stale(REPO) if p.is_relative_to(REPO)] == []

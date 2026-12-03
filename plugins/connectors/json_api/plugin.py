@@ -13,10 +13,7 @@ from typing import Any, Iterable
 
 from pydantic import BaseModel, Field, field_validator
 
-from opp.core.feed import Feed
-from opp.core.item import Item
-from opp.core.plugin import Context, Reader
-from opp.core.registry import source
+from opp.core.sdk import Context, Item, Reader, Source, source
 
 from .reader import JsonReader, dig
 from .schema import Record
@@ -38,7 +35,7 @@ def _clean(name: str, value: Any) -> Any:
 
 
 @source("json_api")
-class JsonApi(Feed):
+class JsonApi(Source):
     Record = Record
 
     class Params(BaseModel):

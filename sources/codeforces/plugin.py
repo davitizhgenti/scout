@@ -5,12 +5,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 from pydantic import BaseModel, Field
 
-from opp.core.feed import Feed
-from opp.core.item import Item
-from opp.core.plugin import Reader
-from opp.core.registry import source
-
-from opp_plugins.connectors.json_api.reader import JsonReader
+from opp.core.sdk import Item, Reader, Source, source
 
 from .schema import Record
 
@@ -23,7 +18,7 @@ def _api_ok(body: dict) -> None:
 
 
 @source("codeforces")
-class Codeforces(Feed):
+class Codeforces(Source):
     Record = Record
     volatile_fields = frozenset({"relativeTimeSeconds"})      # a countdown: changes on every fetch
 
@@ -31,7 +26,7 @@ class Codeforces(Feed):
         gym: bool = Field(False, description="Read training-camp (gym) contests instead")
 
     def reader(self) -> Reader:
-        return JsonReader(API, targets=[self.instance_name], params={"gym": str(self.params.gym).lower()},
+        return self.connector.JsonReader(API, targets=[self.instance_name], params={"gym": str(self.params.gym).lower()},
                           items="result", check=_api_ok,
                           keep=lambda c: c.get("phase") == "BEFORE" and bool(c.get("startTimeSeconds")))
 

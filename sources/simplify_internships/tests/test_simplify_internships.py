@@ -18,7 +18,7 @@ def listings():
 def run(web, ctx, listings, **params):
     web.routes["raw.githubusercontent.com"] = listings
     feed = github(**params)
-    return feed, list(feed.fetch(ctx))
+    return feed, list(feed.records(ctx))
 
 
 def test_keeps_only_active_quant_listings(web, ctx, listings):

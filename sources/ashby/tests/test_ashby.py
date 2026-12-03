@@ -14,7 +14,7 @@ def ashby():
 def feed(web, ctx):
     web.routes["api.ashbyhq.com/posting-api/job-board/ashby"] = json.loads(source_fixture(__file__, "ashby.json"))
     f = ashby()
-    return f, list(f.fetch(ctx))
+    return f, list(f.records(ctx))
 
 
 def test_unlisted_postings_are_skipped(feed):

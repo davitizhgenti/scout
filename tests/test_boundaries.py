@@ -1,9 +1,8 @@
 """The dependency rule, enforced on every import in the code (tests excluded):
 
-    opp            imports nothing from plugins or sources
-    connectors     import only opp
-    stages/formats import only opp
-    sources        import opp and connectors; never stages, formats or other sources
+    opp      imports nothing from plugins or sources
+    plugins  (sources, connectors, stages, formats) import only `opp.core.sdk` from the engine, and never each other:
+             a source reaches its connector's Readers through `self.connector`
 """
 
 from __future__ import annotations
@@ -15,13 +14,9 @@ import pytest
 
 from opp.testing import REPO
 
-LAYERS = {
-    "opp": (REPO / "opp", ("opp_plugins", "opp_sources")),
-    "connectors": (REPO / "plugins" / "connectors", ("opp_plugins", "opp_sources")),
-    "stages": (REPO / "plugins" / "stages", ("opp_plugins", "opp_sources")),
-    "formats": (REPO / "plugins" / "formats", ("opp_plugins", "opp_sources")),
-    "sources": (REPO / "sources", ("opp_plugins.stages", "opp_plugins.formats", "opp_sources")),
-}
+PLUGIN_ROOTS = {"sources": REPO / "sources", "connectors": REPO / "plugins" / "connectors",
+                "stages": REPO / "plugins" / "stages", "formats": REPO / "plugins" / "formats"}
+OTHER_PLUGINS = ("opp_plugins", "opp_sources")
 
 
 def code_files(root: Path) -> list[Path]:
@@ -39,35 +34,32 @@ def imports(path: Path) -> list[tuple[int, str, int]]:
     return found
 
 
-@pytest.mark.parametrize("layer", list(LAYERS))
-def test_layer_imports_only_inward(layer):
-    root, forbidden = LAYERS[layer]
-    violations = []
-    for path in code_files(root):
-        for line, module, level in imports(path):
-            if level > 1:      # `from ..x import`: reaching outside the plugin folder
-                violations.append(f"{path.relative_to(REPO)}:{line} relative import leaves its folder")
-            elif level == 0 and any(module == f or module.startswith(f + ".") for f in forbidden):
-                violations.append(f"{path.relative_to(REPO)}:{line} imports {module}")
-    assert not violations, "\n".join(violations)
+def violations_in(path: Path, plugin: bool) -> list[str]:
+    out = []
+    for line, module, level in imports(path):
+        where = f"{path.relative_to(REPO) if path.is_relative_to(REPO) else path.name}:{line}"
+        if level > 1:                                                   # `from ..x import`: leaving the plugin folder
+            out.append(f"{where} relative import leaves its folder")
+        elif level == 0 and (module in OTHER_PLUGINS or module.startswith(tuple(p + "." for p in OTHER_PLUGINS))):
+            out.append(f"{where} imports {module}")
+        elif plugin and level == 0 and (module == "opp" or module.startswith("opp.")) and module != "opp.core.sdk":
+            out.append(f"{where} imports {module}; plugins use opp.core.sdk")
+    return out
 
 
-def test_sources_import_only_the_connector_they_declare():
-    import yaml
-    violations = []
-    for folder in sorted(p for p in (REPO / "sources").iterdir() if (p / "plugin.yaml").is_file()):
-        declared = yaml.safe_load((folder / "plugin.yaml").read_text()).get("connector")
-        for path in code_files(folder):
-            for line, module, level in imports(path):
-                if level == 0 and module.startswith("opp_plugins.connectors."):
-                    used = module.split(".")[2]
-                    if used != declared:
-                        violations.append(f"{path.relative_to(REPO)}:{line} uses connector {used!r}, "
-                                          f"plugin.yaml declares {declared!r}")
-    assert not violations, "\n".join(violations)
+def test_the_engine_imports_no_plugin():
+    found = [v for path in code_files(REPO / "opp") for v in violations_in(path, plugin=False)]
+    assert not found, "\n".join(found)
+
+
+@pytest.mark.parametrize("kind", list(PLUGIN_ROOTS))
+def test_plugins_import_only_the_sdk_and_never_each_other(kind):
+    found = [v for path in code_files(PLUGIN_ROOTS[kind]) for v in violations_in(path, plugin=True)]
+    assert not found, "\n".join(found)
 
 
 def test_the_rule_catches_a_violation(tmp_path):
     bad = tmp_path / "bad.py"
-    bad.write_text("from opp_plugins.stages.rank.plugin import Rank\nfrom ..elsewhere import x\n")
-    assert [(m, lvl) for _, m, lvl in imports(bad)] == [("opp_plugins.stages.rank.plugin", 0), ("elsewhere", 2)]
+    bad.write_text("from opp_plugins.stages.rank.plugin import Rank\nfrom ..elsewhere import x\nfrom opp.core.store import Store\n"
+                   "from opp.core.sdk import Item\nfrom .schema import Record\n")
+    assert len(violations_in(bad, plugin=True)) == 3                    # the sdk and the plugin's own files are fine

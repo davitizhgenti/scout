@@ -7,11 +7,7 @@ import re
 import numpy as np
 from pydantic import BaseModel, Field
 
-from opp.core.domains import covers
-from opp.core.item import Item
-from opp.core.plugin import Context, FeedContext, Stage
-from opp.core.registry import stage
-from opp.core.text import tokenize
+from opp.core.sdk import Context, covers, FeedContext, Item, Stage, stage, tokenize
 
 
 def _pattern(term: str) -> re.Pattern:

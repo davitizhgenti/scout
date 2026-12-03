@@ -4,13 +4,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field
 
-from opp.core.feed import Feed
-from opp.core.item import Item
-from opp.core.plugin import Reader
-from opp.core.registry import source
-from opp.core.text import from_timestamp
-
-from opp_plugins.connectors.json_api.reader import JsonReader
+from opp.core.sdk import from_timestamp, Item, Reader, Source, source
 
 from .schema import Record
 
@@ -18,7 +12,7 @@ API = "https://himalayas.app/jobs/api/search"
 
 
 @source("himalayas")
-class Himalayas(Feed):
+class Himalayas(Source):
     Record = Record
 
     class Params(BaseModel):
@@ -27,7 +21,7 @@ class Himalayas(Feed):
 
     def reader(self) -> Reader:
         # The search returns 20 jobs a page: read pages until totalCount is reached.
-        return JsonReader(API, targets=[self.instance_name], params={"q": self.params.query}, items="jobs",
+        return self.connector.JsonReader(API, targets=[self.instance_name], params={"q": self.params.query}, items="jobs",
                           page_param="page", total_key="totalCount", max_pages=self.params.pages)
 
     def to_item(self, r: Record) -> Item:

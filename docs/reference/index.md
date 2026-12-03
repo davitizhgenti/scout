@@ -38,9 +38,9 @@ Processing steps, in `plugins/stages/`, in the order the pipeline runs them.
 - [**extract**](stages/extract.md): Fill `deadline`, `starts`, `level` and `eligibility` from the text.
 - [**classify**](stages/classify.md): Set `kind`.
 - [**topics**](stages/topics.md): Tags each item with the subject areas its text is about (finance.quant, cs.ml, impact.volunteering ...), from the vocabulary in config/domains.yaml. This is sha...
+- [**match**](stages/match.md): The first gate of a feed: does this opportunity belong in it at all? An item stays when it is of a kind the feed accepts, comes from a source the feed reads, an...
 - [**eligibility**](stages/eligibility.md): Decide what you can apply to. Rules only; never overridden by a model.
 - [**rank**](stages/rank.md): Score every active item and explain the score in `why`. Re-scores every active stored item too, so feedback and urgency reach older items.
-- [**match**](stages/match.md): The first gate of a feed: does this opportunity belong in it at all? An item stays when it is of a kind the feed accepts, comes from a source the feed reads, an...
 
 ## Formats
 

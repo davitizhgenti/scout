@@ -14,7 +14,7 @@ def rss(**params):
 def feed(web, ctx):
     web.routes["opps.example/feed"] = source_fixture(__file__, "feed.xml")
     f = rss()
-    return f, list(f.fetch(ctx))
+    return f, list(f.records(ctx))
 
 
 def test_native_entry_fields(feed):
@@ -35,7 +35,7 @@ def test_kind_and_url_from_id(web, ctx):
     web.routes["opps.example/feed"] = source_fixture(__file__, "feed.xml").replace(
         "<item><title>Global", '<item><guid>https://opps.example/g-1</guid><title>Global')
     f = rss(kind="competition", url_from="id")
-    item = f.to_item(f.validate(next(r for r in f.fetch(ctx) if r.title.startswith("Global"))))
+    item = f.to_item(f.validate(next(r for r in f.records(ctx) if r.title.startswith("Global"))))
     assert item.url == "https://opps.example/g-1" and item.kind == "competition"
 
 

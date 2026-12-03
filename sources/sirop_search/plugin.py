@@ -18,13 +18,7 @@ from urllib.parse import urljoin
 from pydantic import BaseModel, Field
 from selectolax.lexbor import LexborHTMLParser, LexborNode
 
-from opp.core.feed import Feed
-from opp.core.item import Item
-from opp.core.plugin import Context
-from opp.core.registry import source
-from opp.core.text import parse_loose_date
-
-from opp_plugins.connectors.html_list.reader import PageLoader
+from opp.core.sdk import Context, Item, parse_loose_date, Source, source
 
 from .schema import Record
 
@@ -134,7 +128,7 @@ def all_results_link(markup: str) -> str | None:
 
 
 @source("sirop_search")
-class SiropSearch(Feed):
+class SiropSearch(Source):
     Record = Record
     today: ClassVar[Callable[[], date]] = date.today
 
@@ -146,7 +140,7 @@ class SiropSearch(Feed):
 
     def fetch_target(self, target: str, ctx: Context) -> Iterable[dict]:
         # One browser session for the whole run: the search page is stateful (session tokens in links).
-        with PageLoader(self.params.via).session(ctx) as load:
+        with self.connector.PageLoader(self.params.via).session(ctx) as load:
             yield from self._read(load)
 
     def _read(self, load: Callable[[str], str]) -> Iterable[dict]:

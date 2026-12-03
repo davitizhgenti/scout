@@ -20,18 +20,14 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from opp.core.feed import Feed
-from opp.core.item import Item
-from opp.core.plugin import Reader
-from opp.core.registry import source
-from opp.core.text import parse_loose_date
+from opp.core.sdk import Item, parse_loose_date, Reader, Source, source
 
 from .reader import ListingReader
 from .schema import Record
 
 
 @source("html_list")
-class HtmlList(Feed):
+class HtmlList(Source):
     Record = Record
 
     class Params(BaseModel):

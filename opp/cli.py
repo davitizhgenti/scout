@@ -322,7 +322,7 @@ def cmd_backup(config: Config, args: argparse.Namespace) -> int:
 
 
 def cmd_sources(config: Config, args: argparse.Namespace) -> int:
-    from opp.core.details import Catalog
+    from opp.core.catalog import Catalog
     catalog = Catalog(config, Store(config.db_path))
     for heading, category in (("sources (real sites)", "source"), ("connectors usable as sources", "connector")):
         rows = [catalog.summary(n) for n in catalog.plugin_names(category)]
@@ -343,7 +343,7 @@ def cmd_sources(config: Config, args: argparse.Namespace) -> int:
 
 
 def cmd_plugins(config: Config, args: argparse.Namespace) -> int:
-    from opp.core.details import Catalog
+    from opp.core.catalog import Catalog
     for group, entries in Catalog(config, Store(config.db_path)).plugins().items():
         print(group)
         for e in entries:
@@ -359,22 +359,22 @@ def cmd_plugins(config: Config, args: argparse.Namespace) -> int:
 
 
 def cmd_docs(config: Config, args: argparse.Namespace) -> int:
-    from opp.core import docs
+    from opp.core import docgen
     if args.check:
-        stale = docs.stale(config.base)
+        stale = docgen.stale(config.base)
         for path in stale:
             print(f"stale: {path}", file=sys.stderr)
         print("docs are up to date" if not stale else "run `opp docs` to regenerate")
         return 1 if stale else 0
-    written = docs.write_all(config.base)
+    written = docgen.write_all(config.base)
     print(f"wrote {len(written)} file(s)" + "".join(f"\n  {p}" for p in written))
     return 0
 
 
 def _scaffolded(config: Config, folder) -> int:
-    from opp.core import docs, registry
+    from opp.core import docgen, registry
     registry.rescan()                                  # load just the new folder
-    docs.write_all(config.base)
+    docgen.write_all(config.base)
     print(f"created {folder}\nnext: edit plugin.yaml and the code, record real input in fixtures/ where there is one, "
           f"run `opp docs`, then `pytest {folder}`")
     return 0

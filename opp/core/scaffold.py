@@ -11,9 +11,10 @@ import re
 from pathlib import Path
 from string import Template
 
+from opp.core import registry
+
 NAME = re.compile(r"^[a-z][a-z0-9_]*$")
 SOURCE_CONNECTORS = ("json_api", "rss", "html_list")
-PLUGIN_KINDS = ("stage", "format", "connector")
 
 # -- sources ----------------------------------------------------------------------------------
 
@@ -58,9 +59,8 @@ SOURCES = {
     url: str = Field(description="Address of the posting")
     description: str = Field("", description="Free text")
 ''',
-        imports="from opp_plugins.connectors.json_api.reader import JsonReader",
         params='''        url: str = Field("https://example.test/$name.json", description="Endpoint to read")''',
-        reader='''        return JsonReader(self.params.url, targets=[self.instance_name], items="items")''',
+        reader='''        return self.connector.JsonReader(self.params.url, targets=[self.instance_name], items="items")''',
         to_item='''        return Item.new(url=r.url, title=r.title, source="$name", kind="job", description=r.description)''',
         example='''{"items": [{"id": "1", "title": "Example role", "url": "https://example.test/jobs/1",
             "description": "Replace with a real recorded response."}]}
@@ -72,9 +72,8 @@ SOURCES = {
     summary: str = Field("", description="Entry summary or content (HTML)")
     published: str | None = Field(None, description="Publication time as the feed gives it")
 ''',
-        imports="from opp_plugins.connectors.rss.reader import RssReader",
         params='''        feed: str = Field("https://example.test/$name/feed.xml", description="Feed address")''',
-        reader='''        return RssReader([self.params.feed], require=("link", "title"),
+        reader='''        return self.connector.RssReader([self.params.feed], require=("link", "title"),
                          fields={"id": "id", "title": "title", "link": "link", "summary": "summary", "published": "published"})''',
         to_item='''        return Item.new(url=r.link, title=r.title, source="$name", kind="job", description=r.summary)''',
         example='''<?xml version="1.0" encoding="UTF-8"?>
@@ -90,9 +89,8 @@ SOURCES = {
     description: str = Field("", description="Text of the description element")
     deadline: str | None = Field(None, description="Text of the deadline element")
 ''',
-        imports="from opp_plugins.connectors.html_list.reader import ListingReader",
         params='''        page: str = Field("https://example.test/$name/listing.html", description="Listing page")''',
-        reader='''        return ListingReader([self.params.page], item="li.opportunity", title="a", description="p")''',
+        reader='''        return self.connector.ListingReader([self.params.page], item="li.opportunity", title="a", description="p")''',
         to_item='''        return Item.new(url=r.link, title=r.title, source="$name", kind="job", description=r.description)''',
         example='''<html><body><ul>
   <li class="opportunity"><a href="/jobs/1">Example role</a><p>Replace with a real recorded page.</p></li>
@@ -104,7 +102,7 @@ SOURCE_SCHEMA = '''from __future__ import annotations
 
 from pydantic import Field
 
-from opp.core.feed import Record as Base
+from opp.core.sdk import Record as Base
 
 
 class Record(Base):
@@ -118,18 +116,13 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field
 
-from opp.core.feed import Feed
-from opp.core.item import Item
-from opp.core.plugin import Reader
-from opp.core.registry import source
-
-$imports
+from opp.core.sdk import Item, Reader, Source, source
 
 from .schema import Record
 
 
 @source("$name")
-class $cls(Feed):
+class $cls(Source):
     Record = Record
 
     class Params(BaseModel):
@@ -160,9 +153,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field
 
-from opp.core.item import Item
-from opp.core.plugin import Context, Stage
-from opp.core.registry import stage
+from opp.core.sdk import Context, Item, Stage, stage
 
 
 @stage("$name")
@@ -204,9 +195,7 @@ from typing import ClassVar
 
 from pydantic import BaseModel
 
-from opp.core.item import Item
-from opp.core.plugin import Format
-from opp.core.registry import format
+from opp.core.sdk import Format, Item, format
 
 
 @format("$name")
@@ -250,7 +239,7 @@ from __future__ import annotations
 
 from typing import Iterable
 
-from opp.core.plugin import Context
+from opp.core.sdk import Context
 
 
 class ${cls}Reader:
@@ -272,7 +261,7 @@ class ${cls}Reader:
 
 from pydantic import Field
 
-from opp.core.feed import Record as Base
+from opp.core.sdk import Record as Base
 
 
 class Record(Base):
@@ -287,17 +276,14 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field
 
-from opp.core.feed import Feed
-from opp.core.item import Item
-from opp.core.plugin import Reader
-from opp.core.registry import source
+from opp.core.sdk import Item, Reader, Source, source
 
 from .reader import ${cls}Reader
 from .schema import Record
 
 
 @source("$name")
-class $cls(Feed):
+class $cls(Source):
     Record = Record
 
     class Params(BaseModel):
@@ -320,7 +306,8 @@ def test_reads_lines(web, ctx):
 ''',
 }
 
-PLUGIN_TEMPLATES = {"stage": ("stages", STAGE), "format": ("formats", FORMAT), "connector": ("connectors", CONNECTOR)}
+PLUGIN_TEMPLATES = {kind: (registry.PLUGIN_KINDS[kind][0], files)
+                    for kind, files in (("stage", STAGE), ("format", FORMAT), ("connector", CONNECTOR))}
 
 
 def _check_name(name: str, folder: Path) -> None:
@@ -352,7 +339,7 @@ def create_source(sources_dir: Path, name: str, connector: str = "json_api") -> 
     spec, values = SOURCES[connector], _values(name)
     values = {**values, "connector": connector, "access": spec["access"],
               "route": Template(spec["route"]).substitute(values), "fixture": spec["fixture"]}
-    parts = {k: Template(spec[k]).substitute(values) for k in ("schema", "imports", "params", "reader", "to_item")}
+    parts = {k: Template(spec[k]).substitute(values) for k in ("schema", "params", "reader", "to_item")}
     files = {"plugin.yaml": SOURCE_MANIFEST, "schema.py": SOURCE_SCHEMA, "plugin.py": SOURCE_CODE,
              f"fixtures/{spec['fixture']}": spec["example"], "tests/test_$name.py": SOURCE_TEST}
     return _write(folder, files, {**values, **parts})

@@ -5,12 +5,7 @@ from __future__ import annotations
 import os
 from pydantic import BaseModel, Field
 
-from opp.core.feed import Feed
-from opp.core.item import Item, parse_datetime, utcnow
-from opp.core.plugin import Reader
-from opp.core.registry import source
-
-from opp_plugins.connectors.json_api.reader import JsonReader
+from opp.core.sdk import Item, parse_datetime, Reader, Source, source, utcnow
 
 from .schema import Record
 
@@ -27,7 +22,7 @@ def _auth() -> dict[str, str]:
 
 
 @source("clist")
-class Clist(Feed):
+class Clist(Source):
     Record = Record
 
     class Params(BaseModel):
@@ -36,7 +31,7 @@ class Clist(Feed):
 
     def reader(self) -> Reader:
         wanted = set(self.params.resources)
-        return JsonReader(API, targets=[self.instance_name], items="objects", headers=_auth, params=lambda: {
+        return self.connector.JsonReader(API, targets=[self.instance_name], items="objects", headers=_auth, params=lambda: {
             "upcoming": "true", "format": "json", "order_by": "start", "limit": self.params.limit,
             "start__gt": utcnow().strftime("%Y-%m-%dT%H:%M:%S")},
             keep=lambda c: not wanted or (c.get("resource") or c.get("host")) in wanted)

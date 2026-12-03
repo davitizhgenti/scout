@@ -22,7 +22,7 @@ def body():
 def test_maps_fields_and_skips_incomplete_records(web, ctx, body):
     web.routes["example.test/api/jobs"] = body
     feed = json_api()
-    records = list(feed.fetch(ctx))
+    records = list(feed.records(ctx))
     assert len(records) == 1 and records[0].data["company_name"] == "Remote Capital"      # the raw object is kept
     item = feed.to_item(records[0])
     assert item.source == "remotive" and item.org == "Remote Capital"
@@ -32,11 +32,11 @@ def test_maps_fields_and_skips_incomplete_records(web, ctx, body):
 def test_kind_is_a_default_not_an_override(web, ctx, body):
     web.routes["example.test/api/jobs"] = body
     feed = json_api(kind="job")
-    assert feed.to_item(next(iter(feed.fetch(ctx)))).kind == "job"
+    assert feed.to_item(next(iter(feed.records(ctx)))).kind == "job"
     body["jobs"][0]["category"] = "competition"
     web.routes["example.test/api/jobs"] = body
     feed = json_api(kind="job", map={**MAP, "kind": "category"})          # a mapped value beats the default hint
-    assert feed.to_item(next(iter(feed.fetch(ctx)))).kind == "competition"
+    assert feed.to_item(next(iter(feed.records(ctx)))).kind == "competition"
 
 
 def test_items_path_must_be_a_list(web, ctx):

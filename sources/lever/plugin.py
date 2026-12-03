@@ -4,13 +4,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field
 
-from opp.core.feed import Feed
-from opp.core.item import Item
-from opp.core.plugin import Reader
-from opp.core.registry import source
-from opp.core.text import html_to_text
-
-from opp_plugins.connectors.json_api.reader import JsonReader
+from opp.core.sdk import html_to_text, Item, Reader, Source, source
 
 from .schema import Record
 
@@ -18,7 +12,7 @@ API = "https://api.lever.co/v0/postings"
 
 
 @source("lever")
-class Lever(Feed):
+class Lever(Source):
     Record = Record
 
     class Params(BaseModel):
@@ -27,7 +21,7 @@ class Lever(Feed):
 
     def reader(self) -> Reader:
         api = API.replace("api.", "api.eu.") if self.params.eu else API
-        return JsonReader(f"{api}/{{target}}", targets=self.params.companies, params={"mode": "json"},
+        return self.connector.JsonReader(f"{api}/{{target}}", targets=self.params.companies, params={"mode": "json"},
                           annotate="company")
 
     def to_item(self, r: Record) -> Item:

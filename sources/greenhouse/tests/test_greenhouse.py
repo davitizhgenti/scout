@@ -21,12 +21,12 @@ def jobs():
 def mapped(web, ctx, jobs, board="janestreet"):
     web.routes[BOARD] = jobs
     feed = greenhouse(boards=[board])
-    return feed, [feed.to_item(r) for r in feed.fetch(ctx)]
+    return feed, [feed.to_item(r) for r in feed.records(ctx)]
 
 
 def test_records_keep_every_native_field(web, ctx, jobs):
     web.routes[BOARD] = jobs
-    record = next(iter(greenhouse().fetch(ctx)))
+    record = next(iter(greenhouse().records(ctx)))
     assert record.board == "janestreet" and record.id and record.internal_job_id
     assert record.offices and record.departments and record.metadata
     assert not record.model_extra                       # nothing undeclared in the real response
@@ -55,7 +55,7 @@ def test_application_deadline_becomes_the_deadline(web, ctx, jobs):
 def test_falls_back_to_eu_host_and_remembers_it(web, ctx, jobs):
     web.routes["boards-api.eu.greenhouse.io/v1/boards/imc/jobs"] = jobs
     feed = greenhouse(boards=["imc"])
-    assert len(list(feed.fetch(ctx))) == 3 and len(list(feed.fetch(ctx))) == 3
+    assert len(list(feed.records(ctx))) == 3 and len(list(feed.records(ctx))) == 3
     assert [r.url.host for r in web.requests] == ["boards-api.greenhouse.io", "boards-api.eu.greenhouse.io",
                                                   "boards-api.eu.greenhouse.io"]
 
@@ -63,13 +63,13 @@ def test_falls_back_to_eu_host_and_remembers_it(web, ctx, jobs):
 def test_one_bad_board_does_not_sink_the_others(web, ctx, jobs):
     web.routes[BOARD] = jobs
     feed = greenhouse(boards=["janestreet", "nosuchboard"])
-    assert len(list(feed.fetch(ctx))) == 3
+    assert len(list(feed.records(ctx))) == 3
     assert [(c.target, c.ok) for c in feed.check(ctx)] == [("janestreet", True), ("nosuchboard", False)]
 
 
 def test_every_board_failing_raises(ctx):
     with pytest.raises(RuntimeError, match="every target failed"):
-        list(greenhouse(boards=["nope"]).fetch(ctx))
+        list(greenhouse(boards=["nope"]).records(ctx))
 
 
 def test_check_reports_schema_drift(web, ctx, jobs):
@@ -91,5 +91,5 @@ def test_real_world_variations_in_the_metadata_are_accepted(web, ctx, jobs):
     c["first_published"] = None
     web.routes[BOARD] = jobs
     feed = greenhouse()
-    items = [feed.to_item(r) for r in feed.fetch(ctx)]
+    items = [feed.to_item(r) for r in feed.records(ctx)]
     assert len(items) == 3 and "Employment type: Full-Time: New Grad" in items[1].description

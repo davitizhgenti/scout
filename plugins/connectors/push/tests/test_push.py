@@ -21,4 +21,4 @@ def test_defaults_to_the_ingest_source_label():
 
 
 def test_nothing_to_pull(ctx):
-    assert list(feed().fetch(ctx)) == []
+    assert list(feed().records(ctx)) == []

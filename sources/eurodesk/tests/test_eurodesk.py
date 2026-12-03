@@ -12,7 +12,7 @@ def eurodesk():
 def feed(web, ctx):
     web.routes["programmes.eurodesk.eu/rss"] = source_fixture(__file__, "rss.xml")
     f = eurodesk()
-    return f, list(f.fetch(ctx))
+    return f, list(f.records(ctx))
 
 
 def test_entries_keep_their_own_address(feed):
@@ -32,4 +32,4 @@ def test_native_fields(feed):
 def test_rejects_something_that_is_not_a_feed(web, ctx):
     web.routes["programmes.eurodesk.eu/rss"] = "<html>not a feed</html>"
     with pytest.raises(RuntimeError, match="every target failed"):
-        list(eurodesk().fetch(ctx))
+        list(eurodesk().records(ctx))

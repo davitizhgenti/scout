@@ -6,10 +6,7 @@ import re
 
 from pydantic import BaseModel, Field
 
-from opp.core.item import KINDS, Item, canonical_url, make_id
-from opp.core.plugin import Context, Stage
-from opp.core.registry import stage
-from opp.core.text import html_to_text, parse_loose_date
+from opp.core.sdk import canonical_url, Context, html_to_text, Item, KINDS, make_id, parse_loose_date, Stage, stage
 
 MAX_DESCRIPTION = 20_000
 
@@ -112,7 +109,7 @@ def countries_in(location: str) -> list[str]:
 
 @stage("normalize")
 class Normalize(Stage):
-    preview = True
+    dry_run = True
 
     class Params(BaseModel):
         max_description: int = Field(MAX_DESCRIPTION, description="Longest description kept, in characters")

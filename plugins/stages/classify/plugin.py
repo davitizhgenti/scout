@@ -13,9 +13,7 @@ from typing import Any
 import yaml
 from pydantic import BaseModel, Field
 
-from opp.core.item import KINDS, Item
-from opp.core.plugin import Context, Stage
-from opp.core.registry import stage
+from opp.core.sdk import Context, Item, KINDS, Stage, stage
 
 MODEL_DIR = "classify-setfit"     # under the data volume's models/ directory
 TRUSTED_SOURCES = ["codeforces", "clist", "recurring"]
@@ -61,7 +59,7 @@ def load_examples(path) -> tuple[list[str], list[str]]:
 
 @stage("classify")
 class Classify(Stage):
-    preview = True
+    dry_run = True
     class Params(BaseModel):
         examples: str = Field("config/kind_examples.yaml", description="YAML of example titles per kind; trains the few-shot classifier")
         model: str | None = Field("sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2", description="Embedding model SetFit fine-tunes (ml extra); null uses keyword rules only")

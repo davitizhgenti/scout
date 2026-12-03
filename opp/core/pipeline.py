@@ -331,14 +331,14 @@ class Pipeline:
                 self.store.finish_run(run_id, ok=False, count=len(items), new=new, error=_brief(exc))
             raise
         if dry_run:
-            items = self._preview(items)
+            items = self._dry_run(items)
         else:
             self.store.finish_run(run_id, ok=True, count=len(items), new=new)
         return CollectResult(name, items, new)
 
-    def _preview(self, items: list[Item]) -> list[Item]:
+    def _dry_run(self, items: list[Item]) -> list[Item]:
         for spec, stage in self.stages:
-            if stage.preview:
+            if stage.dry_run:
                 items = stage.run(items, self.context("stage", spec.name))
         return items
 

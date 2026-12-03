@@ -28,10 +28,7 @@ from typing import Callable, ClassVar
 
 from pydantic import BaseModel, Field, field_validator
 
-from opp.core.item import Item
-from opp.core.plugin import Context, Stage
-from opp.core.registry import stage
-from opp.core.vocab import DERIVED_TAGS, VERDICTS
+from opp.core.sdk import Context, DERIVED_TAGS, Item, Stage, stage, VERDICTS
 
 EU = frozenset("AT BE BG CY CZ DE DK EE ES FI FR GR HR HU IE IT LT LU LV MT NL PL PT RO SE SI SK".split())
 # Free movement: EU citizens may work in the EEA and Switzerland without a permit.

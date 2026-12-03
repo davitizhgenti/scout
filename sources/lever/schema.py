@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from opp.core.feed import Record as Base
+from opp.core.sdk import Record as Base
 
 
 class Categories(BaseModel):

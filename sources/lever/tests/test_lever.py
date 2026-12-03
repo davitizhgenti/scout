@@ -14,7 +14,7 @@ def lever(**params):
 def feed(web, ctx):
     web.routes["api.lever.co/v0/postings/leverdemo"] = json.loads(source_fixture(__file__, "leverdemo.json"))
     f = lever()
-    return f, list(f.fetch(ctx))
+    return f, list(f.records(ctx))
 
 
 def test_native_record_is_complete(feed):

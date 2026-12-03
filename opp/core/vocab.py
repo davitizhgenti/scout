@@ -6,6 +6,8 @@ rely on is defined here and nowhere else.
 
 from __future__ import annotations
 
+from typing import Literal
+
 from opp.core.item import KINDS, STATUSES
 
 LEVELS = {
@@ -23,13 +25,20 @@ LABELS = {
     "saved": "keep for later (sets status)",
     "applied": "you applied (sets status)",
     "dismissed": "hide it (sets status)",
+    "new": "put it back as if untouched (undo; sets status)",
 }
+STATUS_ORDER = ("applied", "saved", "new", "dismissed")          # across feeds, the status that matters most first
 
 VERDICTS = {
     "eligible": "nothing stands in the way",
     "needs_visa": "possible, but a work permit or visitor visa is needed",
     "check_eligibility": "the wording is ambiguous: read the call",
 }
+VERDICT_ORDER = ("eligible", "check_eligibility", "needs_visa")   # across feeds, the most favourable first
+
+# The same values as types, for request and response models.
+Status = Literal[STATUSES]
+Label = Literal[tuple(LABELS)]
 
 DERIVED_TAGS = {
     "for_you": "aimed at your nationality or region, or reachable through your university",

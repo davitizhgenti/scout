@@ -12,6 +12,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from opp.core.vocab import Label, Status
+
 Obj = dict[str, Any]
 
 
@@ -49,7 +51,7 @@ class ItemSummary(Open):
     why: Obj = Field({}, description="Score breakdown: the weighted components (relevance, taxonomy, urgency, kind, trust), rules_score, scorer, matched terms, org_prior, learned score when a model exists")
     explore: bool = Field(False, description="An uncertain pick reserved so your labels teach the ranker something new")
     sources: list[str] = Field([], description="Every source that reported it, e.g. greenhouse:imc")
-    status: Literal["new", "saved", "applied", "dismissed"] = Field("new", description="Your status for it; set by labelling")
+    status: Status = Field("new", description="Your status for it; set by labelling")
     first_seen: str | None = Field(None, description="When the engine first saw it (UTC)")
 
 
@@ -91,7 +93,7 @@ class Sighting(BaseModel):
 
 
 class LabelEntry(BaseModel):
-    label: Literal["up", "down", "new", "saved", "applied", "dismissed"] = Field(description="The label given")
+    label: Label = Field(description="The label given")
     at: str = Field(description="When you gave it (UTC)")
 
 
@@ -357,7 +359,7 @@ class FeedMembership(BaseModel):
     verdict: str | None = Field(None, description="That feed's verdict: eligible, needs_visa or check_eligibility; null when the feed has no profile")
     reasons: list[str] = Field([], description="Why that verdict")
     score: float | None = Field(None, description="That feed's score (0-1)")
-    status: Literal["new", "saved", "applied", "dismissed"] = Field("new", description="The item's status in that feed")
+    status: Status = Field("new", description="The item's status in that feed")
     match: str | None = Field(None, description="Which of that feed's interests let the item in")
 
 

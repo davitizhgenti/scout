@@ -8,10 +8,7 @@ from typing import Callable, ClassVar
 
 from pydantic import BaseModel, Field
 
-from opp.core.feed import Feed
-from opp.core.item import Item
-from opp.core.plugin import Reader
-from opp.core.registry import source
+from opp.core.sdk import Item, Reader, Source, source
 
 from .reader import YamlListReader
 from .schema import Record
@@ -33,7 +30,7 @@ def roll_forward(deadline: date, today: date) -> date:
 
 
 @source("curated_file")
-class CuratedFile(Feed):
+class CuratedFile(Source):
     Record = Record
     today: ClassVar[Callable[[], date]] = date.today     # injectable for tests
 

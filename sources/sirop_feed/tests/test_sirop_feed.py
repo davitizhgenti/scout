@@ -13,7 +13,7 @@ def sirop_feed(**params):
 def test_reads_projects_from_a_saved_search(web, ctx):
     web.routes["feeds.sirop.org"] = source_fixture(__file__, "saved_search.xhtml")
     feed = sirop_feed(feeds=[FEED])
-    records = list(feed.fetch(ctx))
+    records = list(feed.records(ctx))
     assert [r.title for r in records] == ["Engineering Living Bone Organoids for Human Health"]
     r = records[0]
     assert r.url == "https://sirop.org/app/7762d51d-82c9-4669-9122-300065a3bd4e" and r.feed == FEED
@@ -27,7 +27,7 @@ def test_several_rows_are_paired_with_their_abstracts(web, ctx):
         "</table>", '''<tr class="siropFeedRow"><td class="siropFeedCell siropFeedCellTitle" colspan="2">
         <a class="siropFeedLink" href="https://sirop.org/app/b-2">Second project</a></td></tr>
         <tr class="siropFeedRow"><td class="siropFeedCell siropFeedCellAbstract">Second abstract</td></tr></table>''')
-    records = list(sirop_feed(feeds=[FEED]).fetch(ctx))
+    records = list(sirop_feed(feeds=[FEED]).records(ctx))
     assert [(r.title, r.abstract) for r in records][1] == ("Second project", "Second abstract")
 
 

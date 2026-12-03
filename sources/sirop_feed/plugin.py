@@ -8,12 +8,7 @@ from typing import Iterable
 from pydantic import BaseModel, Field, field_validator
 from selectolax.lexbor import LexborHTMLParser
 
-from opp.core.feed import Feed
-from opp.core.item import Item
-from opp.core.plugin import Context
-from opp.core.registry import source
-
-from opp_plugins.connectors.html_list.reader import PageLoader
+from opp.core.sdk import Context, Item, Source, source
 
 from .schema import Record
 
@@ -45,7 +40,7 @@ def _squeeze(text: str) -> str:
 
 
 @source("sirop_feed")
-class SiropFeed(Feed):
+class SiropFeed(Source):
     Record = Record
 
     class Params(BaseModel):
@@ -63,7 +58,7 @@ class SiropFeed(Feed):
         return self.params.feeds
 
     def fetch_target(self, url: str, ctx: Context) -> Iterable[dict]:
-        label, projects = parse_feed(PageLoader().load(url, ctx))
+        label, projects = parse_feed(self.connector.PageLoader().load(url, ctx))
         for project in projects:
             yield {**project, "feed": url, "label": label}
 

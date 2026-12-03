@@ -14,7 +14,8 @@ from typing import Any, Iterable, Iterator
 
 import numpy as np
 
-from opp.core.item import Item, make_id, parse_date, parse_datetime, record_key, to_iso, utcnow
+from opp.core import vocab
+from opp.core.item import STATUSES, Item, make_id, parse_date, parse_datetime, record_key, to_iso, utcnow
 
 MIGRATIONS: list[str] = [
     # 1: initial schema
@@ -140,8 +141,7 @@ MIGRATIONS: list[str] = [
     """,
 ]
 
-STATUS_LABELS = frozenset({"new", "saved", "applied", "dismissed"})      # "new" puts an item back as if untouched (undo)
-LABELS = frozenset({"up", "down"}) | STATUS_LABELS
+STATUS_LABELS = frozenset(STATUSES)      # labels that set an item's status in a feed ("new" puts it back: undo)
 
 _ITEM_COLUMNS = ("id", "url", "title", "source", "org", "kind", "description", "location",
                  "country", "remote", "deadline", "starts", "level", "eligibility", "tags", "topics",
@@ -529,7 +529,7 @@ class Store:
 
     def add_label(self, item_id: str, label: str, at: datetime | None = None, feed: str = "") -> None:
         """Record feedback. Labels belong to one feed: what you tell one feed never changes another."""
-        if label not in LABELS:
+        if label not in vocab.LABELS:
             raise ValueError(f"unknown label {label!r}")
         with self._tx() as db:
             db.execute("INSERT INTO labels (item_id, label, at, feed) VALUES (?, ?, ?, ?)",

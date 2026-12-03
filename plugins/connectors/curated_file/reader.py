@@ -6,7 +6,7 @@ from typing import Iterable
 
 import yaml
 
-from opp.core.plugin import Context
+from opp.core.sdk import Context
 
 
 class YamlListReader:

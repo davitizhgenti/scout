@@ -22,10 +22,14 @@ from typing import Callable, TypeVar
 
 log = logging.getLogger("opp.registry")
 
-KINDS = ("source", "stage", "format")
-PLUGIN_SUBDIRS = ("connectors", "stages", "formats")          # load order inside a plugins dir
-SUBDIR_KIND = {"connectors": "connector", "stages": "stage", "formats": "format"}
-REGISTRY_KIND = {"source": "source", "connector": "source", "stage": "stage", "format": "format"}
+# The one table of plugin kinds: manifest kind -> (folder, registered as). Sources live in sources_dir; the others in a
+# folder of plugins_dir, loaded in this order (connectors first: sources build on them).
+PLUGIN_KINDS = {"source": ("sources", "source"), "connector": ("connectors", "source"),
+                "stage": ("stages", "stage"), "format": ("formats", "format")}
+KINDS = ("source", "stage", "format")                                    # what the registry holds
+PLUGIN_SUBDIRS = tuple(folder for kind, (folder, _) in PLUGIN_KINDS.items() if kind != "source")
+SUBDIR_KIND = {folder: kind for kind, (folder, _) in PLUGIN_KINDS.items()}
+REGISTRY_KIND = {kind: registered for kind, (_, registered) in PLUGIN_KINDS.items()}
 SOURCES_PACKAGE = "opp_sources"
 PLUGINS_PACKAGE = "opp_plugins"
 
@@ -36,6 +40,7 @@ _source_dirs: list[Path] = []
 _loaded_dirs: set[Path] = set()
 _loaded_folders: set[Path] = set()
 load_errors: dict[str, str] = {}      # folder name -> why it could not be loaded
+_tools: dict[str, types.SimpleNamespace] = {}
 
 T = TypeVar("T", bound=type)
 
@@ -110,7 +115,7 @@ def _load_folders(directory: Path, package: str, kind: str) -> None:
 
 
 def _load_folder(folder: Path, package: str, expected_kind: str) -> None:
-    from opp.core.manifest import load_manifest   # local: manifest imports item, not registry
+    from opp.core.plugin import load_manifest     # local: plugin imports item, not registry
 
     if folder in _loaded_folders:
         return
@@ -138,6 +143,25 @@ def _load_folder(folder: Path, package: str, expected_kind: str) -> None:
     except Exception as exc:
         log.exception("failed to load plugin folder %s", folder)
         load_errors[name] = f"{type(exc).__name__}: {exc}"
+
+
+def connector_tools(name: str) -> types.SimpleNamespace:
+    """The objects connector `name` provides (its manifest's `provides:`), found in its folder's modules. This is how
+    a source reaches its connector's Readers without importing another plugin."""
+    if name not in _tools:
+        cls = get("source", name)
+        if getattr(cls.manifest, "kind", None) != "connector":
+            raise KeyError(f"{name!r} is not a connector")
+        modules = [importlib.import_module(f"{PLUGINS_PACKAGE}.connectors.{cls.folder.name}.{p.stem}")
+                   for p in sorted(Path(cls.folder).glob("*.py"))]
+        tools = {}
+        for wanted in cls.manifest.provides:
+            found = next((getattr(m, wanted) for m in modules if hasattr(m, wanted)), None)
+            if found is None:
+                raise KeyError(f"connector {name!r} declares {wanted!r} in plugin.yaml but defines no such thing")
+            tools[wanted] = found
+        _tools[name] = types.SimpleNamespace(**tools)
+    return _tools[name]
 
 
 def rescan() -> None:

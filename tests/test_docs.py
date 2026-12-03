@@ -15,9 +15,9 @@ import pytest
 import yaml
 
 from opp.core import registry
-from opp.core.manifest import FormatManifest, PluginManifest, SourceManifest, StageManifest
+from opp.core.plugin import FormatManifest, PluginManifest, SourceManifest, StageManifest
 from opp.core.pipeline import CORE_KEYS, TOP_LEVEL_KEYS
-from opp.core.refdocs import examples, sample_client
+from opp.core.docgen import examples, sample_client
 from opp.testing import REPO
 
 DOCS = REPO / "docs"

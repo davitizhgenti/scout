@@ -6,17 +6,14 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from opp.core.feed import Feed
-from opp.core.item import Item
-from opp.core.plugin import Reader
-from opp.core.registry import source
+from opp.core.sdk import Item, Reader, Source, source
 
 from .reader import RssReader
 from .schema import Record
 
 
 @source("rss")
-class Rss(Feed):
+class Rss(Source):
     Record = Record
 
     class Params(BaseModel):

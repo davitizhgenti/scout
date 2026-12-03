@@ -13,10 +13,7 @@ from typing import Any, Callable, ClassVar
 
 from pydantic import BaseModel, Field
 
-from opp.core.item import Item
-from opp.core.plugin import Context, Stage
-from opp.core.registry import stage
-from opp.core.text import parse_loose_date
+from opp.core.sdk import Context, Item, parse_loose_date, Stage, stage
 
 _MONTH = (r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|"
           r"sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?")
@@ -211,7 +208,7 @@ def detect_eligibility(text: str) -> dict[str, Any]:
 
 @stage("extract")
 class Extract(Stage):
-    preview = True
+    dry_run = True
     today: ClassVar[Callable[[], date]] = date.today
     GLINER_LABELS: ClassVar[list[str]] = ["application deadline", "start date", "degree level",
                                           "nationality requirement"]

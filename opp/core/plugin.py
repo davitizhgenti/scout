@@ -1,20 +1,42 @@
-"""Plugin contracts and the context the core hands to every plugin."""
+"""The plugin contract: what every plugin is, what its plugin.yaml says, and what the core hands it.
+
+Every plugin is a folder with the same shape:
+
+    plugin.yaml   the manifest (one model per kind, below): what it is, what it needs
+    plugin.py     the code: a Source, Stage or Format subclass, registered with @source / @stage / @format
+    schema.py     sources only: `Record`, every native field the source provides
+    fixtures/     recorded responses, replayed offline by the tests
+    tests/        its own tests
+
+    kind: source      a concrete provider in sources/<name>/ (a real site)
+    kind: connector   a reusable way of reading data in plugins/connectors/<name>/; it provides Readers to the sources
+                      that declare it, and is also usable as a generic source
+    kind: stage       a processing step in plugins/stages/<name>/
+    kind: format      a feed renderer in plugins/formats/<name>/
+
+A source reads *native records* and maps each to the normalised `Item` in `to_item()`. The native record is what is
+stored, so fixing a mapping and running `opp process --all` needs no re-fetch. Plugins import only `opp.core.sdk`.
+"""
 
 from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, ClassVar, Iterable, Protocol, runtime_checkable
+from types import SimpleNamespace
+from typing import TYPE_CHECKING, Any, ClassVar, Iterable, Literal, Protocol, runtime_checkable
 
-from pydantic import BaseModel
+import yaml
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from opp.core.item import Item
+from opp.core.item import KINDS, Item
 
 if TYPE_CHECKING:
     from opp.core.http import Http
     from opp.core.store import Store
 
+
+# -- what the core hands a plugin -----------------------------------------------------------------------------------
 
 @dataclass(frozen=True)
 class FeedContext:
@@ -132,6 +154,97 @@ class CheckResult:
     detail: str = ""
 
 
+# -- manifests: plugin.yaml -----------------------------------------------------------------------------------------
+
+class FixtureRecipe(BaseModel):
+    """How the shared contract test replays a source or connector offline."""
+
+    routes: dict[str, str] = {}          # "host/path-prefix" -> file in fixtures/
+    params: dict[str, Any] = {}          # plugin params to instantiate it with
+    env: dict[str, str] = {}             # environment variables it needs
+    solver_pages: list[str] = []         # files served, in order, by a fake FlareSolverr
+    replay: bool = False                 # replay even without routes (plugins that read local files)
+
+
+class PluginManifest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    kind: Literal["source", "connector", "stage", "format"]
+    name: str                            # must equal the folder name and the registered plugin name
+    title: str
+    description: str = ""
+    aliases: list[str] = []              # former names, still accepted in pipeline.yaml
+    status: Literal["stable", "experimental"] = "stable"
+
+
+class SourceManifest(PluginManifest):
+    """Sources and connectors: both are configured as `sources:` entries in pipeline.yaml."""
+
+    kind: Literal["source", "connector"] = "source"
+    homepage: str | None = None
+    access: Literal["api", "rss", "html", "email", "file", "push"]
+    connector: str | None = None         # sources: the connector whose Reader it reads with
+    provides: list[str] = []             # connectors: what they offer sources, e.g. [Reader]
+    auth_env: list[str] = []             # environment variables needed (secrets stay in .env)
+    rate_limit: str | None = None
+    terms: str | None = None
+    default_every: str = "24h"
+    kinds: list[str] = []                # Item kinds produced; empty = any (configured per use)
+    domains: list[str] = []              # topics (config/domains.yaml) its content is about; feeds can select sources by them
+    requires_solver: bool = False
+    fixtures: FixtureRecipe = Field(default_factory=FixtureRecipe)
+
+    def validate_kinds(self) -> None:
+        unknown = set(self.kinds) - set(KINDS)
+        if unknown:
+            raise ValueError(f"{self.name}: unknown kinds {sorted(unknown)}")
+
+
+class StageManifest(PluginManifest):
+    """A stage declares the Item fields it reads and writes: stages share fields, never code."""
+
+    kind: Literal["stage"] = "stage"
+    scope: Literal["corpus", "feed"] = "corpus"   # corpus: shared work done once for everyone; feed: personal, once per feed
+    reads: list[str] = []
+    writes: list[str] = []
+    drops_items: bool = False            # removes (or merges) items instead of only changing them
+    adds_items: bool = False             # returns items that were not passed in (e.g. re-scored stored items)
+    learns: bool = False                 # has a fit() run by the weekly train job
+    needs_ml: bool = False               # does nothing without the ml extra
+    sample_params: dict[str, Any] = {}   # params the contract test runs it with (e.g. no model downloads)
+
+    def validate_fields(self) -> None:
+        fields = set(Item.__dataclass_fields__)
+        unknown = (set(self.reads) | set(self.writes)) - fields
+        if unknown:
+            raise ValueError(f"{self.name}: not Item fields: {sorted(unknown)}")
+
+
+class FormatManifest(PluginManifest):
+    kind: Literal["format"] = "format"
+    media_type: str
+
+
+MODELS: dict[str, type[PluginManifest]] = {
+    "source": SourceManifest, "connector": SourceManifest, "stage": StageManifest, "format": FormatManifest,
+}
+
+
+def load_manifest(path: Path) -> PluginManifest:
+    data = yaml.safe_load(path.read_text()) or {}
+    kind = data.get("kind")
+    if kind not in MODELS:
+        raise ValueError(f"{path}: `kind` must be one of {', '.join(MODELS)}")
+    manifest = MODELS[kind].model_validate(data)
+    if isinstance(manifest, SourceManifest):
+        manifest.validate_kinds()
+    if isinstance(manifest, StageManifest):
+        manifest.validate_fields()
+    return manifest
+
+
+# -- plugins ------------------------------------------------------------------------------------------------------------
+
 class Plugin:
     name: ClassVar[str] = ""    # set by the registry decorator
     folder: ClassVar[Any] = None     # Path of the plugin folder, set by the registry
@@ -145,19 +258,115 @@ class Plugin:
         self.instance_name = self.name   # the config entry's `name`, if it gave one
 
 
+class Record(BaseModel):
+    """Base for every source's native record. Unknown upstream fields are kept (extra="allow")
+    and reported by `opp check` as schema drift."""
+
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _null_means_absent(cls, data: Any) -> Any:
+        """APIs send `null` for lists and flags they leave out. For a field whose default is not None,
+        treat null as missing so the default applies; required fields still reject null."""
+        if not isinstance(data, dict):
+            return data
+        fields = cls.model_fields
+        return {k: v for k, v in data.items()
+                if not (v is None and k in fields and not fields[k].is_required() and fields[k].default is not None)}
+
+
 class Source(Plugin):
-    def fetch(self, ctx: Context) -> Iterable[Item]:
+    """Where opportunities come from: a site, a feed, a mailbox, a file. Subclasses set `Record` and implement
+    `to_item()`, plus either `reader()` (built from the connector they declare) or `fetch_target()`."""
+
+    Record: ClassVar[type[BaseModel]] = Record
+    manifest: ClassVar[SourceManifest | None] = None     # attached by the registry from plugin.yaml
+    schema_version: ClassVar[int] = 1                    # bump when the Record layout changes
+    # Fields that change on every fetch without the posting changing (countdowns, feed generation
+    # times). They are stored but ignored when deciding whether a record is new.
+    volatile_fields: ClassVar[frozenset[str]] = frozenset()
+
+    # -- what a source implements ----------------------------------------
+
+    @property
+    def connector(self) -> SimpleNamespace:
+        """What the connector named in plugin.yaml (`connector:`) provides, e.g. `self.connector.JsonReader(...)`.
+        Sources never import another plugin's code: the core hands them their connector's tools."""
+        from opp.core import registry          # local: the registry imports this module
+        name = getattr(self.manifest, "connector", None)
+        if not name:
+            raise RuntimeError(f"{self.name}: plugin.yaml names no connector")
+        return registry.connector_tools(name)
+
+    def reader(self) -> Reader | None:
+        """The connector Reader that fetches this source's records. Return one and targets() and
+        fetch_target() come for free; return None and implement them yourself."""
+        return None
+
+    def targets(self) -> list[str]:
+        """Independent units fetched separately (boards, feed URLs, pages). One failing is
+        logged and skipped; the fetch fails only if every one fails."""
+        reader = self._reader()
+        return reader.targets() if reader is not None else [self.instance_name]
+
+    def fetch_target(self, target: str, ctx: Context) -> Iterable[BaseModel | dict]:
+        reader = self._reader()
+        if reader is None:
+            raise NotImplementedError(f"{self.name}: implement reader() or fetch_target()")
+        return reader.read(target, ctx)
+
+    def _reader(self) -> Reader | None:
+        """One Reader per plugin instance: readers may remember things (e.g. which host answered)."""
+        if "_reader_instance" not in self.__dict__:
+            self._reader_instance = self.reader()
+        return self._reader_instance
+
+    def to_item(self, record: BaseModel) -> Item:
+        """Map one native record to the normalised Item. Pure: no network, no clock."""
         raise NotImplementedError
 
+    # -- what the core calls ----------------------------------------------
+
+    def records(self, ctx: Context) -> Iterable[BaseModel]:
+        targets = self.targets()
+        failed: list[str] = []
+        for target in targets:
+            try:
+                batch = [self.validate(r) for r in self.fetch_target(target, ctx)]
+            except Exception as exc:
+                ctx.log.warning("%s: target %s failed: %s", self.instance_name, target, exc)
+                failed.append(target)
+                continue
+            yield from batch
+        if targets and len(failed) == len(targets):
+            raise RuntimeError(f"every target failed: {', '.join(failed)}")
+
+    def validate(self, record: BaseModel | dict) -> BaseModel:
+        return record if isinstance(record, self.Record) else self.Record.model_validate(record)
+
+    def load_record(self, payload: dict) -> BaseModel:
+        return self.Record.model_validate(payload)
+
     def check(self, ctx: Context) -> list[CheckResult]:
-        """Live smoke test; sources with several targets override it to report each."""
-        count = sum(1 for _ in self.fetch(ctx))
-        return [CheckResult(self.instance_name, count > 0, f"{count} items")]
+        """Live smoke test per target, plus schema drift: fields seen that the Record lacks."""
+        results = []
+        for target in self.targets():
+            try:
+                records = [self.validate(r) for r in self.fetch_target(target, ctx)]
+                undeclared = sorted({k for r in records for k in (r.model_extra or {})})
+                detail = f"{len(records)} records"
+                if undeclared:
+                    detail += f"; undeclared fields: {', '.join(undeclared)}"
+                results.append(CheckResult(target, bool(records), detail))
+            except Exception as exc:
+                results.append(CheckResult(target, False, str(exc)[:200]))
+        return results
 
 
 class Stage(Plugin):
     # Pure stages (no store writes, no dropping) also run in `opp collect --dry-run`.
-    preview: ClassVar[bool] = False
+    dry_run: ClassVar[bool] = False
 
     def run(self, items: list[Item], ctx: Context) -> list[Item]:
         raise NotImplementedError

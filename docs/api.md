@@ -1641,7 +1641,8 @@ curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8080/schema'
       "down": "bad suggestion (teaches the ranker)",
       "saved": "keep for later (sets status)",
       "applied": "you applied (sets status)",
-      "dismissed": "hide it (sets status)"
+      "dismissed": "hide it (sets status)",
+      "new": "put it back as if untouched (undo; sets status)"
     },
     "verdicts": {
       "eligible": "nothing stands in the way",
@@ -1941,16 +1942,16 @@ curl 'http://127.0.0.1:8080/health'
       "last_success": "2026-11-06T08:00:00Z",
       "last_count": 3,
       "last_error": null,
-      "items": 3,
       "flagged": false,
+      "items": 3,
       "interval_s": null
     },
     "recurring": {
       "last_success": "2026-11-06T08:00:00Z",
       "last_count": 3,
       "last_error": null,
-      "items": 3,
       "flagged": false,
+      "items": 3,
       "interval_s": null
     }
   },
@@ -2283,14 +2284,14 @@ Everything known about one opportunity.
 
 | Field | Type | Meaning |
 |---|---|---|
-| `label` | `up` \| `down` \| `new` \| `saved` \| `applied` \| `dismissed` | The label given |
+| `label` | `up` \| `down` \| `saved` \| `applied` \| `dismissed` \| `new` | The label given |
 | `at` | string | When you gave it (UTC) |
 
 ### LabelIn
 
 | Field | Type | Meaning |
 |---|---|---|
-| `label` | `up` \| `down` \| `new` \| `saved` \| `applied` \| `dismissed` | up/down: good or bad suggestion (teaches the ranker). saved, applied, dismissed: set the item's status; dismissed hides it. new: put it back as if untouched (undo) |
+| `label` | `up` \| `down` \| `saved` \| `applied` \| `dismissed` \| `new` | up/down: good or bad suggestion (teaches the ranker). saved, applied, dismissed: set the item's status; dismissed hides it. new: put it back as if untouched (undo) |
 
 ### LabelResult
 

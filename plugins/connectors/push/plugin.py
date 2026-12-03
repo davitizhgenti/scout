@@ -4,16 +4,13 @@ from __future__ import annotations
 
 from typing import Iterable
 
-from opp.core.feed import Feed
-from opp.core.item import Item
-from opp.core.plugin import Context
-from opp.core.registry import source
+from opp.core.sdk import Context, Item, Source, source
 
 from .schema import Record
 
 
 @source("push")
-class Push(Feed):
+class Push(Source):
     Record = Record
 
     def fetch_target(self, target: str, ctx: Context) -> Iterable[Record]:

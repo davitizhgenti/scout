@@ -19,8 +19,10 @@ Dependencies point inward only, and `tests/test_boundaries.py` checks every impo
 | Layer | May import |
 |---|---|
 | `opp` | nothing from `plugins` or `sources` |
-| connectors, stages, formats | `opp` only |
-| sources | `opp` and the **one connector they declare** (never stages, formats or other sources) |
+| sources, connectors, stages, formats | `opp.core.sdk` only, and never another plugin |
+
+A source names its connector in `plugin.yaml`; the engine hands it that connector's tools (its `provides:`) as
+`self.connector`, so `self.connector.JsonReader(...)` replaces an import.
 
 This is what makes the system modular: deleting a source folder, swapping a stage or adding a format touches nothing else.
 All plugins are found by path at start-up (`sources_dir` and `plugins_dir` in [pipeline.yaml](configuration.md)), so the
@@ -74,12 +76,12 @@ A [source](plugins.md#writing-a-source) is a thin layer over a connector's *Read
 
 ```python
 @source("himalayas")
-class Himalayas(Feed):
+class Himalayas(Source):
     Record = Record                       # schema.py: every field the site provides, each described
 
     def reader(self):                     # how it is read: a connector
-        return JsonReader(API, params={"q": self.params.query}, items="jobs",
-                          page_param="page", total_key="totalCount", max_pages=self.params.pages)
+        return self.connector.JsonReader(API, params={"q": self.params.query}, items="jobs",
+                                         page_param="page", total_key="totalCount", max_pages=self.params.pages)
 
     def to_item(self, r: Record) -> Item: # what it means: a pure mapping to the normalised Item
         ...

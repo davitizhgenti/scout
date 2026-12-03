@@ -73,6 +73,7 @@ What `/corpus/items` and `/feeds/{feed}/items` return for every opportunity, wha
 | saved | keep for later (sets status) |
 | applied | you applied (sets status) |
 | dismissed | hide it (sets status) |
+| new | put it back as if untouched (undo; sets status) |
 
 ## Verdicts
 

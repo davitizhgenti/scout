@@ -7,10 +7,7 @@ from typing import Iterable
 
 from pydantic import BaseModel, Field
 
-from opp.core.feed import Feed
-from opp.core.item import Item
-from opp.core.plugin import Context, Reader
-from opp.core.registry import source
+from opp.core.sdk import Context, Item, Reader, Source, source
 
 from .newsletter import split_newsletter
 from .reader import MailboxReader
@@ -18,7 +15,7 @@ from .schema import Record
 
 
 @source("mailbox")
-class Mailbox(Feed):
+class Mailbox(Source):
     Record = Record
 
     class Params(BaseModel):

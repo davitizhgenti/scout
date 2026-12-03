@@ -14,7 +14,7 @@ from urllib.parse import urljoin
 
 from selectolax.lexbor import LexborHTMLParser, LexborNode
 
-from opp.core.plugin import Context
+from opp.core.sdk import Context
 
 Via = Literal["direct", "solver"]
 

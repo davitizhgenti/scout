@@ -1,18 +1,17 @@
-"""Everything the engine knows about its sources and items, assembled for the details API.
+"""Everything the engine knows about its plugins, sources and items, assembled for the API and the CLI.
 
-Kept separate from api.py so the HTTP layer stays thin and this can be tested (and reused by the
-CLI) without a web server.
+Kept apart from the HTTP layer so it can be tested and reused without a web server.
 """
 
 from __future__ import annotations
 
 import os
+import re
 from typing import Any
 
 from pydantic import BaseModel, TypeAdapter
 
 from opp.core import registry
-from opp.core.docs import model_rows
 from opp.core.item import Item, to_iso
 from opp.core.pipeline import Config, PluginSpec
 from opp.core.store import FeedQuery, Store
@@ -20,6 +19,27 @@ from opp.core.vocab import vocabularies
 
 EMPTY_RUNS_FLAG = 3
 SAMPLE = 500       # records looked at for fill rates
+
+
+def type_name(annotation: Any) -> str:
+    if annotation is None or annotation is type(None):
+        return "none"
+    name = getattr(annotation, "__name__", None)
+    if name and not getattr(annotation, "__args__", None):
+        return name
+    text = str(annotation).replace("typing.", "").replace("datetime.", "").replace("<class '", "").replace("'>", "")
+    text = re.sub(r"\b(?:opp_sources|opp_plugins)(?:\.\w+)*\.(\w+)", r"\1", text)   # nested schema classes by name
+    return text.replace("NoneType", "none")
+
+
+def model_rows(model: type[BaseModel]) -> list[tuple[str, str, str, str]]:
+    return [(name, type_name(f.annotation), "yes" if f.is_required() else "no", f.description or "")
+            for name, f in model.model_fields.items()]
+
+
+def users_of(connector: str) -> list[str]:
+    return [n for n in registry.names("source")
+            if getattr(registry.get("source", n), "manifest", None) and registry.get("source", n).manifest.connector == connector]
 
 
 def is_empty(value: Any) -> bool:
@@ -55,17 +75,20 @@ class Catalog:
             found = [PluginSpec(kind="source", use="push", name="ingest", params={})]
         return found
 
-    def instance_status(self, spec: PluginSpec) -> dict[str, Any]:
-        runs = self.store.runs(f"source:{spec.name}", limit=EMPTY_RUNS_FLAG)
-        flagged = len(runs) == EMPTY_RUNS_FLAG and all(not r["ok"] or not r["count"] for r in runs)
+    def health(self, name: str, counts: dict[str, int] | None = None) -> dict[str, Any]:
+        """How one configured source entry is doing. `flagged`: its last few runs all failed or found nothing."""
+        runs = self.store.runs(f"source:{name}", limit=EMPTY_RUNS_FLAG)
         return {
-            "name": spec.name, "every": spec.every, "params": spec.params,
-            "last_success": to_iso(self.store.last_success(f"source:{spec.name}")),
+            "last_success": to_iso(self.store.last_success(f"source:{name}")),
             "last_count": runs[0]["count"] if runs else None,
             "last_error": runs[0]["error"] if runs and not runs[0]["ok"] else None,
-            "flagged": flagged, "records": self.store.count_source_records(spec.name),
-            "items": self.store.item_counts_by_source().get(spec.name, 0),
+            "flagged": len(runs) == EMPTY_RUNS_FLAG and all(not r["ok"] or not r["count"] for r in runs),
+            "items": (counts if counts is not None else self.store.item_counts_by_source()).get(name, 0),
         }
+
+    def instance_status(self, spec: PluginSpec) -> dict[str, Any]:
+        return {"name": spec.name, "every": spec.every, "params": spec.params, **self.health(spec.name),
+                "records": self.store.count_source_records(spec.name)}
 
     def summary(self, plugin: str) -> dict[str, Any]:
         cls = registry.get("source", plugin)
@@ -116,7 +139,6 @@ class Catalog:
 
     def plugins(self, kind: str | None = None) -> dict[str, list[dict[str, Any]]]:
         """Every reusable plugin with its manifest and parameters; connectors also list their users."""
-        from opp.core.docs import users_of
         out: dict[str, list[dict[str, Any]]] = {}
         groups = {"connectors": ("source", self.plugin_names("connector")),
                   "stages": ("stage", registry.names("stage")), "formats": ("format", registry.names("format"))}

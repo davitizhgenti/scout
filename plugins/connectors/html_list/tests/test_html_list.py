@@ -15,7 +15,7 @@ def html_list(**params):
 def test_direct(web, ctx):
     web.routes["example.test/programmes"] = source_fixture(__file__, "results_page.html")
     feed = html_list(kind="research", org="ETH")
-    records = list(feed.fetch(ctx))
+    records = list(feed.records(ctx))
     assert [r.title for r in records] == ["Bachelor Thesis: Limit Order Book Modelling", "Summer Internship in Optimization"]
     assert records[0].link == "https://example.test/app/aaa-111" and records[0].page == PAGE      # relative link resolved
     items = [feed.to_item(r) for r in records]
@@ -29,10 +29,10 @@ def test_through_the_solver(web, ctx):
     web.routes["solver.test"] = lambda r: httpx.Response(200, json={"status": "ok", "solution": {
         "status": 200, "response": source_fixture(__file__, "results_page.html")}})
     web.routes["example.test"] = httpx.Response(403, text="Just a moment...")      # direct access is blocked
-    assert len(list(html_list(via="solver").fetch(ctx))) == 2
+    assert len(list(html_list(via="solver").records(ctx))) == 2
     direct = html_list()
     with pytest.raises(RuntimeError, match="every target failed"):
-        list(direct.fetch(ctx))
+        list(direct.records(ctx))
     assert "403" in direct.check(ctx)[0].detail
 
 
@@ -40,5 +40,5 @@ def test_flags_a_blocked_or_changed_page(web, ctx):
     web.routes["example.test/programmes"] = "<html><title>Just a moment...</title></html>"
     feed = html_list()
     with pytest.raises(RuntimeError, match="every target failed"):
-        list(feed.fetch(ctx))
+        list(feed.records(ctx))
     assert "matched nothing" in feed.check(ctx)[0].detail

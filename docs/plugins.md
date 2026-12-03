@@ -29,8 +29,9 @@ then replace the example with the real thing, run `opp docs`, and `pytest <folde
 2. **Record a real response.** `fixtures/` holds a trimmed copy of what the site actually sent, and the tests replay it
    offline. Don't invent fixtures: the first live `opp check` of an invented one always finds a difference.
 3. **Document every parameter** with `Field(description=...)`. What a user can put in `pipeline.yaml` must be explained.
-4. **Dependencies point inward.** A source imports `opp` and its one declared connector; connectors, stages and formats
-   import only `opp`. [`tests/test_boundaries.py`](architecture.md#layers-and-the-dependency-rule) fails otherwise.
+4. **Plugins are independent.** Every plugin imports only `opp.core.sdk` from the engine and never another plugin; a source
+   gets its declared connector's Readers as `self.connector`. [`tests/test_boundaries.py`](architecture.md#layers-and-the-dependency-rule)
+   fails otherwise.
 5. **Stay pure where it says pure.** `to_item()` does no network and reads no clock.
 
 ## Writing a source
@@ -69,7 +70,7 @@ All manifest fields:
 | `status` | all | `stable`, or `experimental` until checked against live responses with `opp check`. |
 | `homepage` | source, connector | The site's address. |
 | `access` | source, connector | `api`, `rss`, `html`, `email`, `file` or `push`. |
-| `connector` | source | The connector it builds on; the boundary test checks that it imports no other. |
+| `connector` | source | The connector it builds on; its `provides` are handed to the source as `self.connector`. |
 | `provides` | connector | Names of the objects a connector offers sources (`JsonReader`...); checked to exist. |
 | `auth_env` | source, connector | Environment variables it needs. |
 | `rate_limit` | source, connector | The site's published limit, if any. |
@@ -91,7 +92,7 @@ All manifest fields:
 
 ```python
 from pydantic import Field
-from opp.core.feed import Record as Base
+from opp.core.sdk import Record as Base
 
 class Record(Base):
     """One job from `GET /jobs/api/search?q=...`."""
@@ -111,7 +112,7 @@ class Record(Base):
 
 ```python
 @source("himalayas")
-class Himalayas(Feed):
+class Himalayas(Source):
     Record = Record
 
     class Params(BaseModel):
@@ -119,15 +120,16 @@ class Himalayas(Feed):
         pages: int = Field(3, description="Maximum result pages to read (20 jobs each)")
 
     def reader(self) -> Reader:
-        return JsonReader(API, params={"q": self.params.query}, items="jobs",
-                          page_param="page", total_key="totalCount", max_pages=self.params.pages)
+        return self.connector.JsonReader(API, params={"q": self.params.query}, items="jobs",
+                                         page_param="page", total_key="totalCount", max_pages=self.params.pages)
 
     def to_item(self, r: Record) -> Item:
         return Item.new(url=r.guid, title=r.title, source="himalayas", org=r.companyName, remote=True,
                         kind="job", description=r.description, deadline=from_timestamp(r.expiryDate))
 ```
 
-- `reader()` returns a connector Reader; the framework supplies `targets()`, per-target failure isolation (a failing board is
+- `reader()` returns a Reader from the connector named in `plugin.yaml`, reached as `self.connector.<Name>` (a source never
+  imports another plugin; everything it needs from the engine comes from `opp.core.sdk`). The framework supplies `targets()`, per-target failure isolation (a failing board is
   logged and skipped; the source fails only if all fail), validation against `Record`, and the drift report. A source whose
   reading is unusual can instead override `targets()` and `fetch_target()`.
 - `to_item()` maps **one native record to one Item**. Use `self.instance_name` for `Item.source` when the plugin can run
@@ -149,7 +151,7 @@ def test_expiry_becomes_the_deadline(web, ctx):
     web.routes["himalayas.app/jobs/api/search"] = source_fixture(__file__, "search.json")
     cls = registry.get("source", "himalayas")
     feed = cls(cls.Params())
-    items = [feed.to_item(r) for r in feed.fetch(ctx)]
+    items = [feed.to_item(r) for r in feed.records(ctx)]
     assert items[0].deadline is not None
 ```
 
@@ -172,9 +174,9 @@ with no code (the stored record is then free-form). For anything you rely on, wr
 
 ### Writing a connector
 
-`opp new-plugin connector my_reader` creates `plugins/connectors/my_reader/` with a `reader.py` (the Reader, importable by
-sources as `opp_plugins.connectors.my_reader.reader`), a `schema.py` and `plugin.py` for the generic plugin, a manifest whose
-`provides:` names what you export, and a test. A connector must import only `opp`.
+`opp new-plugin connector my_reader` creates `plugins/connectors/my_reader/` with a `reader.py` (the Reader, which sources that
+declare the connector receive as `self.connector.<Name>`), a `schema.py` and `plugin.py` for the generic plugin, a manifest
+whose `provides:` names what you export, and a test. A connector imports only `opp.core.sdk`.
 
 ## Writing a stage
 
@@ -194,7 +196,7 @@ class TagInterns(Stage):
 `plugin.yaml` says `reads: [title]` and `writes: [tags]`. The contract test runs the stage on sample items and **fails if it
 changes any other field**; if it removes or merges items set `drops_items: true`. A stage receives the batch and a `Context`
 (`ctx.http`, `ctx.store` for reading existing items and labels, `ctx.device`, `ctx.log`, `ctx.profile`). It never calls another
-stage. A stage that learns defines `fit(ctx)` and sets `learns: true`; the weekly train job calls it. Set `preview = True` on
+stage. A stage that learns defines `fit(ctx)` and sets `learns: true`; the weekly train job calls it. Set `dry_run = True` on
 a pure stage (no store writes, no dropping) to have `opp collect --dry-run` run it.
 
 ## Writing a format

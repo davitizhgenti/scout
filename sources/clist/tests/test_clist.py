@@ -20,7 +20,7 @@ def env(monkeypatch):
 def test_filters_to_wanted_resources_and_authenticates(web, ctx, env):
     web.routes["clist.by/api/v4/contest"] = json.loads(source_fixture(__file__, "contests.json"))
     feed = clist(resources=["atcoder.jp"])
-    records = list(feed.fetch(ctx))
+    records = list(feed.records(ctx))
     assert [r.event for r in records] == ["AtCoder Beginner Contest 999"]
     assert web.requests[0].headers["authorization"] == "ApiKey u:k"
     item = feed.to_item(records[0])
@@ -30,5 +30,5 @@ def test_filters_to_wanted_resources_and_authenticates(web, ctx, env):
 def test_needs_credentials(ctx, monkeypatch):
     monkeypatch.delenv("CLIST_USERNAME", raising=False)
     with pytest.raises(RuntimeError, match="every target failed"):
-        list(clist().fetch(ctx))
+        list(clist().records(ctx))
     assert "CLIST_USERNAME" in clist().check(ctx)[0].detail
