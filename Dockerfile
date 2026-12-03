@@ -27,7 +27,7 @@ RUN pip install .
 COPY plugins /plugins
 COPY sources /sources
 COPY config /opt/opportunity/config-default
-COPY deploy/container/entrypoint.sh /usr/local/bin/opportunity-entrypoint
+COPY deploy/entrypoint.sh /usr/local/bin/opportunity-entrypoint
 ENTRYPOINT ["opportunity-entrypoint"]
 
 FROM base AS core

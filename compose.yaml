@@ -1,62 +1,69 @@
+# The whole service as one compose project: the page and API, the worker, and FlareSolverr.
+# Works with `docker compose` and `podman compose` (hostd's compose runner; see deploy/hostd/install.sh).
+#
+#   cp .env.example .env                 # your contact address (and secrets for optional sources)
+#   docker compose up -d --build         # then browse to http://<machine>:8480/
+#   docker compose -f compose.yaml -f compose.gpu.yaml up -d --build      # the worker on an NVIDIA card
+#
+# State lives in named volumes: config (seeded from the defaults on the first start, then yours to edit), data (the core
+# database, every source's database in data/sources/, backups) and models. The page has no login (`OPP_AUTH: none`):
+# keep the port on a private network.
 services:
+  web:
+    build: {context: ., target: core}
+    image: localhost/opportunity:web
+    command: ["opp", "serve", "--host", "0.0.0.0", "--port", "8480"]
+    restart: unless-stopped
+    ports:
+      - "${OPP_PORT:-8480}:8480"
+    environment:
+      OPP_AUTH: ${OPP_AUTH:-none}
+      OPP_CONTACT: ${OPP_CONTACT:?set OPP_CONTACT (in .env) to a contact address}
+      TZ: ${TZ:-UTC}
+    volumes:
+      - config:/config
+      - data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import sys, urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8480/healthz', timeout=4).status == 200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+
   worker:
     build:
       context: .
       target: ml
       args:
-        TORCH_INDEX: https://download.pytorch.org/whl/cu126
-    command: opp run
-    env_file: .env
+        TORCH_INDEX: https://download.pytorch.org/whl/cpu
+    image: localhost/opportunity:worker
+    command: ["opp", "run"]
+    restart: unless-stopped
+    depends_on:
+      - solver
     environment:
-      TZ: Europe/Sofia
+      OPP_AUTH: ${OPP_AUTH:-none}
+      OPP_CONTACT: ${OPP_CONTACT:?set OPP_CONTACT (in .env) to a contact address}
+      OPP_SOLVER: http://solver:8191/v1
       HF_HOME: /models
+      TZ: ${TZ:-UTC}
+      IMAP_HOST: ${IMAP_HOST:-}              # only for the optional mailbox source
+      IMAP_USER: ${IMAP_USER:-}
+      IMAP_PASSWORD: ${IMAP_PASSWORD:-}
+      CLIST_USERNAME: ${CLIST_USERNAME:-}    # only for the optional clist source
+      CLIST_API_KEY: ${CLIST_API_KEY:-}
     volumes:
+      - config:/config
       - data:/data
       - models:/models
-      - ./config:/config:ro
-      - ./plugins:/plugins:ro
-      - ./sources:/sources:ro
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              count: 1
-              capabilities: [gpu]
-    restart: unless-stopped
 
-  api:
-    build:
-      context: .
-      target: core
-    command: opp serve --host 0.0.0.0 --port 8080
-    environment:
-      TZ: Europe/Sofia
-    volumes:
-      - data:/data
-      - ./config:/config:ro
-      - ./plugins:/plugins:ro
-      - ./sources:/sources:ro
-    ports:
-      - "127.0.0.1:8080:8080"
-    restart: unless-stopped
-
-  flaresolverr:                    # optional: docker compose --profile solver up
+  solver:                                    # FlareSolverr: only the SIROP search needs it; reached by name, never published
     image: ghcr.io/flaresolverr/flaresolverr:latest
-    profiles: [solver]
+    restart: unless-stopped
     environment:
       LOG_LEVEL: info
-      TZ: Europe/Sofia
-    restart: unless-stopped        # internal only: the worker reaches it at http://flaresolverr:8191/v1
-
-  changedetection:                 # optional: docker compose --profile watch up
-    image: ghcr.io/dgtlmoon/changedetection.io
-    profiles: [watch]
-    volumes:
-      - cd-data:/datastore
-    restart: unless-stopped
 
 volumes:
+  config:
   data:
   models:
-  cd-data:

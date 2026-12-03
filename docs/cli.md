@@ -57,7 +57,7 @@ opp serve [-h] [--host HOST] [--port PORT]
 | Argument | Meaning |
 |---|---|
 | `--host` | address to bind (default: $OPP_HOST, else 127.0.0.1) Default: `127.0.0.1`. |
-| `--port` | port (default: $OPP_PORT, else 8080) Default: `8080`. |
+| `--port` | port (default: $OPP_PORT, else 8480) Default: `8480`. |
 
 ### `opp collect`
 

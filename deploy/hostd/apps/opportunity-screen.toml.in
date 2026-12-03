@@ -1,4 +1,0 @@
-# The page on the connected screen, in hostd's kiosk browser. Optional: the page is also at http://<machine>:@PORT@/
-name     = "Opportunities"
-runner   = { type = "url", url = "http://127.0.0.1:@PORT@/" }
-requires = ["opportunity-web"]

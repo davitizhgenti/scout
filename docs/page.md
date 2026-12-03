@@ -1,7 +1,7 @@
 # The web page
 
-The engine serves a page at its own address, `http://<machine>:8480/` in the hostd installation, `http://127.0.0.1:8080/` with
-`opp serve`. It has no login: **anyone who can reach the address can read it and change your interests**, so keep it on a home
+The engine serves a page at its own address, `http://<machine>:8480/` (with `opp serve` on its own, `http://127.0.0.1:8480/`).
+It has no login: **anyone who can reach the address can read it and change your interests**, so keep it on a home
 network, a VPN or a tailnet (see [Hosting](hostd.md#the-network-boundary)). It is one file with no dependencies and no outside
 requests, and it works on a phone.
 

@@ -22,7 +22,7 @@ naming the entry, then makes a live request per source.
 |---|---|---|
 | `device` | `auto` | `auto` (use CUDA if available), `cuda` or `cpu`. Only matters for the ML stages. |
 | `contact` | `$OPP_CONTACT` | An address put in the User-Agent of every request, so a site can reach you. `$OPP_CONTACT` overrides it, so the address can be kept out of the file (a hostd secret, say). |
-| `solver` | none | Address of a [FlareSolverr](operations.md#flaresolverr-cloudflare-protected-pages) instance, e.g. `http://flaresolverr:8191/v1`. Only sources that need it use it. `$OPP_SOLVER` overrides it. |
+| `solver` | none | Address of a [FlareSolverr](operations.md#flaresolverr-cloudflare-protected-pages) instance, e.g. `http://solver:8191/v1`. Only sources that need it use it. `$OPP_SOLVER` overrides it. |
 | `sources_dir` | `sources` | Folder of source plugins (`$OPP_SOURCES` overrides). Relative paths are from the project root. |
 | `plugins_dir` | `plugins` | Folder holding `connectors/`, `stages/`, `formats/` (`$OPP_PLUGINS` overrides). |
 | `feeds_dir` | `config/feeds` | One YAML file per feed: what a person or interest wants. `$OPP_FEEDS` overrides. |
@@ -183,7 +183,7 @@ Put these in `.env` (copy `.env.example`); Docker Compose loads it, and for a lo
 | `OPP_AUTH` | the API | `tokens` or `none`; overrides `auth:`. A service manager sets it so the file stays the same everywhere. |
 | `OPP_SOLVER` | solver sources | FlareSolverr address; overrides `solver:`. |
 | `OPP_SOURCES`, `OPP_PLUGINS` | startup | Plugin folders; override `sources_dir` and `plugins_dir`. |
-| `OPP_HOST`, `OPP_PORT` | `opp serve` | Bind address and port (default `127.0.0.1:8080`). |
+| `OPP_HOST`, `OPP_PORT` | `opp serve` | Bind address and port (default `127.0.0.1:8480`). |
 | `IMAP_HOST`, `IMAP_USER`, `IMAP_PASSWORD` | [mailbox](reference/connectors/mailbox.md) | A dedicated mailbox folder. Use an **app password**; the connector reads one folder read-only and never marks mail as read. The password variable's name is the `password_env` parameter. |
 | `CLIST_USERNAME`, `CLIST_API_KEY` | [clist](reference/sources/clist.md) | Free CLIST.by API key. |
 | `HF_HOME` | ML stages | Where models are cached (a volume in Docker). |

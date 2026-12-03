@@ -86,7 +86,7 @@ Set `model: rules` to never use it, or `model: learned` to always use it.
 ## Reading a score
 
 ```bash
-curl 'http://127.0.0.1:8080/feeds/<feed>/items/<id>'     # why: relevance, taxonomy, urgency, kind, trust, rules_score, scorer, terms, features
+curl 'http://127.0.0.1:8480/feeds/<feed>/items/<id>'     # why: relevance, taxonomy, urgency, kind, trust, rules_score, scorer, terms, features
 ```
 
 `why.terms` lists the keywords that matched, `why.org_prior` the organisation prior, `why.scorer` which scorer is live, and

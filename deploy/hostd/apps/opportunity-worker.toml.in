@@ -1,8 +1,0 @@
-# Fetches every source on its timer, processes what is new, trains and backs up. Run exactly one.
-# It needs the GPU's driver on the host (the NVIDIA add-on) and nothing else: no container, no passthrough.
-name    = "Opportunities (worker)"
-runner  = { type = "process", command = ["sh", "-c", "cd '@HOME_DIR@' && exec .venv/bin/opp run"] }
-restart = "always"
-autostart = true
-@REQUIRES@
-env = { OPP_CONFIG = "@HOME_DIR@/config/pipeline.yaml", OPP_DATA = "@DATA_DIR@", OPP_AUTH = "none", OPP_CONTACT = "{secret:opp-contact}", HF_HOME = "@MODELS_DIR@", @SOLVER_ENV@TZ = "@TZ@" }

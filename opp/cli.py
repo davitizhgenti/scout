@@ -35,7 +35,7 @@ def build_parser() -> argparse.ArgumentParser:
                 "Serves the API (see docs/api.md) with uvicorn. It binds to 127.0.0.1 by default; reach it from "
                 "other devices over a VPN rather than opening a port.")
     serve.add_argument("--host", default=os.environ.get("OPP_HOST", "127.0.0.1"), help="address to bind (default: $OPP_HOST, else 127.0.0.1)")
-    serve.add_argument("--port", type=int, default=int(os.environ.get("OPP_PORT", "8080")), help="port (default: $OPP_PORT, else 8080)")
+    serve.add_argument("--port", type=int, default=int(os.environ.get("OPP_PORT", "8480")), help="port (default: $OPP_PORT, else 8480)")
     collect = cmd("collect", "run one source now",
                   "Fetches one configured source and stores its native records in its own database (data/sources/). Run `opp process` "
                   "afterwards to turn new records into items.")

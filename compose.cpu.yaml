@@ -1,9 +1,0 @@
-# CPU-only override (phase 1, or a host without the NVIDIA toolkit):
-#   docker compose -f compose.yaml -f compose.cpu.yaml up -d
-# The worker runs the rules-only core image; `device: auto` falls back to cpu.
-services:
-  worker:
-    build:
-      target: core
-      args: !reset {}
-    deploy: !reset {}

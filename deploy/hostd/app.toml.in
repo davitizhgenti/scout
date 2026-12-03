@@ -1,0 +1,12 @@
+# The project's compose.yaml as one hostd app. install.sh fills in the port and the time zone, and puts the compose file
+# beside this one.
+name      = "Opportunities"
+runner    = { type = "compose", file = "opportunity/compose.yaml" }
+restart   = "always"
+autostart = true
+env       = { OPP_CONTACT = "{secret:opp-contact}", OPP_PORT = "@PORT@", TZ = "@TZ@" }
+@STATUS@
+
+[health]
+http  = "http://127.0.0.1:@PORT@/healthz"
+start = "120s"

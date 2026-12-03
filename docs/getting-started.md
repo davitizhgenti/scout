@@ -25,7 +25,7 @@ All commands read `config/pipeline.yaml` and keep data in `./data` (see the [com
 .venv/bin/opp check              # validate the config; make one live request per source target
 .venv/bin/opp collect greenhouse # fetch one source into data/sources/greenhouse.db
 .venv/bin/opp process            # clean and merge raw records into the shared corpus, then update every feed
-.venv/bin/opp serve              # the API on http://127.0.0.1:8080  (interactive docs at /docs)
+.venv/bin/opp serve              # the API on http://127.0.0.1:8480  (interactive docs at /docs)
 ```
 
 `opp check` should end with `N/N checks passed`. Anything that fails tells you why (a changed board name, a missing key).
@@ -39,11 +39,11 @@ Then look at the result. Run the API in open mode (`OPP_AUTH=none`, for one pers
 [web page](page.md) in a browser:
 
 ```bash
-OPP_AUTH=none .venv/bin/opp serve        # then browse to http://127.0.0.1:8080/
+OPP_AUTH=none .venv/bin/opp serve        # then browse to http://127.0.0.1:8480/
 ```
 
 It lists every feed's opportunities, lets you [define your interests](interests.md) with a live preview, and shows what the server is
-doing. Until you create a feed there is only the shared corpus (`curl 'http://127.0.0.1:8080/corpus/items?limit=5'`).
+doing. Until you create a feed there is only the shared corpus (`curl 'http://127.0.0.1:8480/corpus/items?limit=5'`).
 `/sources/{name}/records` shows every record each source fetched.
 
 ## Create a feed: tell it who you are and what you want
@@ -83,7 +83,7 @@ Send the feed's token as a bearer token (on `GET`, `?token=` also works, for cal
 
 ```bash
 TOKEN=opp_...                                    # from `opp feed token NAME`
-FEED=http://127.0.0.1:8080/feeds/quant-internships
+FEED=http://127.0.0.1:8480/feeds/quant-internships
 
 # What is new since this morning
 curl -H "Authorization: Bearer $TOKEN" "$FEED/items?since=2026-11-06T06:00:00Z"
@@ -102,7 +102,7 @@ curl -H "Authorization: Bearer $TOKEN" "$FEED/explain/<id>"
 curl -X POST -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' -d '{"label": "applied"}' "$FEED/items/<id>/label"
 
 # A calendar of deadlines: subscribe your calendar app to
-#   http://<server>:8080/feeds/quant-internships/items?format=ics&min_score=0.5&token=<token>
+#   http://<server>:8480/feeds/quant-internships/items?format=ics&min_score=0.5&token=<token>
 ```
 
 For one person on one machine, `auth: none` in `pipeline.yaml` removes the tokens.
@@ -115,9 +115,8 @@ a private address.
 
 ```bash
 cp .env.example .env                                       # contact address, secrets
-docker compose up -d                                       # worker (GPU) + API on 127.0.0.1:8080
-docker compose -f compose.yaml -f compose.cpu.yaml up -d   # no GPU / no NVIDIA toolkit
-docker compose --profile solver up -d                      # also start FlareSolverr for SIROP
+docker compose up -d --build                               # the page and API on port 8480, the worker, FlareSolverr
+docker compose -f compose.yaml -f compose.gpu.yaml up -d --build      # the worker on an NVIDIA card
 ```
 
 More in [Operations](operations.md).

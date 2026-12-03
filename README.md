@@ -22,7 +22,7 @@ python -m venv .venv && .venv/bin/pip install -e ".[dev]"     # add ,ml for the 
 .venv/bin/opp check                  # validate config, confirm every source answers
 .venv/bin/opp collect greenhouse     # or any source name; --dry-run to preview
 .venv/bin/opp process                # run the stages over new raw records
-.venv/bin/opp serve                  # http://127.0.0.1:8080/  (API docs at /docs)
+.venv/bin/opp serve                  # http://127.0.0.1:8480/  (API docs at /docs)
 .venv/bin/opp run                    # the worker: scheduler, sources, process, train, backup
 ```
 
@@ -33,9 +33,9 @@ Data goes to `./data` (`--data` or `$OPP_DATA`); config is read from
 
 ```bash
 cp .env.example .env                                   # contact address and secrets
-docker compose up -d                                   # GPU worker + CPU api
-docker compose -f compose.yaml -f compose.cpu.yaml up -d   # no GPU / no NVIDIA toolkit
-docker compose --profile watch up -d                   # also start changedetection.io
+docker compose up -d --build                           # page and API on :8480, worker, FlareSolverr
+docker compose -f compose.yaml -f compose.gpu.yaml up -d --build   # the worker on an NVIDIA card
+deploy/hostd/install.sh --contact you@example.org --gpu   # the same project as one hostd app
 ```
 
 ## Using a feed
@@ -44,14 +44,14 @@ Each feed (`config/feeds/<name>.yaml`) is served at `/feeds/<name>/items`. With 
 feed's token, from `opp feed token <name>`; with `auth: none` no token is needed.
 
 ```bash
-F=localhost:8080/feeds/quant-internships/items
+F=localhost:8480/feeds/quant-internships/items
 curl "$F?since=2026-10-24T06:00:00Z"
 curl "$F?kind=internship&kind=competition&due_within=30"
 curl "$F?q=market%20making&sort=deadline"
 curl "$F?tag=eligible"                                     # nothing in the way
 curl "$F?kind=internship&tag=needs_visa&not_tag=outside_region"   # Europe, needs sponsorship
 curl -X POST "$F/<id>/label" -H 'content-type: application/json' -d '{"label": "applied"}'
-curl -X POST localhost:8080/ingest -H 'content-type: application/json' \
+curl -X POST localhost:8480/ingest -H 'content-type: application/json' \
      -d '{"url": "https://example.org/program", "title": "Some Program", "source": "watch:example"}'
 # calendar: $F?format=ics&min_score=0.5&token=...   feed reader: ?format=atom
 ```
@@ -146,8 +146,8 @@ opp check                                      # live: every source answers; rep
 
 A source can load pages through [FlareSolverr](https://github.com/FlareSolverr/FlareSolverr)
 (`via: solver`): it opens the page in a real browser, waits out the Cloudflare challenge
-and returns the HTML. Start it with `docker compose --profile solver up -d`, set
-`solver: http://flaresolverr:8191/v1` in `pipeline.yaml`, and describe the page with the
+and returns the HTML. Compose runs it as the `solver` service (`solver: http://solver:8191/v1`
+in `pipeline.yaml`); describe the page with the
 `html_list` source (CSS selectors). The `sirop_search` source uses it to read all public SIROP
 projects daily (one browser session, about 20 seconds). For a local run without Compose, start the
 container yourself and point at it: `OPP_SOLVER=http://127.0.0.1:8191/v1 opp collect sirop_search`.

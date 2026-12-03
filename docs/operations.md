@@ -9,35 +9,28 @@
 
 They share one SQLite database in WAL mode, so the API can read while the worker writes. Run exactly one worker.
 
-To run it as a service on a [hostd](hostd.md) machine, with the GPU, use `deploy/hostd/install.sh` (native) or
-`deploy/hostd/install-container.sh` (images): see [Hosting on hostd](hostd.md). The images are built by `deploy/container/build.sh`
-from the project's `Dockerfile` (targets `core` and `ml`); `deploy/container/compose.yaml` runs them with any compose tool.
+It runs as one compose project, [`compose.yaml`](#docker-compose), with any compose tool; on a [hostd](hostd.md) machine,
+`deploy/hostd/install.sh` runs that same project as one hostd app.
 
 ## Docker Compose
 
 ```bash
-cp .env.example .env                                       # your contact address and any secrets
-docker compose up -d                                       # worker with GPU + API on 127.0.0.1:8080
-docker compose -f compose.yaml -f compose.cpu.yaml up -d   # no GPU, no NVIDIA toolkit: the rules-only worker image
-docker compose --profile solver up -d                      # also FlareSolverr
-docker compose --profile watch up -d                       # also changedetection.io
+cp .env.example .env                                              # your contact address and any secrets
+docker compose up -d --build                                      # the page and API on port 8480, the worker, FlareSolverr
+docker compose -f compose.yaml -f compose.gpu.yaml up -d --build  # the worker on an NVIDIA card
 ```
 
-| Service | Image target | Notes |
+| Service | Image | Notes |
 |---|---|---|
-| `worker` | `ml` (torch for CUDA 12.6) | `opp run`; mounts `config`, `plugins` and `sources` read-only; `TZ` sets the job schedule's time zone; models are cached in the `models` volume (`HF_HOME`) |
-| `api` | `core` (no torch) | `opp serve`; published on **`127.0.0.1:8080` only** |
-| `flaresolverr` | upstream image | profile `solver`; reachable from the worker at `http://flaresolverr:8191/v1`; not published |
-| `changedetection` | upstream image | profile `watch`; see [page watches](#page-watches-and-pushing-items) |
+| `web` | `core` target (no torch) | `opp serve` on port **8480** (`OPP_PORT` changes the published port); health-checked on `/healthz` |
+| `worker` | `ml` target (CPU PyTorch; CUDA 12.6 with `compose.gpu.yaml`) | `opp run`; `TZ` sets the job schedule's time zone; models are cached in the `models` volume |
+| `solver` | FlareSolverr | reachable from the worker at `http://solver:8191/v1`; never published |
 
-Volumes: `data` (the database, backups), `models`, `cd-data`. Because `config/`, `plugins/` and `sources/` are mounted, **editing
-a config file or a plugin needs no rebuild**: restart the worker (`docker compose restart worker`). Rebuild
-(`docker compose build`) only when the engine (`opp/`) or the dependencies change.
-
-!!! warning "The shipped config expects FlareSolverr"
-    `pipeline.yaml` points `solver:` at `http://flaresolverr:8191/v1` and enables the SIROP search, which needs it. Without
-    `--profile solver` that source fails every run and is flagged in `/health` after three. Start the profile, or remove the
-    `sirop_search` entry.
+Volumes: `config` (seeded from the project's defaults on the first start, then yours: edit it with
+`docker compose exec web sh`, or mount a folder over `/config` instead), `data` (the core database, every source's database in
+`sources/`, backups) and `models`. The images carry `plugins/` and `sources/`; rebuild (`docker compose build`) after changing
+them or the engine. The images contain the project's default configuration, including its example profile, so do not publish
+them to a public registry as they are.
 
 ### The GPU (GTX 1050 Ti)
 
@@ -65,8 +58,8 @@ docker compose exec api opp feed token quant-internships     # a feed's token
 docker compose exec api opp feed token --admin               # the operator's: every feed, and /ingest
 ```
 
-`./config` is mounted read-only in the containers, so create and edit feed and profile files on the host
-(`opp feed new ...` there, or by hand); the worker picks them up on its next run.
+Feeds and profiles are easiest to change in the [web page](page.md); files in the `config` volume work too, and the worker
+picks them up on its next run.
 
 ## FlareSolverr: Cloudflare-protected pages
 
@@ -74,7 +67,8 @@ SIROP's search sits behind a Cloudflare challenge. [FlareSolverr](https://github
 opens the page in a real browser, waits out the challenge and returns the HTML. It is **opt-in per source** (`via: solver`, or a
 source that declares `requires_solver`) and used by no other source.
 
-- Start it (`--profile solver`) and set `solver:` (or `$OPP_SOLVER`, e.g. `http://localhost:8191/v1` for a local run).
+- Compose starts it as the `solver` service. For a local run without compose, start the container yourself and set `solver:`
+  (or `$OPP_SOLVER`, e.g. `http://localhost:8191/v1`).
 - It is slow (seconds per page, about two minutes for the whole SIROP run) and breaks whenever Cloudflare changes its checks. It
   cannot solve CAPTCHAs. Keep it to a few pages a day.
 - Stateful sites are read in one browser session (`PageLoader.session()`), which is destroyed afterwards even on errors.
@@ -84,12 +78,12 @@ If a solver source starts failing, `/health` flags it after three empty or faile
 
 ## Page watches and pushing items
 
-For pages with no API or feed (a firm's student page, a competition page), run [changedetection.io](https://github.com/dgtlmoon/changedetection.io)
-(`--profile watch`) and have it send a JSON webhook to `POST /ingest` when a page changes; the body must match the
+For pages with no API or feed (a firm's student page, a competition page), run a page watcher such as
+[changedetection.io](https://github.com/dgtlmoon/changedetection.io) and have it send a JSON webhook to `POST /ingest` when a page changes; the body must match the
 [ingest schema](api.md#post-ingest). A script can do the same:
 
 ```bash
-curl -X POST http://127.0.0.1:8080/ingest -H 'content-type: application/json' \
+curl -X POST http://127.0.0.1:8480/ingest -H 'content-type: application/json' \
      -d '{"url": "https://example.org/program", "title": "Some Program", "source": "watch:example"}'
 ```
 
@@ -104,7 +98,7 @@ items. Each feed's own run is recorded as the job `feed:<name>` (see `opp feeds`
 **HTTP 503** when the process job has not succeeded for 6 hours, so any uptime checker can watch it.
 
 ```bash
-curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8080/health      # 200 healthy, 503 stale
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8480/health      # 200 healthy, 503 stale
 ```
 
 `opp sources` shows the same per source with its stored records. The worker logs one line per source run, per processing run
