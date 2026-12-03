@@ -1,0 +1,19 @@
+tiers:
+  A:   # weight 3
+    [quantitative trader, quant research, quantitative research, quantitative developer,
+     quantitative analyst, trading intern, market making, derivatives, stochastic, options,
+     insight day, spring week, trading academy, datathon, prosperity, estimathon]
+  B:   # weight 2
+    [data science, machine learning, probability, statistics, econometrics, "c++",
+     time series, optimization, kaggle, codeforces, icpc, olympiad]
+  C:   # weight 1
+    [python, sql, finance, economics, research assistant, summer school, fellowship,
+     erasmus, isep, study abroad, exchange semester]
+  negative:   # weight -3
+    [sales, account executive, senior, staff, principal, "10+ years"]
+
+orgs:   # +2 prior
+  [Jane Street, Optiver, IMC, Jump Trading, Flow Traders, DRW, Hudson River Trading,
+   Five Rings, XTX Markets, Citadel, SIG, ETH Zurich, EPFL, University of Zurich,
+   Oxford, Cambridge, Imperial, LSE, Bocconi, TUM, Tilburg, Erasmus Rotterdam,
+   University of Amsterdam, CERN, Max Planck]

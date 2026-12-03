@@ -1,0 +1,16 @@
+- title: Firm Scholarship
+  org: ETH Zurich
+  kind: scholarship
+  url: https://ethz.ch/esop
+  deadline: 2099-11-30
+  country: CH
+  level: [bachelor]
+  note: Needs a top-10% record.
+- title: Old Programme
+  kind: research
+  url: https://example.org/old
+  deadline: 2001-01-15
+- title: Unconfirmed Programme
+  kind: research
+  url:
+  expected: winter

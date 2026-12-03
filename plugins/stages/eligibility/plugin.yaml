@@ -1,0 +1,9 @@
+kind: stage
+scope: feed
+name: eligibility
+title: Eligibility
+description: >
+  Decide what you can apply to. Rules only; never overridden by a model.
+reads: [deadline, source, title, level, eligibility, country, remote, kind, tags]
+writes: [tags, eligibility]
+drops_items: true

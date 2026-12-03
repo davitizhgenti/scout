@@ -1,0 +1,17 @@
+# Quantitative trading and research internships, and the contests firms recruit from.
+title: Quant internships and competitions
+description: Trading and quantitative research internships in Europe, plus competitions firms recruit from.
+profile: davit
+interests:
+  description_file: config/profile.md      # relevance is measured against your goals and example opportunities
+  topics: [finance.quant, cs.algorithms, math.statistics]
+  keywords:
+    A: [quantitative trader, quant research, quantitative research, quantitative developer, quantitative analyst,
+        trading intern, market making, derivatives, stochastic, options, insight day, spring week, trading academy,
+        datathon, prosperity, estimathon]
+    B: [data science, machine learning, probability, statistics, econometrics, "c++", time series, optimization,
+        codeforces, icpc, olympiad]
+    negative: [sales, account executive, senior, staff, principal, "10+ years"]
+  orgs: [Jane Street, Optiver, IMC, Jump Trading, Flow Traders, DRW, Hudson River Trading, Five Rings, XTX Markets,
+         Citadel, SIG]
+kinds: [internship, competition, research, event, job]

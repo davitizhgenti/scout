@@ -1,0 +1,21 @@
+kind: connector
+name: json_api
+title: JSON API
+provides: [JsonReader]
+description: >
+  Reads lists of JSON records over HTTP. Sources build on its JsonReader (URL templates per
+  target, fallback hosts, paging, auth headers, status checks, filters). Used directly from
+  pipeline.yaml, it reads any public JSON API described by a field map (no code needed); the
+  stored record is then the raw JSON object. For a source you rely on, write a source folder
+  instead (`opp new-source --connector json_api`).
+access: api
+default_every: 12h
+kinds: []
+fixtures:
+  routes:
+    example.test/api/jobs: jobs.json
+  params:
+    url: https://example.test/api/jobs
+    items: jobs
+    kind: job
+    map: {title: title, org: company_name, url: url, description: description, location: candidate_required_location, tags: tags}

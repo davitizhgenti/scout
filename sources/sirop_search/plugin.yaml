@@ -1,0 +1,29 @@
+kind: source
+name: sirop_search
+title: SIROP public projects
+description: >
+  Every public project on SIROP (sirop.org): theses, semester projects, internships, lab
+  practice and named programmes such as the ETH Student Summer Research Fellowship, from ETH,
+  UZH, EPFL, RWTH, TU Delft and partners. Without logging in, only the public subset is visible.
+  The site sits behind a Cloudflare challenge, so pages are loaded through FlareSolverr (set
+  `solver:` in pipeline.yaml). The search is stateful, so it is read in one browser session:
+  open the search, follow its "All" link, then load each project page for the application
+  deadline, calendar, labels and full text. A full run takes about 2 minutes.
+homepage: https://sirop.org
+access: html
+connector: html_list
+rate_limit: none published; at least 1 second between page loads, one run a day
+terms: robots.txt allows search use (Content-Signal search=yes, ai-train=no). Link back to the SIROP project page.
+default_every: 24h
+domains: [science, engineering, cs, math]                # what its opportunities are about (config/domains.yaml)
+kinds: [research, internship]
+requires_solver: true
+status: experimental
+fixtures:
+  solver_pages:
+    - search_first_page.html
+    - search_all.html
+    - project_no_dates.html
+    - project_ssrf.html
+    - project_no_dates.html
+    - project_no_dates.html

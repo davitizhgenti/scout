@@ -1,0 +1,18 @@
+kind: source
+name: greenhouse
+title: Greenhouse job boards
+description: >
+  Public Job Board API of companies hosted on Greenhouse (Jane Street, Optiver, IMC, Jump,
+  Flow Traders, DRW, Hudson River Trading, Five Rings, XTX ...). One board per firm. There is
+  no date filter, so first_seen is tracked locally. A board missing on the US host is tried
+  on the EU host (boards-api.eu.greenhouse.io) once and remembered.
+homepage: https://docs.greenhouse.io/job-board.html
+access: api
+connector: json_api
+rate_limit: no published limit; the engine waits at least 1 second between requests
+default_every: 6h
+kinds: [job, internship]
+fixtures:
+  routes:
+    boards-api.greenhouse.io/v1/boards/janestreet/jobs: janestreet.json
+  params: {boards: [janestreet]}

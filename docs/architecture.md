@@ -1,0 +1,148 @@
+# Architecture
+
+## Layers and the dependency rule
+
+```
+opp/                     the engine: Item, store, pipeline, scheduler, API, CLI, plugin contracts.
+                         Knows no site, no format, no processing step.
+plugins/
+  connectors/<name>/     how data is read: json_api, rss, html_list, mailbox, curated_file, push
+  stages/<name>/         processing: normalize, embed, dedup, extract, classify, topics (shared);
+                         match, eligibility, rank (per feed)
+  formats/<name>/        feed renderers: atom, ics
+sources/<name>/          concrete providers only (real sites): greenhouse, lever, ashby, himalayas,
+                         codeforces, clist, eurodesk, simplify_internships, sirop_search, sirop_feed
+viewer/                  a standalone page that shows the data; not part of the engine
+```
+
+Dependencies point inward only, and `tests/test_boundaries.py` checks every import in the code:
+
+| Layer | May import |
+|---|---|
+| `opp` | nothing from `plugins` or `sources` |
+| connectors, stages, formats | `opp` only |
+| sources | `opp` and the **one connector they declare** (never stages, formats or other sources) |
+
+This is what makes the system modular: deleting a source folder, swapping a stage or adding a format touches nothing else.
+All plugins are found by path at start-up (`sources_dir` and `plugins_dir` in [pipeline.yaml](configuration.md)), so the
+engine itself never changes when a plugin does.
+
+## Shared corpus, per-feed views
+
+The central idea: **fetching and cleaning is done once; judging is done per reader.**
+
+- The **corpus** is every opportunity the engine knows, merged and described: title, organisation, dates, kind, degree
+  levels, topics, and the facts its text states ("EU citizens only"). It is true for anyone, and it is built once however many
+  feeds exist.
+- A **feed** (see [Feeds and profiles](feeds.md)) is one reader's view: which items match their interests, the verdict against
+  their profile, the score, what they saved or dismissed, the labels they gave and the model the ranker learned from them.
+  It lives in its own rows and never touches the shared item.
+
+So a second feed costs processing time, not fetching, and two feeds can disagree about the same item (needs a visa for one
+person, plain eligible for another) without either being wrong.
+
+## Two processes, one database
+
+```
+┌─ worker · opp run ───────────────────────────────────────────────────────┐
+│ scheduler: one timer per source ─► collect ─► raw log (native records)   │
+│ process job (every 15 min):                                              │
+│   corpus: raw ─► to_item ─► normalize ─► embed ─► dedup ─► extract       │
+│                 ─► classify ─► topics ─► items                           │
+│   then, for each feed: match ─► eligibility ─► rank ─► feed_items        │
+│ train job (weekly, per feed) · backup job (nightly)                      │
+└──────────────────────────────────────────────────────────────────────────┘
+                                │
+                  SQLite (WAL) in data/opp.db
+                                │
+┌─ api · opp serve ────────────────────────────────────────────────────────┐
+│ /  (the page)  /opportunities  /feeds  /feeds/{feed}/items  /explain     │
+│ /corpus/items  /domains  /sources  /plugins  /schema  /health  /healthz  │
+└──────────────────────────────────────────────────────────────────────────┘
+      ▲ pull (bearer token per feed)           ▲ push (operator token)
+ calendar · feed reader · viewer · curl     changedetection.io · scripts
+```
+
+- The **worker** is the only process that fetches, processes and trains. It is the only one that needs the ML libraries
+  and the GPU.
+- The **API** is small and CPU-only. It reads everything, and writes only labels and items pushed to `/ingest`.
+- Collecting and processing are **separate jobs**. Sources append raw records; processing handles whatever is new. Applying
+  a changed mapping to everything is one command, `opp process --all`, and fetches nothing.
+
+## How a source becomes items
+
+A [source](plugins.md#writing-a-source) is a thin layer over a connector's *Reader*:
+
+```python
+@source("himalayas")
+class Himalayas(Feed):
+    Record = Record                       # schema.py: every field the site provides, each described
+
+    def reader(self):                     # how it is read: a connector
+        return JsonReader(API, params={"q": self.params.query}, items="jobs",
+                          page_param="page", total_key="totalCount", max_pages=self.params.pages)
+
+    def to_item(self, r: Record) -> Item: # what it means: a pure mapping to the normalised Item
+        ...
+```
+
+Reading produces **native records** (what the site sent, validated against the source's `Record`). The raw log stores
+those, not the mapped items. At process time each native record is mapped with `to_item()` and sent through the stages. That
+is why changing a mapping needs no new fetch, and why the API can show you exactly what each source said.
+
+## Storage
+
+One SQLite file in WAL mode (`data/opp.db`).
+
+| Table | Holds |
+|---|---|
+| `raw` | Append-only log of native records: `feed` (the pipeline.yaml entry), `source` (the item source string), `schema_version`, `payload` (JSON), `processed`. Identical records are stored once; seeing one again only refreshes `seen_at`. Fields a source declares *volatile* (a countdown, a feed's generation time) do not make a record new. |
+| `source_records` | The **latest** native record per posting: keyed by `(item_source, key)` where `key` is the URL, or `title:<title>` for entries with no URL. This is what `/sources/{name}/records` and `/items/{id}` show. |
+| `items` | The **corpus**: processed, merged items with their `topics` and a revision number (`rev`) that rises whenever one changes. Holds no feed's opinion. Rebuilt from `raw` by `opp process --all`. |
+| `feeds` | One row per feed: its definition, a fingerprint of everything that decides what it shows, its token hash, and a cursor (the revision it has processed up to). Synced from `config/feeds`. |
+| `feed_defs` | Feeds and profiles made in the [web page](page.md), as JSON. Feeds from files are not stored here; the files are the source. A version number in `meta` changes whenever one is saved, which is how the worker and the API notice. |
+| `feed_items` | One row per item **per feed**: verdict, reasons, the tags the feed added, score and breakdown, explore flag, status. A rejected item keeps a row with the verdict `dropped` and the reason. |
+| `sightings` | One row per source that reported an item (`item_id`, `source`, `url`, `record_key`). `record_key` links it to its `source_records` row. |
+| `labels` | Feedback, append-only, **per feed**. Item ids are stable, so labels survive a rebuild. |
+| `vectors` | Embeddings, one per item and model, plus one set per feed for its interest text (only with the ML extra). |
+| `runs` | One row per job run (`source:<name>`, `process`, `feed:<name>`, `train`, `backup`): start, finish, ok, counts, error. Drives `/health`. |
+| `meta` | Small key-values: the device, the live scorer's report, adaptive intervals. |
+| `items_fts` | SQLite FTS5 index over title, organisation and description (the `q=` search). |
+
+Schema changes are numbered migrations applied when the database is opened (currently version 5). The raw log and the
+labels are the irreplaceable parts; everything else, the corpus and every feed, can be rebuilt. See [Operations](operations.md#upgrading-and-migrations).
+
+## Identity
+
+- An **item id** is the first 12 hex characters of the SHA-1 of the canonical URL (lowercased host, tracking parameters
+  and fragments stripped, query sorted). Items with no URL are identified by source and title instead.
+- Two reports of the same opportunity are merged when they share a canonical URL, or have a near-identical title and
+  organisation (SimHash), or very similar embeddings. [Details](pipeline.md#3-dedup-merge-the-same-opportunity).
+
+## Failure behaviour
+
+- A **source target** (one board, one feed) that fails is logged and skipped; the source fails only if every target does.
+- A **stage** that raises is logged and skipped; the others still run.
+- A **feed** that fails (an invalid override, say) is logged and skipped; the other feeds still run.
+- A **raw record** that cannot be mapped is logged and skipped.
+- A source that returns nothing, or errors, three runs in a row is **flagged** in [`/health`](api.md#operations).
+- `/health` answers `503` when the process job has not succeeded for 6 hours, so any outside uptime checker can watch it.
+
+## Politeness
+
+All HTTP goes through one client (`opp/core/http.py`): a User-Agent with your contact address, timeouts, retries with
+backoff on `429` and `5xx` (honouring `Retry-After`), and at least one second between requests to the same host. Each
+source's refresh interval respects its published limits. The browser-based
+[solver](operations.md#flaresolverr-cloudflare-protected-pages) is opt-in per source.
+
+## Plugin kinds at a glance
+
+| Kind | Lives in | One folder contains | Registered with | Contract |
+|---|---|---|---|---|
+| Source | `sources/<name>/` | `plugin.yaml`, `plugin.py`, `schema.py`, `fixtures/`, `tests/` | `@source` | `Feed`: `Record`, `reader()`, `to_item()` |
+| Connector | `plugins/connectors/<name>/` | the same, plus `reader.py` | `@source` (the generic plugin) | a `Reader`: `targets()`, `read()` |
+| Stage | `plugins/stages/<name>/` | `plugin.yaml` (with its `scope`), `plugin.py`, `tests/` | `@stage` | `Stage.run(items, ctx)`, optional `fit(ctx)` |
+| Format | `plugins/formats/<name>/` | the same | `@format` | `Format.render(items)` |
+
+How to write each is in [Writing plugins](plugins.md); the generated [plugin reference](reference/index.md) documents every
+existing one.

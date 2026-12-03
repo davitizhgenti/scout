@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+    <channel>
+        <atom:link href="https://programmes.eurodesk.eu/rss" rel="self" type="application/rss+xml" />
+        <title><![CDATA[EPD Programs]]></title>
+        <link><![CDATA[https://programmes.eurodesk.eu/rss]]></link>
+        <description><![CDATA[Eurodesk Programme Database programs list.]]></description>
+        <language>en-US</language>
+        <pubDate>Fri, 06 Nov 2026 19:51:54 +0000</pubDate>
+
+                    <item>
+                <title><![CDATA[EU-Japan Training programmes]]></title>
+                <link>https://programmes.eurodesk.eu/rss</link>
+                <description><![CDATA[Increases human resource skills between European industry and Japan.]]></description>
+                <author><![CDATA[EPD]]></author>
+                <guid>https://programmes.eurodesk.eu/19592</guid>
+                <pubDate>Fri, 06 Nov 2026 19:51:54 +0000</pubDate>
+                            </item>
+                    <item>
+                <title><![CDATA[Euroscola]]></title>
+                <link>https://programmes.eurodesk.eu/rss</link>
+                <description><![CDATA[Immersive experience in the European Parliament for high-school students.]]></description>
+                <author><![CDATA[EPD]]></author>
+                <guid>https://programmes.eurodesk.eu/19593</guid>
+                <pubDate>Fri, 06 Nov 2026 19:51:54 +0000</pubDate>
+                            </item>
+                    <item>
+                <title><![CDATA[Marie Sklodowska-Curie Actions]]></title>
+                <link>https://programmes.eurodesk.eu/rss</link>
+                <description><![CDATA[Support for mobility and career development of researchers.]]></description>
+                <author><![CDATA[EPD]]></author>
+                <guid>https://programmes.eurodesk.eu/19595</guid>
+                <pubDate>Fri, 06 Nov 2026 19:51:54 +0000</pubDate>
+                            </item>
+                    </channel></rss>

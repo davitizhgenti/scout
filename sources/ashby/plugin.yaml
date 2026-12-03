@@ -1,0 +1,16 @@
+kind: source
+name: ashby
+title: Ashby job boards
+description: >
+  Public posting API of companies hosted on Ashby (api.ashbyhq.com/posting-api/job-board/{board}).
+  Unlisted postings are skipped.
+homepage: https://developers.ashbyhq.com/docs/public-job-posting-api
+access: api
+connector: json_api
+rate_limit: no published limit; the engine waits at least 1 second between requests
+default_every: 12h
+kinds: [job, internship]
+fixtures:
+  routes:
+    api.ashbyhq.com/posting-api/job-board/ashby: ashby.json
+  params: {boards: [ashby]}

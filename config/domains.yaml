@@ -1,0 +1,205 @@
+# What opportunities are ABOUT. A topic is addressed by its dotted path: finance.quant.
+# Choosing a topic in a feed covers everything below it (finance covers finance.quant).
+#
+# keywords   whole-word, case-insensitive. One in the title, organisation or source tags counts 3;
+#            each distinct one in the description counts 1. A topic is assigned at a score of 2 or more,
+#            so keep them specific: "python" would tag half the internet, "quantitative trader" will not.
+# description  one sentence; used to match by meaning when the ML extra is installed.
+# Add domains freely: `opp domains` lists them, `opp check` validates the file.
+
+domains:
+  finance:
+    title: Finance and trading
+    description: Markets, trading, investing and financial services.
+    keywords: [finance, financial services]
+    children:
+      quant:
+        title: Quantitative finance
+        description: Quantitative trading and research, market making, derivatives and systematic strategies.
+        keywords: [quantitative trader, quantitative researcher, quantitative developer, quantitative analyst, quant,
+                   market making, market maker, trading desk, derivatives, options pricing, algorithmic trading,
+                   high-frequency, systematic trading, volatility, trading intern, stochastic calculus, estimathon]
+      markets:
+        title: Banking and asset management
+        description: Investment banking, asset management, private equity and markets roles.
+        keywords: [investment banking, asset management, equity research, private equity, venture capital, fixed income,
+                   portfolio management, sales and trading, wealth management, hedge fund]
+      fintech:
+        title: Fintech and crypto
+        description: Payments, digital finance, blockchain and cryptocurrency.
+        keywords: [fintech, payments, blockchain, cryptocurrency, defi, digital banking, onchain]
+
+  economics:
+    title: Economics
+    description: Economic research and policy analysis.
+    keywords: [economics, economist, econometrics, macroeconomics, microeconomics, monetary policy, central bank, development economics]
+
+  cs:
+    title: Computer science
+    description: Computing, software and data.
+    keywords: [computer science]
+    children:
+      algorithms:
+        title: Algorithms and competitive programming
+        description: Algorithms, data structures and programming contests.
+        keywords: [algorithms, competitive programming, codeforces, icpc, atcoder, data structures, olympiad in informatics, programming contest]
+      ml:
+        title: Machine learning and data science
+        description: Machine learning, AI research and data science.
+        keywords: [machine learning, deep learning, neural network, reinforcement learning, computer vision, natural language processing,
+                   nlp, large language model, llm, data science, data scientist, artificial intelligence, generative ai]
+      systems:
+        title: Systems and infrastructure
+        description: Distributed systems, low-latency software, compilers, databases and cloud infrastructure.
+        keywords: [distributed systems, operating systems, compilers, low latency, databases, networking, cloud infrastructure,
+                   devops, site reliability, systems engineer, kernel]
+      security:
+        title: Security and cryptography
+        description: Cybersecurity and cryptography.
+        keywords: [cybersecurity, cryptography, penetration testing, security engineer, malware, information security]
+      software:
+        title: Software engineering
+        description: General software development roles.
+        keywords: [software engineer, software developer, backend, frontend, full stack, mobile developer, web developer, software engineering]
+
+  math:
+    title: Mathematics and statistics
+    description: Pure and applied mathematics, statistics and probability.
+    keywords: [mathematics, mathematician]
+    children:
+      statistics:
+        title: Statistics and probability
+        description: Statistics, probability and data analysis.
+        keywords: [statistics, statistician, probability, bayesian, biostatistics, stochastic]
+      pure:
+        title: Pure mathematics
+        description: Algebra, geometry, topology, analysis and number theory.
+        keywords: [pure mathematics, algebra, topology, number theory, geometry, mathematical analysis]
+      applied:
+        title: Applied mathematics and optimisation
+        description: Numerical methods, optimisation and operations research.
+        keywords: [applied mathematics, numerical methods, optimization, optimisation, operations research, mathematical modelling]
+
+  engineering:
+    title: Engineering
+    description: Engineering and applied technology.
+    keywords: [engineering]
+    children:
+      electrical:
+        title: Electrical and electronic engineering
+        description: Electronics, power systems, signal processing and chips.
+        keywords: [electrical engineering, electronics, power systems, signal processing, embedded systems, vlsi, asic, fpga, photonic circuits]
+      mechanical:
+        title: Mechanical and aerospace engineering
+        description: Mechanical, manufacturing and aerospace engineering.
+        keywords: [mechanical engineering, manufacturing, aerospace, mechatronics, thermodynamics, 3d printing, additive manufacturing]
+      robotics:
+        title: Robotics and control
+        description: Robots, autonomous systems and control.
+        keywords: [robotics, robot, autonomous driving, drone, control systems, autonomous systems]
+      civil:
+        title: Civil and structural engineering
+        description: Buildings, infrastructure and water engineering.
+        keywords: [civil engineering, structural engineering, geotechnical, infrastructure engineering, hydraulic]
+
+  science:
+    title: Natural sciences
+    description: Physics, chemistry and the life sciences.
+    keywords: [natural sciences]
+    children:
+      physics:
+        title: Physics
+        description: Physics and astronomy.
+        keywords: [physics, quantum, particle physics, astrophysics, cern, optics, photonics, astronomy, condensed matter]
+      chemistry:
+        title: Chemistry and materials
+        description: Chemistry and materials science.
+        keywords: [chemistry, chemical, materials science, polymer, catalysis, nanotechnology, biomaterials]
+      biology:
+        title: Biology and life sciences
+        description: Biology, genetics, neuroscience and biotechnology.
+        keywords: [biology, genetics, genomics, neuroscience, cell biology, bioinformatics, biotechnology, microbiology, immunology, molecular biology, biomedical]
+
+  health:
+    title: Health and medicine
+    description: Medicine, public health and clinical research.
+    keywords: [medicine, medical, clinical, pharmacology, public health, epidemiology, healthcare, pharmaceutical]
+
+  environment:
+    title: Environment and climate
+    description: Climate, ecology, energy and earth sciences.
+    keywords: [climate, climate change, sustainability, renewable energy, ecology, environmental, glaciology, hydrology, geoscience,
+               conservation, earth science, biodiversity, energy transition]
+
+  social:
+    title: Social sciences and policy
+    description: Society, politics, law and public institutions.
+    keywords: [social science, sociology, psychology, political science, anthropology, international relations]
+    children:
+      policy:
+        title: Public policy and institutions
+        description: Government, the EU institutions, diplomacy and think tanks.
+        keywords: [public policy, european union, eu institutions, european commission, european parliament, government, diplomacy, think tank, policy analysis]
+      law:
+        title: Law
+        description: Legal studies and legal careers.
+        keywords: [law, legal, lawyer, jurisprudence, human rights law, international law]
+
+  humanities:
+    title: Humanities, arts and media
+    description: Arts, design, media, languages and the humanities.
+    keywords: [humanities, arts]
+    children:
+      media:
+        title: Journalism and media
+        description: Journalism, media and communication.
+        keywords: [journalism, journalist, media, broadcasting, communication studies, documentary]
+      design:
+        title: Design and architecture
+        description: Design, architecture and creative practice.
+        keywords: [design, architecture, graphic design, ux design, urbanism, creative practice]
+      culture:
+        title: Culture, history and languages
+        description: History, philosophy, literature, music, film and languages.
+        keywords: [history, philosophy, literature, music, film, languages, translation, linguistics, cultural heritage]
+
+  business:
+    title: Business and management
+    description: Business, consulting, entrepreneurship and operations.
+    keywords: [business administration, management consulting]
+    children:
+      consulting:
+        title: Consulting and management
+        description: Consulting, strategy and general management.
+        keywords: [consulting, consultant, strategy, management trainee, business analyst]
+      entrepreneurship:
+        title: Entrepreneurship and startups
+        description: Startups, founding and venture building.
+        keywords: [entrepreneurship, startup, founder, accelerator, incubator, venture building]
+      operations:
+        title: Operations, product and marketing
+        description: Product management, marketing, supply chain and people operations.
+        keywords: [product management, marketing, supply chain, operations, human resources, recruiting, accounting, audit]
+
+  impact:
+    title: Social impact and community
+    description: Volunteering, non-profits, development and youth work.
+    keywords: [social impact]
+    children:
+      volunteering:
+        title: Volunteering and service
+        description: Volunteering and service programmes.
+        keywords: [volunteer, volunteering, voluntary service, community service, civic engagement]
+      nonprofit:
+        title: Non-profits and development
+        description: NGOs, humanitarian work and international development.
+        keywords: [nonprofit, non-profit, ngo, humanitarian, international development, development cooperation, aid]
+      youth:
+        title: Youth programmes and leadership
+        description: Youth exchange, youth work and leadership programmes.
+        keywords: [youth programme, youth exchange, youth work, leadership programme, young leaders, young people]
+
+  education:
+    title: Education and teaching
+    description: Teaching and education research.
+    keywords: [teaching, pedagogy, education technology, educator, teaching assistant]

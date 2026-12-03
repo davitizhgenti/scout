@@ -1,0 +1,6 @@
+# Opportunity for hostd: the engine's web image plus the status page hostd's menu shows (status.py). Build it after the
+# images (deploy/container/build.sh), with this folder as the context:
+#   podman build --format docker -t localhost/opportunity:hostd deploy/hostd/status
+FROM localhost/opportunity:web
+COPY status.py /status.py
+CMD ["python", "/status.py"]

@@ -1,0 +1,12 @@
+{"jobs": [
+  {"id": 7001, "title": "Quantitative Trader Intern 2027", "company_name": "Jane Street",
+   "absolute_url": "https://job-boards.greenhouse.io/janestreet/jobs/7001?gh_src=abc",
+   "location": {"name": "Amsterdam"},
+   "content": "&lt;p&gt;Join our &lt;strong&gt;trading&lt;/strong&gt; desk. Market making in options. Applications close 30 November 2099.&lt;/p&gt;",
+   "updated_at": "2026-10-01T10:00:00-04:00"},
+  {"id": 7002, "title": "Senior Software Engineer", "company_name": "Jane Street",
+   "absolute_url": "https://job-boards.greenhouse.io/janestreet/jobs/7002",
+   "location": {"name": "New York, NY"},
+   "content": "&lt;p&gt;10+ years of experience.&lt;/p&gt;",
+   "updated_at": "2026-10-02T10:00:00-04:00"}
+], "meta": {"total": 2}}

@@ -1,0 +1,17 @@
+kind: source
+name: himalayas
+title: Himalayas remote jobs
+description: >
+  Remote jobs from himalayas.app, searched by keyword. The search returns 20 jobs per page; the
+  source reads up to `pages` pages. All jobs are remote, with an optional list of countries
+  applicants must live in.
+homepage: https://himalayas.app/api
+access: api
+connector: json_api
+terms: Link back to the Himalayas job page (the feed always links to the original) and credit Himalayas.
+default_every: 12h
+kinds: [job, internship]
+fixtures:
+  routes:
+    himalayas.app/jobs/api/search: search.json
+  params: {query: quant}

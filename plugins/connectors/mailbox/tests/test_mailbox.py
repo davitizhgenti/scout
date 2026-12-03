@@ -1,0 +1,62 @@
+import importlib
+
+import pytest
+
+from opp.core.pipeline import PluginSpec, instantiate
+from opp.testing import source_fixture
+
+
+def imap(**params):
+    return instantiate(PluginSpec("source", "imap", "imap", params))
+
+
+def module():
+    return importlib.import_module("opp_plugins.connectors.mailbox.newsletter")
+
+
+def split(html=None, text=None):
+    return module().split_newsletter(html, text)
+
+
+def test_html_splits_at_headings_and_list_items():
+    sections = split(source_fixture(__file__, "newsletter.html"))
+    assert [s.url for s in sections] == [
+        "https://inf.ethz.ch/studies/summer-research-fellowship.html",
+        "https://optiver.com/academy",
+        "https://daad.example/scholarship",
+        "https://kaggle.example/comp",
+    ]
+    assert sections[0].title == "Summer Research Fellowship at ETH Zurich"
+    assert "16 December 2099" in sections[0].text
+    assert sections[2].title == "DAAD scholarship for master's study in Germany"
+
+
+def test_unsubscribe_social_and_browser_links_are_ignored():
+    urls = [s.url for s in split(source_fixture(__file__, "newsletter.html"))]
+    assert not any("unsubscribe" in u or "facebook" in u or "view-in-browser" in u for u in urls)
+
+
+def test_plain_text_fallback():
+    sections = split(None, source_fixture(__file__, "newsletter.txt"))
+    assert [s.url for s in sections] == ["https://uni.example/erasmus", "https://uni.example/webinar",
+                                         "https://home.cern/summer-student"]
+    assert sections[2].title.startswith("CERN Summer Student Programme")
+
+
+def test_a_message_becomes_records_and_items():
+    feed = imap(folder="opps")
+    records = [feed.validate(r) for r in feed.records_from_message(
+        uid="42", subject="Weekly digest", sender="Career Centre", sent="2026-11-01T09:00:00",
+        html=source_fixture(__file__, "newsletter.html"), text=None)]
+    assert len(records) == 4
+    assert (records[0].folder, records[0].message_uid, records[0].subject) == ("opps", "42", "Weekly digest")
+    item = feed.to_item(records[0])
+    assert item.source == "imap:opps" and item.org == "Career Centre"
+    assert item.url == "https://inf.ethz.ch/studies/summer-research-fellowship.html"
+    assert item.description.endswith("From: Weekly digest")
+
+
+def test_needs_credentials(ctx, monkeypatch):
+    for var in ("IMAP_HOST", "IMAP_USER", "IMAP_PASSWORD"):
+        monkeypatch.delenv(var, raising=False)
+    assert "IMAP_PASSWORD" in imap().check(ctx)[0].detail

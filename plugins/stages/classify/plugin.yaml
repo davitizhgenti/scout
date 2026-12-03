@@ -1,0 +1,9 @@
+kind: stage
+name: classify
+title: Classify kind
+description: >
+  Set `kind`.
+reads: [title, description, kind, source]
+writes: [kind]
+learns: true
+sample_params: {model: null}

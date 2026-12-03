@@ -1,0 +1,6 @@
+kind: format
+name: atom
+title: Atom feed
+description: >
+  Atom 1.0 feed. Entries link to the original posting (job boards' link-back terms).
+media_type: "application/atom+xml; charset=utf-8"

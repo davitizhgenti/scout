@@ -1,0 +1,13 @@
+kind: connector
+name: push
+title: Pushed items (POST /ingest)
+aliases: [ingest]
+description: >
+  Items sent to POST /ingest by outside tools: page watchers (changedetection.io), scripts,
+  a browser bookmarklet, or manual adds. Not scheduled; always available without a config entry.
+access: push
+kinds: [job, internship, competition, scholarship, exchange, summer_school, research, event]
+default_every: 24h
+status: stable
+fixtures:
+  params: {}

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel>
+  <title>Opportunity Desk</title><link>https://opps.example</link><description>Opportunities</description>
+  <item><title>Fully Funded Summer School in Finance 2027</title>
+    <link>https://opps.example/summer-school-finance?utm_source=rss</link>
+    <description><![CDATA[<p>Deadline: 15 January 2099. Open to undergraduates.</p>]]></description>
+    <category>Summer Schools</category></item>
+  <item><title>Global Data Science Hackathon</title><link>https://opps.example/hackathon</link>
+    <description>Prizes for students.</description></item>
+</channel></rss>

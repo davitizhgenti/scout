@@ -1,0 +1,10 @@
+# The web page and the API: one process, one port. install.sh fills in the paths, the port and the time zone.
+name    = "Opportunities (web)"
+runner  = { type = "process", command = ["sh", "-c", "cd '@HOME_DIR@' && exec .venv/bin/opp serve --host 0.0.0.0 --port @PORT@"] }
+restart = "always"
+autostart = true
+env = { OPP_CONFIG = "@HOME_DIR@/config/pipeline.yaml", OPP_DATA = "@DATA_DIR@", OPP_AUTH = "none", OPP_CONTACT = "{secret:opp-contact}", TZ = "@TZ@" }
+
+[health]
+http  = "http://127.0.0.1:@PORT@/healthz"
+start = "60s"

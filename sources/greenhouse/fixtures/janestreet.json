@@ -1,0 +1,370 @@
+{
+ "jobs": [
+  {
+   "absolute_url": "https://www.janestreet.com/join-jane-street/apply/8498547002?gh_jid=8498547002",
+   "data_compliance": [
+    {
+     "type": "gdpr",
+     "requires_consent": false,
+     "requires_processing_consent": false,
+     "requires_retention_consent": false,
+     "retention_period": null,
+     "demographic_data_consent_applies": false
+    }
+   ],
+   "education": "education_optional",
+   "internal_job_id": 6394705002,
+   "location": {
+    "name": "New York, New York, United States"
+   },
+   "metadata": [
+    {
+     "id": 4246316002,
+     "name": "Employment Type",
+     "value": "Summer Internship",
+     "value_type": "single_select"
+    },
+    {
+     "id": 4453104002,
+     "name": "Event Date",
+     "value": null,
+     "value_type": "date"
+    },
+    {
+     "id": 4453107002,
+     "name": "Event Location",
+     "value": null,
+     "value_type": "short_text"
+    },
+    {
+     "id": 4453108002,
+     "name": "Event Time",
+     "value": null,
+     "value_type": "short_text"
+    },
+    {
+     "id": 4453114002,
+     "name": "Event Type",
+     "value": null,
+     "value_type": "single_select"
+    },
+    {
+     "id": 4453115002,
+     "name": "Event Continent",
+     "value": null,
+     "value_type": "single_select"
+    },
+    {
+     "id": 4453117002,
+     "name": "Event URL",
+     "value": null,
+     "value_type": "short_text"
+    },
+    {
+     "id": 19843245002,
+     "name": "Duration",
+     "value": "May-August",
+     "value_type": "single_select"
+    },
+    {
+     "id": 20495683002,
+     "name": "Event Registration Deadline",
+     "value": null,
+     "value_type": "date"
+    },
+    {
+     "id": 24844645002,
+     "name": "Min salary",
+     "value": "300,000",
+     "value_type": "short_text"
+    },
+    {
+     "id": 24844702002,
+     "name": "Max salary",
+     "value": "300,000",
+     "value_type": "short_text"
+    },
+    {
+     "id": 31769182002,
+     "name": "Workday Job Profile",
+     "value": "Research Intern",
+     "value_type": "single_select"
+    }
+   ],
+   "id": 8498547002,
+   "updated_at": "2026-11-03T10:18:06-05:00",
+   "requisition_id": "R-1454",
+   "title": "Quantitative Researcher",
+   "company_name": "Jane Street",
+   "first_published": "2026-07-06T15:01:09-04:00",
+   "language": "en",
+   "application_deadline": null,
+   "content": "&lt;h3&gt;About the Position&lt;/h3&gt;\n&lt;p&gt;Our goals are to give you a real sense of what it\u2019s like to work as a Quantitative Researcher at Jane Street while also providing a truly unparalleled educational experience. You\u2019ll work side by side with our experienced Quantitative Researchers to learn how we identify market signals, analyze large datasets, build and test models, and create new trading strategies.&lt;/p&gt;\n&lt;p&gt;At Jane Street, the lines between research, technology, and trading are intentionally blurry, and you&#39;ll have access to petabytes of data, a computing cluster with hundreds of thousands of cores, and a growing GPU cluster containing tens of thousands of high-end GPUs. We don\u2019t believe in \u201cone-size-fits-all\u201d modeling solutions; we are open to and excited about applying all different types of statistical and ML techniques, from linear models to deep learning, depending on what best fits a given problem.&lt;/p&gt;\n&lt;p&gt;You\u2019ll spend the bulk of your internship working closely with full-time researchers on projects drawn from their own work. You\u2019ll gain a better understanding of the diverse array of challenges we consider every day, learning how we t",
+   "departments": [
+    {
+     "id": 4073092002,
+     "name": "Quantitative Research",
+     "child_ids": [],
+     "parent_id": 4026211002
+    }
+   ],
+   "offices": [
+    {
+     "id": 4013330002,
+     "name": "New York",
+     "location": "New York, New York, United States",
+     "child_ids": [],
+     "parent_id": null
+    }
+   ],
+   "ai_disclaimer": null,
+   "include_ai_disclaimer": null,
+   "ai_opt_out_request_url": null
+  },
+  {
+   "absolute_url": "https://www.janestreet.com/join-jane-street/apply/8842136002?gh_jid=8842136002",
+   "data_compliance": [
+    {
+     "type": "gdpr",
+     "requires_consent": false,
+     "requires_processing_consent": false,
+     "requires_retention_consent": false,
+     "retention_period": null,
+     "demographic_data_consent_applies": false
+    }
+   ],
+   "education": "education_optional",
+   "internal_job_id": 6539930002,
+   "location": {
+    "name": "London, England, United Kingdom"
+   },
+   "metadata": [
+    {
+     "id": 4246316002,
+     "name": "Employment Type",
+     "value": "Full-Time: New Grad",
+     "value_type": "single_select"
+    },
+    {
+     "id": 4453104002,
+     "name": "Event Date",
+     "value": null,
+     "value_type": "date"
+    },
+    {
+     "id": 4453107002,
+     "name": "Event Location",
+     "value": null,
+     "value_type": "short_text"
+    },
+    {
+     "id": 4453108002,
+     "name": "Event Time",
+     "value": null,
+     "value_type": "short_text"
+    },
+    {
+     "id": 4453114002,
+     "name": "Event Type",
+     "value": null,
+     "value_type": "single_select"
+    },
+    {
+     "id": 4453115002,
+     "name": "Event Continent",
+     "value": null,
+     "value_type": "single_select"
+    },
+    {
+     "id": 4453117002,
+     "name": "Event URL",
+     "value": null,
+     "value_type": "short_text"
+    },
+    {
+     "id": 19843245002,
+     "name": "Duration",
+     "value": "Permanent",
+     "value_type": "single_select"
+    },
+    {
+     "id": 20495683002,
+     "name": "Event Registration Deadline",
+     "value": null,
+     "value_type": "date"
+    },
+    {
+     "id": 24844645002,
+     "name": "Min salary",
+     "value": null,
+     "value_type": "short_text"
+    },
+    {
+     "id": 24844702002,
+     "name": "Max salary",
+     "value": null,
+     "value_type": "short_text"
+    },
+    {
+     "id": 31769182002,
+     "name": "Workday Job Profile",
+     "value": "Cybersecurity Engineer",
+     "value_type": "single_select"
+    }
+   ],
+   "id": 8842136002,
+   "updated_at": "2026-11-03T10:18:06-05:00",
+   "requisition_id": "R-1886",
+   "title": "Cybersecurity Engineer",
+   "company_name": "Jane Street",
+   "first_published": "2026-09-27T22:58:05-04:00",
+   "language": "en",
+   "application_deadline": null,
+   "content": "&lt;h3&gt;About the position&lt;/h3&gt;\n&lt;p&gt;We&#39;re looking to add a passionate Cybersecurity Engineer to our London office to help protect Jane Street\u2019s employees, data, and infrastructure from the wilds of the internet. Our Cybersecurity Engineers are responsible for developing and using monitoring tools to guard the firm, as well as handling incident response and remediation when a threat is found.&lt;/p&gt;\n&lt;p&gt;Our Cybersecurity team is a skilled group of programmers and security experts who are dedicated to keeping the firm safe. We consider ourselves to be tapped into developments in the broader cybersecurity space, and can tell the difference between the latest cool hack by security researchers and what actually matters in our day-to-day. In this role, you\u2019ll carefully consider the context of our decisions as we think about the tradeoffs we\u2019re making in our approach to resolving cybersecurity issues. We\u2019ll expect you to apply a methodical approach to performing unstructured investigations to locate and repair the source of a security issue.&lt;/p&gt;\n&lt;p&gt;You will also act as an ambassador of best practices to the rest of the firm. Team members understand and",
+   "departments": [
+    {
+     "id": 4073096002,
+     "name": "Cybersecurity",
+     "child_ids": [],
+     "parent_id": null
+    }
+   ],
+   "offices": [
+    {
+     "id": 4013332002,
+     "name": "London",
+     "location": "London, England, United Kingdom",
+     "child_ids": [],
+     "parent_id": null
+    }
+   ],
+   "ai_disclaimer": null,
+   "include_ai_disclaimer": null,
+   "ai_opt_out_request_url": null
+  },
+  {
+   "absolute_url": "https://www.janestreet.com/join-jane-street/apply/8631912002?gh_jid=8631912002",
+   "data_compliance": [
+    {
+     "type": "gdpr",
+     "requires_consent": false,
+     "requires_processing_consent": false,
+     "requires_retention_consent": false,
+     "retention_period": null,
+     "demographic_data_consent_applies": false
+    }
+   ],
+   "education": "education_optional",
+   "internal_job_id": 6447439002,
+   "location": {
+    "name": "New York, New York, United States"
+   },
+   "metadata": [
+    {
+     "id": 4246316002,
+     "name": "Employment Type",
+     "value": "Full-Time: Experienced",
+     "value_type": "single_select"
+    },
+    {
+     "id": 4453104002,
+     "name": "Event Date",
+     "value": null,
+     "value_type": "date"
+    },
+    {
+     "id": 4453107002,
+     "name": "Event Location",
+     "value": null,
+     "value_type": "short_text"
+    },
+    {
+     "id": 4453108002,
+     "name": "Event Time",
+     "value": null,
+     "value_type": "short_text"
+    },
+    {
+     "id": 4453114002,
+     "name": "Event Type",
+     "value": null,
+     "value_type": "single_select"
+    },
+    {
+     "id": 4453115002,
+     "name": "Event Continent",
+     "value": null,
+     "value_type": "single_select"
+    },
+    {
+     "id": 4453117002,
+     "name": "Event URL",
+     "value": null,
+     "value_type": "short_text"
+    },
+    {
+     "id": 19843245002,
+     "name": "Duration",
+     "value": "Permanent",
+     "value_type": "single_select"
+    },
+    {
+     "id": 20495683002,
+     "name": "Event Registration Deadline",
+     "value": null,
+     "value_type": "date"
+    },
+    {
+     "id": 24844645002,
+     "name": "Min salary",
+     "value": "100,000",
+     "value_type": "short_text"
+    },
+    {
+     "id": 24844702002,
+     "name": "Max salary",
+     "value": "120,000",
+     "value_type": "short_text"
+    },
+    {
+     "id": 31769182002,
+     "name": "Workday Job Profile",
+     "value": "Accounting Specialist",
+     "value_type": "single_select"
+    }
+   ],
+   "id": 8631912002,
+   "updated_at": "2026-11-03T10:18:06-05:00",
+   "requisition_id": "6351",
+   "title": "Accounting Coordinator",
+   "company_name": "Jane Street",
+   "first_published": "2026-08-19T17:15:50-04:00",
+   "language": "en",
+   "application_deadline": null,
+   "content": "&lt;h3&gt;About the Position&lt;/h3&gt;\n&lt;p&gt;We are looking for an organized and discreet Accounting Coordinator to manage a variety of daily tasks and projects across our global Accounting team.&amp;nbsp;&lt;/p&gt;\n&lt;p&gt;You don\u2019t need to be an expert in accounting to thrive in this role\u2014we are happy to teach you what you need to know. You\u2019ll learn from seasoned colleagues how to manage the moving pieces that keep our systems and processes running smoothly.&lt;/p&gt;\n&lt;p&gt;Additional responsibilities of this role might include:&lt;/p&gt;\n&lt;ul&gt;\n&lt;li&gt;Coordinating document signatures and follow-ups&lt;/li&gt;\n&lt;li&gt;Assisting with calendar management, maintenance, and updating&lt;/li&gt;\n&lt;li&gt;Completing audit-related tasks, such as tracking requests, and coordinating with other Jane Street teams to ensure proper follow-up&lt;/li&gt;\n&lt;li&gt;Distributing monthly financials to counterparties, maintaining the distribution list, and updating it as relationships and requirements change&lt;/li&gt;\n&lt;li&gt;Coordinating financial statement deliverables with the AML team during onboarding&lt;/li&gt;\n&lt;li&gt;Assisting with credit card administration, including",
+   "departments": [
+    {
+     "id": 4073105002,
+     "name": "Accounting",
+     "child_ids": [],
+     "parent_id": 4073088002
+    }
+   ],
+   "offices": [
+    {
+     "id": 4013330002,
+     "name": "New York",
+     "location": "New York, New York, United States",
+     "child_ids": [],
+     "parent_id": null
+    }
+   ],
+   "ai_disclaimer": null,
+   "include_ai_disclaimer": null,
+   "ai_opt_out_request_url": null
+  }
+ ],
+ "meta": {
+  "total": 219
+ }
+}

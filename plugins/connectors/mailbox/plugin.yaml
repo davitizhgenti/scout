@@ -1,0 +1,16 @@
+kind: connector
+name: mailbox
+title: Mailbox newsletters (IMAP)
+aliases: [imap]
+provides: [MailboxReader, split_newsletter]
+description: >
+  University mailing lists, career-centre newsletters and saved-search alerts (DAAD,
+  Mastersportal) from one dedicated mailbox folder, read-only. Each newsletter is split into
+  separate opportunities at headings and list items; an item's first meaningful link is its
+  address. Unsubscribe, social and view-in-browser links are ignored. Recorded newsletters are
+  replayed in the source's own tests (a mailbox cannot be faked by the shared contract test).
+access: email
+auth_env: [IMAP_HOST, IMAP_USER, IMAP_PASSWORD]
+default_every: 1h
+kinds: []
+status: experimental

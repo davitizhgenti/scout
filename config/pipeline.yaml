@@ -1,0 +1,81 @@
+# Opportunity Engine: which sources, stages, formats and jobs run, with their params.
+# Delete an entry to remove that plugin completely. Validate with `opp check`.
+sources_dir: sources               # concrete providers, one folder each (`opp sources`)
+plugins_dir: plugins               # reusable parts: connectors/, stages/, formats/ (`opp plugins`)
+# cors_origins: ["null"]           # let viewer/index.html (opened from disk) read the API; off by default
+device: auto                       # auto | cuda | cpu
+profile: config/profile.md        # used only when no feed exists (the single-person mode)
+default_feed: quant-internships    # what /feed and /items mean when auth is none; also owns labels from before feeds
+contact: you@example.com           # sent in the User-Agent; or set OPP_CONTACT
+
+# FlareSolverr, for pages behind a Cloudflare challenge (SIROP search). Start it with
+# `docker compose --profile solver up -d`. $OPP_SOLVER overrides this, e.g. for a local run:
+# OPP_SOLVER=http://localhost:8191/v1
+solver: http://flaresolverr:8191/v1
+
+sources:
+  - use: greenhouse
+    every: 6h
+    boards: [janestreet, optiverus, imc, jumptrading, flowtraders, drweng,
+             drwuniversityjobs, wehrtyou, fiveringsllc, xtxmarketstechnologies]
+  - use: himalayas
+    every: 12h
+  - use: codeforces
+    every: 24h
+  - use: curated_file              # your hand-maintained programmes
+    name: recurring                # instance name kept: stored items and labels stay valid
+    file: config/recurring.yaml
+  - use: eurodesk
+  - use: sirop_feed                # ETH/SIROP saved searches; one URL per search on sirop.org
+    every: 24h
+    feeds:
+      - https://feeds.sirop.org/1f/82/1f822c7b-c287-461d-a112-a996c1a7e86f/1f822c7b-c287-461d-a112-a996c1a7e86f.xhtml
+  - use: sirop_search              # all public SIROP projects (ETH, UZH, EPFL...); needs the solver
+    every: 24h
+  - use: simplify_internships      # the SimplifyJobs internship list
+    name: github_json              # instance name kept: stored items and labels stay valid
+    every: auto                    # adaptive polling between min and max
+    min: 6h
+    max: 48h
+  # Enable once the secrets are in .env:
+  # - use: mailbox
+  #   every: 1h
+  #   folder: opps
+  # - use: clist
+  #   every: 12h
+
+stages:
+  - use: normalize
+  - use: embed                     # ML extra; skipped when not installed
+    model: sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+  - use: dedup
+    simhash_bits: 3
+    cosine: 0.92                   # only used when vectors exist
+  - use: extract
+    model: urchade/gliner_multi-v2.1   # regex + dateparser run first; ML extra
+  - use: classify
+    examples: config/kind_examples.yaml
+  - use: topics                    # what it is about: config/domains.yaml
+  - use: match                     # per feed: does this belong in it? (no feed: passes everything)
+  - use: eligibility
+    # Defaults for every feed that has a profile. Who a person is (citizenship, where they study, their year, where they
+    # may work, visa-free countries) lives in config/profiles/<name>.yaml and overrides these.
+    countries: []                  # anywhere: things outside Europe stay, flagged
+    region: [                      # Europe; items onsite elsewhere get the outside_region tag
+      AT, BE, BG, CY, CZ, DE, DK, EE, ES, FI, FR, GR, HR, HU, IE, IT, LT, LU, LV, MT,
+      NL, PL, PT, RO, SE, SI, SK,
+      IS, LI, "NO", CH, GB,          # "NO" quoted: bare NO is YAML for false
+      AL, BA, ME, MK, RS, XK,
+      GE, MD, UA]
+    allow_remote: true
+  - use: rank
+    taxonomy: config/taxonomy.yaml
+    model: auto                    # rules until a learned model is promoted
+    explore: 3
+
+formats: [atom, ics]
+
+jobs:
+  process: 15m
+  train: "sun 03:00"
+  backup: "04:00"

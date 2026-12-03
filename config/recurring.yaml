@@ -1,0 +1,73 @@
+# Known annual deadlines. Entries with `expected` but no `deadline`, or with no URL,
+# appear in the feed tagged `to_confirm` until you fill them in. A deadline that has
+# passed rolls forward a year (tagged `estimated`).
+
+- title: ETH Excellence Scholarship & Opportunity Programme (ESOP)
+  org: ETH Zurich
+  kind: scholarship
+  url: https://ethz.ch/students/en/studies/financial/scholarships/excellencescholarship.html
+  opens: 2026-11-01
+  deadline: 2026-11-30             # closes 11:59 CET; confirm on the page
+  country: CH
+  level: [bachelor]
+  note: >
+    For Master's study starting autumn 2027. Apply only in your first Master's
+    application window. Needs a top-10% Bachelor's record and a thesis
+    pre-proposal, submitted through eApply.
+
+- title: Summer@EPFL
+  org: EPFL
+  kind: research
+  url:                             # add the official page
+  expected: winter                 # confirm dates
+  country: CH
+
+- title: CERN Summer Student Programme
+  org: CERN
+  kind: research
+  url:                             # add the official page
+  expected: winter                 # confirm dates
+  country: CH
+
+# Through AUBG rather than by passport. No dates yet: they appear as "to confirm"
+# until you add them.
+
+- title: AUBG Erasmus+ exchange semester
+  org: AUBG
+  kind: exchange
+  url:                             # AUBG international office page
+  expected: ask the international office for the nomination deadline
+  note: >
+    Erasmus+ exchange through AUBG; eligibility follows your enrolment at a Bulgarian
+    university, not your passport. Check partner universities, the grant, and the
+    study visa a Georgian citizen needs for the host country.
+
+- title: ISEP exchange (through AUBG)
+  org: ISEP
+  kind: exchange
+  url: https://www.isepstudyabroad.org   # confirm; browse ISEP Exchange and ISEP Direct programs
+  expected: AUBG sets an internal deadline, often months before the semester
+  note: >
+    ISEP exchange through AUBG's membership: pay home tuition and housing, study at a
+    member university abroad, including in the US. Ask AUBG's ISEP coordinator for
+    placement deadlines.
+
+- title: AUBG individual (bilateral) exchange
+  org: AUBG
+  kind: exchange
+  url:                             # AUBG partner universities list
+  expected: per partner agreement
+  note: >
+    Individual exchange under AUBG's bilateral agreements with partner universities.
+    Ask which partners take students in your majors (computer science, economics) and
+    when nominations close.
+
+- title: DAAD University Summer Course Grant
+  org: DAAD
+  kind: scholarship
+  url:                             # DAAD scholarship database
+  expected: autumn/winter for the following summer
+  level: [bachelor]
+  note: >
+    Funds a German university summer course. Search the DAAD database with both
+    "Georgia" (citizenship) and "Bulgaria" (where you study); the offers differ.

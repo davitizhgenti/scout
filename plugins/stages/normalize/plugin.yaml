@@ -1,0 +1,7 @@
+kind: stage
+name: normalize
+title: Normalize
+description: >
+  Canonical URLs, clean text, parsed dates, country codes and a remote flag. Rules only.
+reads: [url, title, description, org, kind, deadline, starts, level, tags, location, country, remote, sightings]
+writes: [id, url, title, description, org, kind, deadline, starts, level, tags, location, country, remote, eligibility, sightings]

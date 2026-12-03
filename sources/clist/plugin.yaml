@@ -1,0 +1,20 @@
+kind: source
+name: clist
+title: CLIST contests
+description: >
+  Upcoming programming contests from about ten sites at once (AtCoder, CodeChef, LeetCode, ICPC,
+  TopCoder ...) through the CLIST.by API. Needs a free account. NOTE: the recorded fixture is
+  built from the API documentation, not from a live response (the API requires a key), so check
+  the field list against a live response with `opp check` once you have a key.
+homepage: https://clist.by/api/v4/doc/
+access: api
+connector: json_api
+auth_env: [CLIST_USERNAME, CLIST_API_KEY]
+default_every: 12h
+domains: [cs.algorithms]                # what its opportunities are about (config/domains.yaml)
+kinds: [competition]
+status: experimental
+fixtures:
+  routes:
+    clist.by/api/v4/contest: contests.json
+  env: {CLIST_USERNAME: tester, CLIST_API_KEY: secret}

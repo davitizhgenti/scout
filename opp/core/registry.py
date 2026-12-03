@@ -1,0 +1,177 @@
+"""Plugin registration (`@source`, `@stage`, `@format`) and discovery.
+
+Every plugin is a folder with the same shape (plugin.yaml + plugin.py + tests + README), loaded by
+path so it can be added or removed without touching the engine:
+
+    <plugins_dir>/connectors/<name>/   reusable ways of reading data      -> opp_plugins.connectors.<name>
+    <plugins_dir>/stages/<name>/       processing steps                   -> opp_plugins.stages.<name>
+    <plugins_dir>/formats/<name>/      feed renderers                     -> opp_plugins.formats.<name>
+    <sources_dir>/<name>/              concrete providers (real sites)    -> opp_sources.<name>
+
+Connectors load first, because sources build on their Readers. External packages can still add
+plugins with an `opp.plugins` entry point.
+"""
+
+from __future__ import annotations
+
+import importlib
+import logging
+import sys
+import types
+from importlib.metadata import entry_points
+from pathlib import Path
+from typing import Callable, TypeVar
+
+log = logging.getLogger("opp.registry")
+
+KINDS = ("source", "stage", "format")
+PLUGIN_SUBDIRS = ("connectors", "stages", "formats")          # load order inside a plugins dir
+SUBDIR_KIND = {"connectors": "connector", "stages": "stage", "formats": "format"}
+REGISTRY_KIND = {"source": "source", "connector": "source", "stage": "stage", "format": "format"}
+SOURCES_PACKAGE = "opp_sources"
+PLUGINS_PACKAGE = "opp_plugins"
+
+_registry: dict[str, dict[str, type]] = {kind: {} for kind in KINDS}
+_aliases: dict[str, dict[str, str]] = {kind: {} for kind in KINDS}
+_entry_points_loaded = False
+_plugin_dirs: list[Path] = []
+_source_dirs: list[Path] = []
+_loaded_dirs: set[Path] = set()
+_loaded_folders: set[Path] = set()
+load_errors: dict[str, str] = {}      # folder name -> why it could not be loaded
+
+T = TypeVar("T", bound=type)
+
+
+def _register(kind: str, name: str) -> Callable[[T], T]:
+    def decorator(cls: T) -> T:
+        existing = _registry[kind].get(name)
+        if existing is not None and existing is not cls:
+            raise ValueError(f"{kind} plugin {name!r} is already registered by {existing.__module__}")
+        cls.name = name
+        _registry[kind][name] = cls
+        return cls
+    return decorator
+
+
+def source(name: str) -> Callable[[T], T]:
+    return _register("source", name)
+
+
+def stage(name: str) -> Callable[[T], T]:
+    return _register("stage", name)
+
+
+def format(name: str) -> Callable[[T], T]:  # noqa: A001 - mirrors the plugin kind
+    return _register("format", name)
+
+
+def use_plugins_dir(path: str | Path) -> None:
+    """Add a directory holding connectors/, stages/ and formats/; loaded on the next lookup."""
+    path = Path(path).resolve()
+    if path not in _plugin_dirs:
+        _plugin_dirs.append(path)
+
+
+def use_sources_dir(path: str | Path) -> None:
+    """Add a directory of source folders; loaded on the next lookup, after every plugins dir."""
+    path = Path(path).resolve()
+    if path not in _source_dirs:
+        _source_dirs.append(path)
+
+
+def discover() -> None:
+    """Load entry points once, then every folder not yet loaded: plugins before sources."""
+    global _entry_points_loaded
+    if not _entry_points_loaded:
+        _entry_points_loaded = True
+        for ep in entry_points(group="opp.plugins"):
+            try:
+                ep.load()
+            except Exception:  # an external package must not stop the engine
+                log.exception("failed to load plugin entry point %s", ep.name)
+    for directory in _plugin_dirs:
+        if directory not in _loaded_dirs:
+            _loaded_dirs.add(directory)
+            _package(PLUGINS_PACKAGE, directory)
+            for sub in PLUGIN_SUBDIRS:
+                _load_folders(directory / sub, f"{PLUGINS_PACKAGE}.{sub}", SUBDIR_KIND[sub])
+    for directory in _source_dirs:
+        if directory not in _loaded_dirs:
+            _loaded_dirs.add(directory)
+            _load_folders(directory, SOURCES_PACKAGE, "source")
+
+
+def _package(name: str, path: Path) -> types.ModuleType:
+    """A namespace package in sys.modules whose __path__ includes `path`."""
+    module = sys.modules.get(name) or sys.modules.setdefault(name, types.ModuleType(name))
+    if not hasattr(module, "__path__"):
+        module.__path__ = []
+    if str(path) not in module.__path__:
+        module.__path__.append(str(path))
+    return module
+
+
+def _load_folders(directory: Path, package: str, kind: str) -> None:
+    if not directory.is_dir():
+        return
+    _package(package, directory)
+    for folder in sorted(p for p in directory.iterdir() if (p / "plugin.py").is_file()):
+        _load_folder(folder, package, kind)
+
+
+def _load_folder(folder: Path, package: str, expected_kind: str) -> None:
+    from opp.core.manifest import load_manifest   # local: manifest imports item, not registry
+
+    if folder in _loaded_folders:
+        return
+    _loaded_folders.add(folder)
+    name = folder.name
+    try:
+        manifest = load_manifest(folder / "plugin.yaml")
+        if manifest.name != name:
+            raise ValueError(f"plugin.yaml name {manifest.name!r} must equal the folder name {name!r}")
+        if manifest.kind != expected_kind:
+            raise ValueError(f"a {manifest.kind} cannot live in a {expected_kind} directory")
+        kind = REGISTRY_KIND[manifest.kind]
+        before = set(_registry[kind])
+        module = f"{package}.{name}"
+        sys.modules[module] = types.ModuleType(module)
+        sys.modules[module].__path__ = [str(folder)]
+        importlib.import_module(f"{module}.plugin")
+        added = set(_registry[kind]) - before
+        if added != {name}:
+            raise ValueError(f"plugin.py must register exactly one {kind} named {name!r}, registered {sorted(added)}")
+        cls = _registry[kind][name]
+        cls.manifest, cls.folder = manifest, folder
+        for alias in manifest.aliases:
+            _aliases[kind][alias] = name
+    except Exception as exc:
+        log.exception("failed to load plugin folder %s", folder)
+        load_errors[name] = f"{type(exc).__name__}: {exc}"
+
+
+def rescan() -> None:
+    """Look again for folders added since the last discovery (e.g. by `opp new-source`)."""
+    _loaded_dirs.clear()
+    discover()
+
+
+def canonical(kind: str, name: str) -> str:
+    """The registered name for `name`, following aliases (imap -> mailbox)."""
+    discover()
+    return _aliases[kind].get(name, name)
+
+
+def get(kind: str, name: str) -> type:
+    discover()
+    try:
+        return _registry[kind][_aliases[kind].get(name, name)]
+    except KeyError:
+        known = ", ".join(sorted(_registry[kind])) or "none"
+        raise KeyError(f"unknown {kind} {name!r} (known: {known})") from None
+
+
+def names(kind: str) -> list[str]:
+    discover()
+    return sorted(_registry[kind])

@@ -1,0 +1,16 @@
+kind: connector
+name: rss
+title: RSS and Atom feeds
+provides: [RssReader]
+description: >
+  Reads RSS and Atom feeds. Sources build on its RssReader (field selection and renaming,
+  required fields, empty-feed detection). Used directly from pipeline.yaml it reads any feed,
+  e.g. an aggregator or blog with no source of its own; precision is low by nature. Give the feed addresses in pipeline.yaml (use `name:` to label the entry); set
+  `url_from: id` for feeds whose <link> points at the feed itself.
+access: rss
+default_every: 12h
+kinds: []
+fixtures:
+  routes:
+    opps.example/feed: feed.xml
+  params: {feeds: ["https://opps.example/feed"]}

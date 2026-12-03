@@ -1,0 +1,6 @@
+{"0-legal-notice": "Remotive API", "job-count": 2, "jobs": [
+  {"id": 1, "url": "https://remotive.com/remote-jobs/data/quant-analyst-1", "title": "Quantitative Analyst",
+   "company_name": "Remote Capital", "candidate_required_location": "Europe",
+   "description": "<p>Python, SQL, statistics.</p>", "tags": ["python", "sql"]},
+  {"id": 2, "url": "", "title": "Missing URL", "company_name": "Nobody", "description": ""}
+]}

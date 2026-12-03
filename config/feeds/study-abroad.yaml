@@ -1,0 +1,19 @@
+# Master's scholarships, exchange semesters, summer schools and research fellowships abroad.
+title: Study and research abroad
+description: Funded master's programmes, Erasmus+/ISEP exchanges, summer schools and research fellowships.
+profile: davit
+interests:
+  description: |
+    A fully funded master's in quantitative finance, computer science, mathematics or economics starting autumn 2028,
+    for example ETH Zurich with the ESOP scholarship. An Erasmus+ or ISEP exchange semester, or a summer school abroad,
+    open to students of Bulgarian universities. A summer research fellowship in machine learning, optimisation or
+    probability at a lab such as ETH, EPFL or CERN, open to students from other universities.
+  topics: [cs, math, economics, finance]
+  keywords:
+    A: [scholarship, fellowship, erasmus, isep, summer school, exchange semester, study abroad, research fellowship,
+        summer research, master's scholarship]
+    B: [summer school, research assistant, bilateral exchange, funded]
+    negative: [sales, senior, staff, principal, "10+ years"]
+  orgs: [ETH Zurich, EPFL, University of Zurich, Oxford, Cambridge, Imperial, LSE, Bocconi, TUM, Tilburg,
+         Erasmus Rotterdam, University of Amsterdam, CERN, Max Planck]
+kinds: [scholarship, exchange, summer_school, research, event]

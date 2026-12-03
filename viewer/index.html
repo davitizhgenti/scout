@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Opportunity data viewer</title>
+<style>
+  :root { --bg:#f7f7f5; --panel:#fff; --ink:#1c1c1a; --muted:#6b6b66; --line:#e2e2dc; --accent:#2457c5;
+          --ok:#1f7a3d; --warn:#9a6700; --bad:#b42318; --code:#f1f1ed; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#151514; --panel:#1e1e1c; --ink:#ececE8; --muted:#9a9a93; --line:#33332f; --accent:#7aa2ff;
+            --ok:#5bd68a; --warn:#e3b341; --bad:#ff7b72; --code:#262624; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.45 system-ui, sans-serif; }
+  header { display:flex; flex-wrap:wrap; gap:12px 20px; align-items:center; padding:12px 16px; background:var(--panel);
+           border-bottom:1px solid var(--line); position:sticky; top:0; z-index:2; }
+  header h1 { font-size:15px; margin:0; }
+  nav button, .btn { background:none; border:1px solid var(--line); color:var(--ink); padding:5px 12px; border-radius:6px; cursor:pointer; font:inherit; }
+  nav button[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:#fff; }
+  input, select { background:var(--bg); color:var(--ink); border:1px solid var(--line); border-radius:6px; padding:5px 8px; font:inherit; }
+  main { padding:16px; max-width:1300px; margin:0 auto; }
+  .bar { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; align-items:center; }
+  .grid { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); gap:16px; align-items:start; }
+  @media (max-width: 900px) { .grid { grid-template-columns:1fr; } }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:12px; min-width:0; }
+  table { border-collapse:collapse; width:100%; }
+  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; font-size:12px; }
+  tr.row { cursor:pointer; } tr.row:hover, tr.row.sel { background:var(--code); }
+  .muted { color:var(--muted); } .small { font-size:12px; }
+  .tag { display:inline-block; padding:0 7px; border-radius:10px; background:var(--code); font-size:12px; margin:1px 2px 1px 0; }
+  .eligible { color:var(--ok); } .needs_visa { color:var(--warn); } .check_eligibility { color:var(--bad); }
+  .meter { display:inline-block; width:70px; height:7px; background:var(--code); border-radius:4px; vertical-align:middle; margin-right:6px; }
+  .meter i { display:block; height:100%; background:var(--accent); border-radius:4px; }
+  pre { background:var(--code); padding:8px; border-radius:6px; overflow:auto; max-height:360px; margin:6px 0; font-size:12px; white-space:pre-wrap; word-break:break-word; }
+  details { margin:6px 0; } summary { cursor:pointer; }
+  dl { display:grid; grid-template-columns:max-content 1fr; gap:3px 14px; margin:8px 0; } dt { color:var(--muted); } dd { margin:0; min-width:0; word-break:break-word; }
+  h2 { font-size:15px; margin:0 0 8px; } h3 { font-size:13px; margin:14px 0 4px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; }
+  #error { background:var(--bad); color:#fff; padding:10px 16px; display:none; }
+  #error code { background:rgba(0,0,0,.25); padding:1px 5px; border-radius:4px; }
+  a { color:var(--accent); }
+</style>
+</head>
+<body>
+<div id="error"></div>
+<header>
+  <h1>Opportunity data viewer</h1>
+  <nav>
+    <button id="tab-sources" aria-pressed="true">Sources</button>
+    <button id="tab-items" aria-pressed="false">Feed</button>
+    <button id="tab-corpus" aria-pressed="false">Corpus</button>
+  </nav>
+  <label class="small muted" id="feedbox" hidden>feed <select id="feed"></select></label>
+  <label class="small muted">API <input id="base" size="26" value="http://127.0.0.1:8080"></label>
+  <label class="small muted">token <input id="token" type="password" size="12" placeholder="feed token" autocomplete="off"></label>
+  <button class="btn" id="reload">Reload</button>
+  <span id="status" class="small muted"></span>
+</header>
+<main id="main"></main>
+
+<script>
+"use strict";
+// Read-only viewer of the Opportunity Engine API. No dependencies; everything fetched is shown as text.
+const $ = (id) => document.getElementById(id);
+const state = { tab: "sources", source: null, item: null, sources: null, feeds: null, feed: null, domains: null,
+  itemsQuery: { q: "", source: "", kind: "", tag: "", topic: "", sort: "score", everything: false, offset: 0 },
+  corpusQuery: { q: "", kind: "", topic: "", offset: 0 }, corpusItem: null, recQ: "", recOffset: 0 };
+const PAGE = 25;
+
+function el(tag, attrs, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k === "class") node.className = v;
+    else if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
+    else if (v === true) node.setAttribute(k, "");
+    else if (v !== false && v != null) node.setAttribute(k, v);
+  }
+  for (const child of children.flat()) if (child != null && child !== false) node.append(child);   // strings become text nodes
+  return node;
+}
+const fmt = (v) => (v == null || v === "" ? "–" : Array.isArray(v) ? v.join(", ") || "–" : typeof v === "object" ? JSON.stringify(v) : String(v));
+const json = (v) => el("pre", {}, JSON.stringify(v, null, 2));
+const date = (v) => (v ? String(v).slice(0, 10) : "–");
+
+async function api(path, params) {
+  const url = new URL($("base").value.replace(/\/$/, "") + path);
+  for (const [k, v] of Object.entries(params || {})) if (v !== "" && v != null && v !== false) url.searchParams.append(k, v);
+  let res;
+  const headers = $("token").value ? { Authorization: "Bearer " + $("token").value.trim() } : {};
+  try { res = await fetch(url, { headers }); }
+  catch (e) {
+    const origin = location.origin;
+    $("error").replaceChildren("Cannot reach the API at ", el("code", {}, $("base").value), ". Is `opp serve` running? When this page is opened from disk, add ",
+      el("code", {}, 'cors_origins: ["null"]'), " to pipeline.yaml (", origin === "null" ? "this page's origin is null" : "this page's origin is " + origin, ") and restart it.");
+    $("error").style.display = "block";
+    throw e;
+  }
+  $("error").style.display = "none";
+  if (res.status === 401) throw Object.assign(new Error("401: this API needs a token. Paste a feed token (opp feed token NAME) in the token box."), { status: 401 });
+  if (res.status === 403) throw Object.assign(new Error("403: this token belongs to another feed."), { status: 403 });
+  if (!res.ok) throw Object.assign(new Error(`${res.status} ${path}`), { status: res.status });
+  return res.json();
+}
+
+// Feeds: a server with feeds defined serves each at /feeds/{name}/items; an older or single-person one serves /items.
+async function loadFeeds() {
+  if (state.feeds) return;
+  try { state.feeds = (await api("/feeds")).feeds; }
+  catch (e) { if (e.status === 401 || e.status === 403) throw e; state.feeds = []; }
+  const select = $("feed");
+  select.replaceChildren(...state.feeds.map((f) => el("option", { value: f.name }, `${f.title || f.name} (${f.items})`)));
+  $("feedbox").hidden = state.feeds.length < 2;
+  if (!state.feeds.some((f) => f.name === state.feed)) state.feed = state.feeds.length ? state.feeds[0].name : null;
+  select.value = state.feed || "";
+}
+const itemsBase = () => (state.feed ? `/feeds/${state.feed}/items` : "/items");
+
+const meter = (rate) => el("span", {}, el("span", { class: "meter" }, el("i", { style: `width:${Math.round(rate * 100)}%` })), `${Math.round(rate * 100)}%`);
+
+// ---- sources ---------------------------------------------------------------------------------
+async function showSources() {
+  state.sources ??= await api("/sources");
+  const { sources, connectors } = state.sources;
+  const row = (s) => el("tr", { class: "row" + (state.source === s.name ? " sel" : ""), onclick: () => { state.source = s.name; state.recOffset = 0; state.recQ = ""; render(); } },
+    el("td", {}, s.name), el("td", { class: "muted" }, fmt(s.connector)), el("td", {}, s.access), el("td", {}, s.status),
+    el("td", {}, String(s.records)), el("td", { class: "muted" }, s.configured.join(", ") || "not configured"));
+  const table = (title, rows) => el("div", {}, el("h3", {}, title), el("table", {},
+    el("tr", {}, ...["source", "connector", "access", "status", "records", "configured as"].map((h) => el("th", {}, h))), ...rows.map(row)));
+  const left = el("div", { class: "panel" }, el("h2", {}, `${state.sources.items} items from ${sources.length} sources`),
+    table("Sources (real sites)", sources), table("Connectors usable as sources", connectors));
+  const right = el("div", { class: "panel" }, state.source ? await sourcePanel(state.source) : el("p", { class: "muted" }, "Select a source to see what it provides and the records it fetched."));
+  return el("div", { class: "grid" }, left, right);
+}
+
+async function sourcePanel(name) {
+  const d = await api(`/sources/${name}`);
+  const rec = await api(`/sources/${name}/records`, { q: state.recQ, limit: 10, offset: state.recOffset });
+  const instance = (i) => el("li", {}, `${i.name}: ${i.records} records, ${i.items} items, last ${date(i.last_success)}`, i.flagged ? " – FLAGGED (empty runs)" : "", i.last_error ? ` – ${i.last_error}` : "");
+  return el("div", {}, el("h2", {}, d.title), el("p", { class: "muted" }, d.description),
+    el("dl", {}, ...[["use", d.name], ["connector", d.connector], ["access", d.access], ["homepage", d.homepage], ["default refresh", d.default_every],
+      ["needs", [d.requires_solver && "FlareSolverr", ...d.auth_env].filter(Boolean)], ["terms", d.manifest.terms], ["rate limit", d.manifest.rate_limit]]
+      .filter(([, v]) => v && (!Array.isArray(v) || v.length)).flatMap(([k, v]) => [el("dt", {}, k), el("dd", {}, fmt(v))])),
+    d.instances.length ? el("ul", {}, d.instances.map(instance)) : el("p", { class: "muted small" }, "Not configured in pipeline.yaml."),
+    el("h3", {}, `Fields it provides (fill rate over ${d.sample_size} records)`),
+    el("table", {}, el("tr", {}, ...["field", "type", "filled", "description"].map((h) => el("th", {}, h))),
+      ...d.fields_table.map((f) => el("tr", {}, el("td", {}, f.field + (f.required ? " *" : "")), el("td", { class: "muted small" }, f.type), el("td", {}, d.sample_size ? meter(f.fill_rate) : "–"), el("td", { class: "small" }, f.description)))),
+    el("h3", {}, `Fetched records (${rec.total})`),
+    el("div", { class: "bar" }, el("input", { id: "recq", placeholder: "search inside records", value: state.recQ, onkeydown: (e) => { if (e.key === "Enter") { state.recQ = e.target.value; state.recOffset = 0; render(); } } }),
+      pager(rec.total, state.recOffset, 10, (o) => { state.recOffset = o; render(); })),
+    ...rec.records.map((r) => el("details", {}, el("summary", {}, r.record.title || r.record.name || r.record.event || r.record.id || r.url || r.item_source, el("span", { class: "muted small" }, `  ${date(r.last_seen)}`)), json(r.record))));
+}
+
+function pager(total, offset, size, go) {
+  return el("span", { class: "small muted" }, el("button", { class: "btn", disabled: offset <= 0, onclick: () => go(Math.max(0, offset - size)) }, "‹"), ` ${total ? offset + 1 : 0}–${Math.min(total, offset + size)} of ${total} `,
+    el("button", { class: "btn", disabled: offset + size >= total, onclick: () => go(offset + size) }, "›"));
+}
+
+// ---- items -----------------------------------------------------------------------------------
+async function showItems() {
+  await loadFeeds();
+  state.domains ??= (await api("/domains").catch(() => ({ topics: [] }))).topics;
+  state.sources ??= await api("/sources");
+  const q = state.itemsQuery;
+  const names = [...state.sources.sources, ...state.sources.connectors].map((s) => s.name);
+  const kinds = ["job", "internship", "competition", "scholarship", "exchange", "summer_school", "research", "event"];
+  const set = (key) => (e) => { q[key] = e.target.type === "checkbox" ? e.target.checked : e.target.value; q.offset = 0; render(); };
+  const select = (key, label, options) => el("select", { onchange: set(key) }, el("option", { value: "" }, label), options.map((o) => el("option", { value: o, selected: q[key] === o }, o)));
+  const data = await api(itemsBase(), { q: q.q, source: q.source, kind: q.kind, tag: q.tag, topic: q.topic, sort: q.sort, everything: q.everything, limit: PAGE, offset: q.offset });
+  const bar = el("div", { class: "bar" },
+    el("input", { placeholder: "search text", value: q.q, onkeydown: (e) => { if (e.key === "Enter") set("q")(e); } }),
+    select("source", "any source", names), select("kind", "any kind", kinds), select("topic", "any topic", state.domains.map((t) => t.id)), select("tag", "any tag", ["eligible", "needs_visa", "check_eligibility", "for_you", "no_sponsorship", "outside_region"]),
+    el("select", { onchange: set("sort") }, ["score", "deadline", "newest"].map((o) => el("option", { value: o, selected: q.sort === o }, "sort: " + o))),
+    el("label", { class: "small" }, el("input", { type: "checkbox", checked: q.everything, onchange: set("everything") }), " include hidden/expired"),
+    pager(data.total, q.offset, PAGE, (o) => { q.offset = o; render(); }));
+  const row = (i) => el("tr", { class: "row" + (state.item === i.id ? " sel" : ""), onclick: () => { state.item = i.id; render(); } },
+    el("td", {}, i.title, el("div", { class: "muted small" }, [i.org, i.location].filter(Boolean).join(" · "))), el("td", {}, fmt(i.kind), el("div", { class: "muted small" }, fmt(i.topics))),
+    el("td", { class: i.eligibility.verdict }, fmt(i.eligibility.verdict)), el("td", {}, i.score == null ? "–" : i.score.toFixed(2)), el("td", {}, date(i.deadline)), el("td", { class: "muted small" }, i.source));
+  const left = el("div", { class: "panel" }, bar, el("table", {}, el("tr", {}, ...["title", "kind", "verdict", "score", "deadline", "source"].map((h) => el("th", {}, h))), ...data.items.map(row)));
+  const right = el("div", { class: "panel" }, state.item ? await itemPanel(state.item) : el("p", { class: "muted" }, "Select an item to see everything known about it."));
+  return el("div", { class: "grid" }, left, right);
+}
+
+async function itemPanel(id) {
+  const d = await api(`${itemsBase()}/${id}`);
+  const why = Object.entries(d.why).filter(([k, v]) => typeof v === "number" && k !== "rules_score" && k !== "learned");
+  return el("div", {}, el("h2", {}, d.title), el("p", {}, el("a", { href: d.url, target: "_blank", rel: "noopener noreferrer" }, d.url)),
+    el("dl", {}, ...[["org", d.org], ["kind", d.kind], ["location", [d.location, d.country].filter(Boolean).join(", ")], ["remote", d.remote], ["deadline", date(d.deadline)], ["starts", date(d.starts)],
+      ["level", d.level], ["topics", d.topics], ["feed", d.feed], ["matched by", d.why.match], ["status", d.status], ["score", d.score], ["first seen", date(d.first_seen)], ["last seen", date(d.last_seen)], ["embedding", d.has_embedding]].flatMap(([k, v]) => [el("dt", {}, k), el("dd", {}, fmt(v))])),
+    d.tags.length ? el("p", {}, d.tags.map((t) => el("span", { class: "tag" }, t))) : null,
+    el("h3", {}, "Eligibility"), el("p", { class: d.eligibility.verdict }, fmt(d.eligibility.verdict)), el("ul", {}, (d.eligibility.reasons || []).map((r) => el("li", {}, r))),
+    el("h3", {}, "Score parts"), el("dl", {}, ...why.flatMap(([k, v]) => [el("dt", {}, k), el("dd", {}, String(v))])),
+    el("h3", {}, "Description"), el("pre", {}, d.description || "–"),
+    el("h3", {}, `Reported by (${d.sightings.length})`),
+    ...d.sightings.map((s) => el("details", { open: d.sightings.length === 1 }, el("summary", {}, `${s.source}`, el("span", { class: "muted small" }, `  ${s.source_info ? s.source_info.title : s.feed} · record schema v${s.schema_version}`)),
+      el("p", { class: "small muted" }, "The record exactly as the source sent it:"), json(s.record))),
+    el("details", {}, el("summary", {}, "Whole item as JSON"), json(d)));
+}
+
+// ---- corpus: what is true of an opportunity whoever it suits -----------------------------------
+async function showCorpus() {
+  state.domains ??= (await api("/domains").catch(() => ({ topics: [] }))).topics;
+  const q = state.corpusQuery;
+  const data = await api("/corpus/items", { q: q.q, kind: q.kind, topic: q.topic, limit: PAGE, offset: q.offset });
+  const set = (key) => (e) => { q[key] = e.target.value; q.offset = 0; render(); };
+  const select = (key, label, options) => el("select", { onchange: set(key) }, el("option", { value: "" }, label), options.map((o) => el("option", { value: o, selected: q[key] === o }, o)));
+  const bar = el("div", { class: "bar" }, el("input", { placeholder: "search text", value: q.q, onkeydown: (e) => { if (e.key === "Enter") set("q")(e); } }),
+    select("kind", "any kind", ["job", "internship", "competition", "scholarship", "exchange", "summer_school", "research", "event"]),
+    select("topic", "any topic", state.domains.map((t) => t.id)), pager(data.total, q.offset, PAGE, (o) => { q.offset = o; render(); }));
+  const row = (i) => el("tr", { class: "row" + (state.corpusItem === i.id ? " sel" : ""), onclick: () => { state.corpusItem = i.id; render(); } },
+    el("td", {}, i.title, el("div", { class: "muted small" }, [i.org, i.location].filter(Boolean).join(" · "))), el("td", {}, fmt(i.kind)),
+    el("td", { class: "small" }, fmt(i.topics)), el("td", {}, date(i.deadline)), el("td", { class: "muted small" }, fmt(i.sources)));
+  const left = el("div", { class: "panel" }, bar, el("table", {}, el("tr", {}, ...["title", "kind", "topics", "deadline", "sources"].map((h) => el("th", {}, h))), ...data.items.map(row)));
+  const right = el("div", { class: "panel" }, state.corpusItem ? json(await api(`/corpus/items/${state.corpusItem}`)) : el("p", { class: "muted" }, "Select an item to see it with no feed's opinion of it."));
+  return el("div", { class: "grid" }, left, right);
+}
+
+// ---- shell -----------------------------------------------------------------------------------
+const SLOT = { sources: "source", items: "item", corpus: "corpusItem" };
+function readHash() {                         // #sources/greenhouse, #items/<id>, #corpus/<id>
+  const [tab, id] = location.hash.slice(1).split("/");
+  if (tab in SLOT) { state.tab = tab; state[SLOT[tab]] = id || null; }
+}
+function writeHash() {
+  const id = state[SLOT[state.tab]];
+  history.replaceState(null, "", "#" + state.tab + (id ? "/" + id : ""));
+}
+
+async function render() {
+  writeHash();
+  for (const t of Object.keys(SLOT)) $("tab-" + t).setAttribute("aria-pressed", String(state.tab === t));
+  try {
+    $("status").textContent = "loading…";
+    $("main").replaceChildren(await { sources: showSources, items: showItems, corpus: showCorpus }[state.tab]());
+    $("status").textContent = "";
+  } catch (e) { $("status").textContent = String(e.message || e); }
+}
+$("tab-sources").onclick = () => { state.tab = "sources"; render(); };
+$("tab-items").onclick = () => { state.tab = "items"; render(); };
+$("tab-corpus").onclick = () => { state.tab = "corpus"; render(); };
+const refetch = () => { state.sources = state.feeds = state.domains = null; render(); };
+$("reload").onclick = refetch;
+$("base").onchange = () => { try { localStorage.setItem("opp-api", $("base").value); } catch (_) {} refetch(); };
+$("token").onchange = () => { try { localStorage.setItem("opp-token", $("token").value); } catch (_) {} refetch(); };
+$("feed").onchange = () => { state.feed = $("feed").value; state.item = null; state.itemsQuery.offset = 0; render(); };
+try { $("base").value = localStorage.getItem("opp-api") || $("base").value; $("token").value = localStorage.getItem("opp-token") || ""; } catch (_) {}
+readHash();
+addEventListener("hashchange", () => { readHash(); render(); });
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,148 @@
+from pathlib import Path
+
+import pytest
+
+from opp.testing import PIPELINE_YAML, make_http, write_project
+from opp.core import registry
+from opp.core.pipeline import Config, ConfigError, Pipeline, PluginSpec, instantiate
+from opp.core.plugin import Stage
+from opp.core.store import FeedQuery, Store
+
+
+@pytest.fixture
+def pipeline(tmp_path, fake_sources, store):
+    config = Config.load(write_project(tmp_path), data_dir=tmp_path / "data")
+    return Pipeline(config, store, http=make_http(fake_sources), device="cpu")
+
+
+def load(tmp_path, yaml_text):
+    return Config.load(write_project(tmp_path, yaml_text), data_dir=tmp_path / "data")
+
+
+class TestConfig:
+    def test_paths_resolve_against_the_config_parent(self, tmp_path):
+        config = load(tmp_path, PIPELINE_YAML)
+        assert config.base == tmp_path
+        assert config.resolve("config/profile.md") == tmp_path / "config" / "profile.md"
+        assert [s.name for s in config.sources] == ["recurring", "greenhouse", "remotive"]
+        assert config.sources[2].every == "auto" and config.sources[2].params["items"] == "jobs"
+
+    def test_shipped_config_is_valid(self, tmp_path):
+        repo = Path(__file__).resolve().parents[1]
+        config = Config.load(repo / "config" / "pipeline.yaml", data_dir=tmp_path)
+        pipeline = Pipeline(config, Store(":memory:"), device="cpu")
+        assert "greenhouse" in pipeline.sources and [s.name for s, _ in pipeline.stages][:2] == ["normalize", "embed"]
+        assert "topics" in [spec.name for spec, _ in pipeline.stages]
+        assert set(pipeline.formats) == {"atom", "ics"}
+
+    @pytest.mark.parametrize("yaml_text, message", [
+        ("colour: red\n", "unknown top-level keys: colour"),
+        ("device: tpu\n", "device must be"),
+        ("sources:\n  - use: nonexistent\n", "unknown source 'nonexistent'"),
+        ("sources:\n  - use: greenhouse\n", "boards"),
+        ("sources:\n  - use: greenhouse\n    boards: [a]\n    colour: red\n", "unknown params: colour"),
+        ("sources:\n  - use: codeforces\n  - use: codeforces\n", "duplicate source name"),
+        ("stages:\n  - {name: x}\n", "needs a 'use' key"),
+        ("sources: [\n", "invalid YAML"),
+    ])
+    def test_errors(self, tmp_path, yaml_text, message):
+        with pytest.raises(ConfigError, match=message):
+            Pipeline(load(tmp_path, yaml_text), Store(":memory:"), device="cpu")
+
+    def test_missing_file(self, tmp_path):
+        with pytest.raises(ConfigError, match="not found"):
+            Config.load(tmp_path / "nope.yaml")
+
+
+class TestJobs:
+    def test_collect_appends_raw_and_records_run(self, pipeline, store):
+        result = pipeline.collect("greenhouse")
+        assert len(result.items) == 2 and result.new == 2
+        assert pipeline.collect("greenhouse").new == 0          # unchanged payloads
+        runs = store.runs("source:greenhouse")
+        assert [(r["ok"], r["count"], r["new"]) for r in runs] == [(1, 2, 0), (1, 2, 2)]
+
+    def test_collecting_again_is_not_new_when_only_volatile_fields_change(self, pipeline, store, fake_sources):
+        import json
+        from opp.testing import SOURCES
+        body = json.loads((SOURCES / "codeforces" / "fixtures" / "contest_list.json").read_text())
+        fake_sources.routes["codeforces.com/api/contest.list"] = body
+        spec = PluginSpec("source", "codeforces", "codeforces", {})
+        pipeline.sources["codeforces"] = (spec, instantiate(spec))
+        first = pipeline.collect("codeforces").new
+        for c in body["result"]:
+            c["relativeTimeSeconds"] += 3600          # an hour later: only the countdown moved
+        assert first > 0 and pipeline.collect("codeforces").new == 0
+
+    def test_dry_run_previews_without_storing(self, pipeline, store):
+        result = pipeline.collect("greenhouse", dry_run=True)
+        assert store.pending_raw() == [] and store.runs("source:greenhouse") == []
+        intern = next(i for i in result.items if "Intern" in i.title)
+        assert intern.kind == "internship"                   # classify ran (pure stage)...
+        assert intern.description.startswith("Join our trading desk")   # ...after normalize
+        assert intern.score is None                          # rank did not
+
+    def test_unknown_source(self, pipeline):
+        with pytest.raises(KeyError, match="no source named"):
+            pipeline.collect("nope")
+
+    def test_failing_source_records_error(self, pipeline, store, fake_sources):
+        fake_sources.routes.clear()
+        with pytest.raises(RuntimeError):
+            pipeline.collect("greenhouse")
+        run = store.runs("source:greenhouse")[0]
+        assert run["ok"] == 0 and "every target failed" in run["error"]
+
+    def test_process_end_to_end(self, pipeline, store):
+        for name in pipeline.sources:
+            pipeline.collect(name)
+        saved = pipeline.process()
+        assert saved > 0 and store.pending_raw() == []
+        feed = store.feed(FeedQuery(limit=100))
+        titles = {i.title for i in feed}
+        assert "Quantitative Trader Intern 2027" in titles
+        assert "Senior Software Engineer" not in titles      # eligibility: seniority and location
+        assert any(i.source == "recurring" for i in feed)
+        assert all(i.score is not None and i.why for i in feed)
+        intern = next(i for i in feed if i.title == "Quantitative Trader Intern 2027")
+        assert intern.kind == "internship" and intern.country == "NL"
+        assert intern.deadline is not None                   # extracted from "Applications close ..."
+        assert store.runs("process")[0]["ok"] == 1
+
+    def test_rebuild_from_raw_log_keeps_labels(self, pipeline, store):
+        pipeline.collect("greenhouse")
+        pipeline.process()
+        intern = next(i for i in store.feed(FeedQuery()) if "Intern" in i.title)
+        store.add_label(intern.id, "applied")
+        before = store.count_items()
+        pipeline.process(rebuild=True)
+        assert store.count_items() == before
+        assert store.get_item(intern.id).status == "applied"
+
+    def test_failing_stage_is_skipped(self, pipeline, store, monkeypatch):
+        cls = registry.get("stage", "classify")
+        monkeypatch.setattr(cls, "run", lambda self, items, ctx: 1 / 0)
+        pipeline.collect("greenhouse")
+        assert pipeline.process() > 0
+        assert store.runs("process")[0]["ok"] == 1
+
+    def test_train_reports_each_learning_stage(self, pipeline):
+        reports = pipeline.train()
+        assert set(reports) == {"classify", "rank"}
+        assert reports["rank"]["live"] == "rules"
+
+    def test_backup(self, pipeline, tmp_path):
+        path = pipeline.backup()
+        assert path.exists() and path.parent == tmp_path / "data" / "backups"
+
+    def test_check_reports_each_board(self, pipeline, fake_sources):
+        del fake_sources.routes["remotive.com/api/remote-jobs"]
+        results = {r.target: r.ok for r in pipeline.check()}
+        assert results == {"recurring": True, "greenhouse: janestreet": True,
+                           "remotive: https://remotive.com/api/remote-jobs": False}
+
+
+def test_stage_learns_flag():
+    assert registry.get("stage", "rank").learns()
+    assert not registry.get("stage", "normalize").learns()
+    assert not Stage.learns()

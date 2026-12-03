@@ -1,0 +1,62 @@
+services:
+  worker:
+    build:
+      context: .
+      target: ml
+      args:
+        TORCH_INDEX: https://download.pytorch.org/whl/cu126
+    command: opp run
+    env_file: .env
+    environment:
+      TZ: Europe/Sofia
+      HF_HOME: /models
+    volumes:
+      - data:/data
+      - models:/models
+      - ./config:/config:ro
+      - ./plugins:/plugins:ro
+      - ./sources:/sources:ro
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      target: core
+    command: opp serve --host 0.0.0.0 --port 8080
+    environment:
+      TZ: Europe/Sofia
+    volumes:
+      - data:/data
+      - ./config:/config:ro
+      - ./plugins:/plugins:ro
+      - ./sources:/sources:ro
+    ports:
+      - "127.0.0.1:8080:8080"
+    restart: unless-stopped
+
+  flaresolverr:                    # optional: docker compose --profile solver up
+    image: ghcr.io/flaresolverr/flaresolverr:latest
+    profiles: [solver]
+    environment:
+      LOG_LEVEL: info
+      TZ: Europe/Sofia
+    restart: unless-stopped        # internal only: the worker reaches it at http://flaresolverr:8191/v1
+
+  changedetection:                 # optional: docker compose --profile watch up
+    image: ghcr.io/dgtlmoon/changedetection.io
+    profiles: [watch]
+    volumes:
+      - cd-data:/datastore
+    restart: unless-stopped
+
+volumes:
+  data:
+  models:
+  cd-data:

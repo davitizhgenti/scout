@@ -1,0 +1,6 @@
+kind: format
+name: ics
+title: iCalendar feed
+description: >
+  iCalendar (RFC 5545): one all-day event per item with a deadline.
+media_type: "text/calendar; charset=utf-8"

@@ -1,0 +1,16 @@
+kind: source
+name: lever
+title: Lever job postings
+description: >
+  Public postings API of companies hosted on Lever (api.lever.co/v0/postings/{company}).
+  Add the company slugs to pipeline.yaml. Set eu: true for companies on the EU host.
+homepage: https://github.com/lever/postings-api
+access: api
+connector: json_api
+rate_limit: no published limit; the engine waits at least 1 second between requests
+default_every: 12h
+kinds: [job, internship]
+fixtures:
+  routes:
+    api.lever.co/v0/postings/leverdemo: leverdemo.json
+  params: {companies: [leverdemo]}

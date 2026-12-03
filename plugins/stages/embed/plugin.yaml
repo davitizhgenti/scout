@@ -1,0 +1,10 @@
+kind: stage
+name: embed
+title: Embed (ML)
+description: >
+  Sentence embeddings (ML extra). Each item is embedded once per model and cached in the
+  `vectors` table; the profile is embedded per paragraph under `__profile__:<n>`. Vectors are
+  written to the store's vectors table, not to the item.
+reads: [id, title, org, description]
+writes: []
+needs_ml: true

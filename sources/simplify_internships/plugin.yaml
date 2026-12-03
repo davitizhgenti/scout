@@ -1,0 +1,17 @@
+kind: source
+name: simplify_internships
+aliases: [github_json]
+title: SimplifyJobs internship list
+description: >
+  The community-maintained internship listings (SimplifyJobs/Summer2026-Internships) read from the
+  raw listings.json in the repository. Only active, visible listings in the wanted categories
+  ("Quant" by default) are kept. Switch `url` to the Summer 2027 repo when it appears.
+homepage: https://github.com/SimplifyJobs/Summer2026-Internships
+access: file
+connector: json_api
+default_every: 24h
+domains: [finance.quant, cs]                # what its opportunities are about (config/domains.yaml)
+kinds: [internship]
+fixtures:
+  routes:
+    raw.githubusercontent.com: listings.json

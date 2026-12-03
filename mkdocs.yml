@@ -1,0 +1,52 @@
+site_name: Opportunity Engine
+site_description: Finds opportunities once, then filters, checks and ranks them per feed, and serves each feed through one local API.
+docs_dir: docs
+site_dir: site
+use_directory_urls: false          # plain page.html files: the built site also works opened from disk
+
+theme:
+  name: material
+  features: [navigation.sections, navigation.top, navigation.indexes, content.code.copy, search.highlight]
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+
+markdown_extensions:
+  - admonition
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.superfences
+
+# Broken links and anchors fail the strict build, so the docs cannot silently rot.
+validation:
+  omitted_files: info              # the generated plugin pages are reached from reference/index.md
+  absolute_links: warn
+  unrecognized_links: warn
+  anchors: warn
+
+nav:
+  - Home: index.md
+  - Guide:
+      - Getting started: getting-started.md
+      - Defining your interests: interests.md
+      - The web page: page.md
+      - A tour of one opportunity: tour.md
+      - Architecture: architecture.md
+      - Feeds and profiles: feeds.md
+      - Domains and topics: domains.md
+      - The processing pipeline: pipeline.md
+      - Eligibility: eligibility.md
+      - Ranking and learning: ranking.md
+      - Configuration: configuration.md
+      - Writing plugins: plugins.md
+      - Operations: operations.md
+      - Hosting on hostd: hostd.md
+      - Glossary and questions: glossary.md
+  - Reference:
+      - API: api.md
+      - Command line: cli.md
+      - Data reference: schema.md
+      - Plugins: reference/index.md

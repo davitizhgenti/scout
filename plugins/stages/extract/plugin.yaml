@@ -1,0 +1,8 @@
+kind: stage
+name: extract
+title: Extract dates, levels and eligibility
+description: >
+  Fill `deadline`, `starts`, `level` and `eligibility` from the text.
+reads: [title, description, deadline, starts, level, eligibility]
+writes: [deadline, starts, level, eligibility]
+sample_params: {model: null}

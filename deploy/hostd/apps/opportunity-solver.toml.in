@@ -1,0 +1,10 @@
+# FlareSolverr, for the one source behind a Cloudflare challenge (the SIROP search). Only the worker reaches it.
+name    = "FlareSolverr (for Opportunities)"
+runner  = { type = "docker", image = "ghcr.io/flaresolverr/flaresolverr:latest", ports = ["127.0.0.1:8191:8191"] }
+restart = "always"
+autostart = true
+env = { LOG_LEVEL = "info", TZ = "@TZ@" }
+
+[health]
+tcp   = "127.0.0.1:8191"
+start = "120s"

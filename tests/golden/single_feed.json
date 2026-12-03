@@ -1,0 +1,590 @@
+[
+ {
+  "country": "CH",
+  "deadline": "2026-11-30",
+  "explore": false,
+  "id": "41e41a58080b",
+  "kind": "scholarship",
+  "level": [
+   "bachelor"
+  ],
+  "org": "ETH Zurich",
+  "reasons": [
+   "no restrictions found"
+  ],
+  "remote": null,
+  "score": 0.7127,
+  "sources": [
+   "recurring"
+  ],
+  "starts": null,
+  "status": "new",
+  "tags": [
+   "eligible"
+  ],
+  "title": "ETH Excellence Scholarship & Opportunity Programme (ESOP)",
+  "verdict": "eligible"
+ },
+ {
+  "country": null,
+  "deadline": null,
+  "explore": false,
+  "id": "53c71ef68cfc",
+  "kind": "exchange",
+  "level": [],
+  "org": "AUBG",
+  "reasons": [
+   "open to students enrolled in BG; you study in BG",
+   "you can apply through your university (erasmus, bilateral)",
+   "aimed at your nationality or region"
+  ],
+  "remote": null,
+  "score": 0.5817,
+  "sources": [
+   "recurring"
+  ],
+  "starts": null,
+  "status": "new",
+  "tags": [
+   "eligible",
+   "for_you",
+   "to_confirm"
+  ],
+  "title": "AUBG Erasmus+ exchange semester",
+  "verdict": "eligible"
+ },
+ {
+  "country": null,
+  "deadline": null,
+  "explore": false,
+  "id": "297ca49dce59",
+  "kind": "exchange",
+  "level": [],
+  "org": "AUBG",
+  "reasons": [
+   "you can apply through your university (bilateral)"
+  ],
+  "remote": null,
+  "score": 0.4899,
+  "sources": [
+   "recurring"
+  ],
+  "starts": null,
+  "status": "new",
+  "tags": [
+   "eligible",
+   "for_you",
+   "to_confirm"
+  ],
+  "title": "AUBG individual (bilateral) exchange",
+  "verdict": "eligible"
+ },
+ {
+  "country": null,
+  "deadline": "2026-12-08",
+  "explore": false,
+  "id": "851352e8f682",
+  "kind": "competition",
+  "level": [],
+  "org": "Codeforces",
+  "reasons": [
+   "no restrictions found"
+  ],
+  "remote": true,
+  "score": 0.4898,
+  "sources": [
+   "codeforces"
+  ],
+  "starts": "2026-12-08",
+  "status": "new",
+  "tags": [
+   "codeforces",
+   "competitive programming",
+   "eligible"
+  ],
+  "title": "Kotlin Heroes: Episode 15",
+  "verdict": "eligible"
+ },
+ {
+  "country": null,
+  "deadline": "2026-12-01",
+  "explore": false,
+  "id": "bd7d83d6d2eb",
+  "kind": "competition",
+  "level": [],
+  "org": "Codeforces",
+  "reasons": [
+   "no restrictions found"
+  ],
+  "remote": true,
+  "score": 0.4884,
+  "sources": [
+   "codeforces"
+  ],
+  "starts": "2026-12-01",
+  "status": "new",
+  "tags": [
+   "codeforces",
+   "competitive programming",
+   "eligible"
+  ],
+  "title": "Kotlin Heroes: Practice 15",
+  "verdict": "eligible"
+ },
+ {
+  "country": "US",
+  "deadline": null,
+  "explore": false,
+  "id": "19b011dacd0a",
+  "kind": "job",
+  "level": [],
+  "org": "Jane Street",
+  "reasons": [
+   "onsite in US: needs a work permit the employer must sponsor"
+  ],
+  "remote": false,
+  "score": 0.4847,
+  "sources": [
+   "greenhouse:janestreet"
+  ],
+  "starts": null,
+  "status": "new",
+  "tags": [
+   "Quantitative Research",
+   "needs_visa",
+   "outside_region"
+  ],
+  "title": "Quantitative Researcher",
+  "verdict": "needs_visa"
+ },
+ {
+  "country": "CH",
+  "deadline": null,
+  "explore": false,
+  "id": "aefe44997de5",
+  "kind": "research",
+  "level": [],
+  "org": "CERN",
+  "reasons": [
+   "onsite in CH: needs a work permit the employer must sponsor"
+  ],
+  "remote": null,
+  "score": 0.4318,
+  "sources": [
+   "recurring"
+  ],
+  "starts": null,
+  "status": "new",
+  "tags": [
+   "needs_visa",
+   "to_confirm"
+  ],
+  "title": "CERN Summer Student Programme",
+  "verdict": "needs_visa"
+ },
+ {
+  "country": null,
+  "deadline": null,
+  "explore": false,
+  "id": "ecbd835afa97",
+  "kind": "exchange",
+  "level": [],
+  "org": "ISEP",
+  "reasons": [
+   "you can apply through your university (isep)"
+  ],
+  "remote": null,
+  "score": 0.4067,
+  "sources": [
+   "recurring"
+  ],
+  "starts": null,
+  "status": "new",
+  "tags": [
+   "eligible",
+   "for_you",
+   "to_confirm"
+  ],
+  "title": "ISEP exchange (through AUBG)",
+  "verdict": "eligible"
+ },
+ {
+  "country": "CH",
+  "deadline": null,
+  "explore": false,
+  "id": "fda7f3cbe85c",
+  "kind": "research",
+  "level": [],
+  "org": "EPFL",
+  "reasons": [
+   "onsite in CH: needs a work permit the employer must sponsor"
+  ],
+  "remote": null,
+  "score": 0.3796,
+  "sources": [
+   "recurring"
+  ],
+  "starts": null,
+  "status": "new",
+  "tags": [
+   "needs_visa",
+   "to_confirm"
+  ],
+  "title": "Summer@EPFL",
+  "verdict": "needs_visa"
+ },
+ {
+  "country": "GB",
+  "deadline": null,
+  "explore": false,
+  "id": "d016dac58d05",
+  "kind": "job",
+  "level": [],
+  "org": "Jane Street",
+  "reasons": [
+   "onsite in GB: needs a work permit the employer must sponsor"
+  ],
+  "remote": false,
+  "score": 0.3622,
+  "sources": [
+   "greenhouse:janestreet"
+  ],
+  "starts": null,
+  "status": "new",
+  "tags": [
+   "Cybersecurity",
+   "needs_visa"
+  ],
+  "title": "Cybersecurity Engineer",
+  "verdict": "needs_visa"
+ },
+ {
+  "country": null,
+  "deadline": null,
+  "explore": false,
+  "id": "c24e0a08869a",
+  "kind": "scholarship",
+  "level": [
+   "bachelor"
+  ],
+  "org": "DAAD",
+  "reasons": [
+   "no restrictions found"
+  ],
+  "remote": null,
+  "score": 0.3476,
+  "sources": [
+   "recurring"
+  ],
+  "starts": null,
+  "status": "new",
+  "tags": [
+   "eligible",
+   "to_confirm"
+  ],
+  "title": "DAAD University Summer Course Grant",
+  "verdict": "eligible"
+ },
+ {
+  "country": "FR",
+  "deadline": null,
+  "explore": false,
+  "id": "c6224a0ffbd5",
+  "kind": "job",
+  "level": [],
+  "org": "ashby",
+  "reasons": [
+   "no restrictions found"
+  ],
+  "remote": true,
+  "score": 0.3171,
+  "sources": [
+   "ashby:ashby"
+  ],
+  "starts": null,
+  "status": "new",
+  "tags": [
+   "FullTime",
+   "Sales",
+   "eligible"
+  ],
+  "title": "Mid Market Account Executive - EMEA (French Speaking)",
+  "verdict": "eligible"
+ },
+ {
+  "country": "US",
+  "deadline": null,
+  "explore": false,
+  "id": "f4e75e5c8fc1",
+  "kind": "job",
+  "level": [],
+  "org": "Jane Street",
+  "reasons": [
+   "onsite in US: needs a work permit the employer must sponsor"
+  ],
+  "remote": false,
+  "score": 0.2738,
+  "sources": [
+   "greenhouse:janestreet"
+  ],
+  "starts": null,
+  "status": "new",
+  "tags": [
+   "Accounting",
+   "needs_visa",
+   "outside_region"
+  ],
+  "title": "Accounting Coordinator",
+  "verdict": "needs_visa"
+ },
+ {
+  "country": "CA",
+  "deadline": "2026-12-16",
+  "explore": false,
+  "id": "da8011489223",
+  "kind": "job",
+  "level": [],
+  "org": "MLabs",
+  "reasons": [
+   "no restrictions found"
+  ],
+  "remote": true,
+  "score": 0.2623,
+  "sources": [
+   "himalayas"
+  ],
+  "starts": null,
+  "status": "new",
+  "tags": [
+   "Crypto-Developer",
+   "DeFi-Developer",
+   "Mid-level",
+   "Quant-Developer",
+   "Quantitative-Analyst",
+   "Quantitative-Developer",
+   "Quantitative-Engineer",
+   "eligible",
+   "outside_region"
+  ],
+  "title": "Quant Developer",
+  "verdict": "eligible"
+ },
+ {
+  "country": null,
+  "deadline": null,
+  "explore": false,
+  "id": "e78b2f41968f",
+  "kind": "job",
+  "level": [],
+  "org": "ashby",
+  "reasons": [
+   "no restrictions found"
+  ],
+  "remote": true,
+  "score": 0.2552,
+  "sources": [
+   "ashby:ashby"
+  ],
+  "starts": null,
+  "status": "new",
+  "tags": [
+   "EMEA Engineering",
+   "Engineering",
+   "FullTime",
+   "eligible"
+  ],
+  "title": "Engineering Manager - EU",
+  "verdict": "eligible"
+ },
+ {
+  "country": "US",
+  "deadline": null,
+  "explore": true,
+  "id": "f99553505a8d",
+  "kind": "job",
+  "level": [],
+  "org": "leverdemo",
+  "reasons": [
+   "onsite in US: needs a work permit the employer must sponsor"
+  ],
+  "remote": false,
+  "score": 0.255,
+  "sources": [
+   "lever:leverdemo"
+  ],
+  "starts": null,
+  "status": "new",
+  "tags": [
+   "People",
+   "People (HR)",
+   "Regular Full Time (Salary)",
+   "needs_visa",
+   "outside_region"
+  ],
+  "title": "Dentist",
+  "verdict": "needs_visa"
+ },
+ {
+  "country": null,
+  "deadline": "2099-03-01",
+  "explore": true,
+  "id": "31528ca5a109",
+  "kind": "competition",
+  "level": [],
+  "org": "atcoder.jp",
+  "reasons": [
+   "no restrictions found"
+  ],
+  "remote": true,
+  "score": 0.2516,
+  "sources": [
+   "clist:atcoder.jp"
+  ],
+  "starts": "2099-03-01",
+  "status": "new",
+  "tags": [
+   "atcoder.jp",
+   "competitive programming",
+   "eligible"
+  ],
+  "title": "AtCoder Beginner Contest 999",
+  "verdict": "eligible"
+ },
+ {
+  "country": "CA",
+  "deadline": "2026-12-24",
+  "explore": true,
+  "id": "5598d17bb960",
+  "kind": "job",
+  "level": [],
+  "org": "Gauntlet Networks",
+  "reasons": [
+   "no restrictions found"
+  ],
+  "remote": true,
+  "score": 0.2449,
+  "sources": [
+   "himalayas"
+  ],
+  "starts": null,
+  "status": "new",
+  "tags": [
+   "Algorithmic-Trading",
+   "Blockchain-Engineering",
+   "DeFi-Engineering",
+   "Mid-level",
+   "Onchain-Finance",
+   "Quant-Developer",
+   "Quantitative-Development",
+   "eligible",
+   "outside_region"
+  ],
+  "title": "Quant Developer",
+  "verdict": "eligible"
+ },
+ {
+  "country": "GB",
+  "deadline": null,
+  "explore": false,
+  "id": "8579734556c7",
+  "kind": "internship",
+  "level": [
+   "bachelor",
+   "master",
+   "phd"
+  ],
+  "org": "Aquatic Capital Management",
+  "reasons": [
+   "onsite in GB: needs a work permit the employer must sponsor"
+  ],
+  "remote": false,
+  "score": 0.2443,
+  "sources": [
+   "simplify_internships"
+  ],
+  "starts": null,
+  "status": "new",
+  "tags": [
+   "Quant",
+   "needs_visa"
+  ],
+  "title": "Quantitative Researcher \u2013 Intern",
+  "verdict": "needs_visa"
+ },
+ {
+  "country": "US",
+  "deadline": null,
+  "explore": false,
+  "id": "b14408f18ed9",
+  "kind": "internship",
+  "level": [
+   "bachelor"
+  ],
+  "org": "Fanatics",
+  "reasons": [
+   "onsite in US: needs a work permit the employer must sponsor"
+  ],
+  "remote": false,
+  "score": 0.2424,
+  "sources": [
+   "simplify_internships"
+  ],
+  "starts": null,
+  "status": "new",
+  "tags": [
+   "Quant",
+   "needs_visa",
+   "outside_region"
+  ],
+  "title": "Collectibles Intern - Product - Physical Trading Cards",
+  "verdict": "needs_visa"
+ },
+ {
+  "country": null,
+  "deadline": null,
+  "explore": false,
+  "id": "01bbd9f0a241",
+  "kind": null,
+  "level": [],
+  "org": null,
+  "reasons": [
+   "no restrictions found"
+  ],
+  "remote": null,
+  "score": 0.11,
+  "sources": [
+   "eurodesk"
+  ],
+  "starts": null,
+  "status": "new",
+  "tags": [
+   "eligible"
+  ],
+  "title": "EU-Japan Training programmes",
+  "verdict": "eligible"
+ },
+ {
+  "country": null,
+  "deadline": null,
+  "explore": false,
+  "id": "bdd1f0cd4883",
+  "kind": null,
+  "level": [],
+  "org": null,
+  "reasons": [
+   "no restrictions found"
+  ],
+  "remote": null,
+  "score": 0.11,
+  "sources": [
+   "eurodesk"
+  ],
+  "starts": null,
+  "status": "new",
+  "tags": [
+   "eligible"
+  ],
+  "title": "Marie Sklodowska-Curie Actions",
+  "verdict": "eligible"
+ }
+]

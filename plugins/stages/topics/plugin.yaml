@@ -1,0 +1,9 @@
+kind: stage
+name: topics
+title: Topics
+description: >
+  Tags each item with the subject areas its text is about (finance.quant, cs.ml, impact.volunteering ...),
+  from the vocabulary in config/domains.yaml. This is shared work done once for everyone: feeds later choose the
+  topics they care about. Topics a source already set are kept.
+reads: [title, org, description, tags, topics]
+writes: [topics]

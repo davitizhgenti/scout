@@ -1,0 +1,11 @@
+kind: stage
+scope: feed
+name: rank
+title: Rank
+description: >
+  Score every active item and explain the score in `why`. Re-scores every active stored item
+  too, so feedback and urgency reach older items.
+reads: [id, title, org, description, kind, deadline, country, remote, source, sightings, tags, status, eligibility]
+writes: [score, why, explore]
+adds_items: true
+learns: true

@@ -1,0 +1,17 @@
+kind: source
+name: eurodesk
+title: Eurodesk Opportunity Finder
+description: >
+  EU youth programmes, traineeships, scholarships, mobility and volunteering from the Eurodesk
+  Programme Database (programmes.eurodesk.eu). The RSS feed gives a title and a one-line summary
+  per programme; deadlines and eligibility are on the programme's own page. Every entry's
+  <link> points at the feed itself, so the entry's guid is used as its address.
+homepage: https://programmes.eurodesk.eu
+access: rss
+connector: rss
+default_every: 24h
+domains: [impact]                # what its opportunities are about (config/domains.yaml)
+kinds: [internship, scholarship, summer_school, exchange, competition, event]
+fixtures:
+  routes:
+    programmes.eurodesk.eu/rss: rss.xml

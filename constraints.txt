@@ -1,0 +1,3 @@
+# Installing the ML extra must never pull in a newer torch: PyTorch 2.15 drops the
+# cu126 wheels, the last ones that support Pascal cards like the GTX 1050 Ti.
+torch<2.15

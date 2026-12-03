@@ -1,0 +1,12 @@
+kind: stage
+scope: feed
+name: match
+title: Match interests
+description: >
+  The first gate of a feed: does this opportunity belong in it at all? An item stays when it is of a kind the feed
+  accepts, comes from a source the feed reads, and matches the feed's interests by topic, by keyword, by
+  organisation, by similarity to the feed's description (when embeddings exist), or, for a feed that only has a
+  description, by enough shared words. A feed with no interests accepts everything. Every rejection records its reason.
+reads: [title, org, description, kind, source, topics]
+writes: []
+drops_items: true

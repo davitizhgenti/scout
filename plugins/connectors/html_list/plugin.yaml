@@ -1,0 +1,22 @@
+kind: connector
+name: html_list
+title: Web pages
+provides: [PageLoader, ListingReader]
+description: >
+  Reads web pages. Sources build on its PageLoader (direct, or through FlareSolverr in one browser
+  session for Cloudflare-protected, stateful sites) and ListingReader (CSS selectors). Used
+  directly from pipeline.yaml it reads any listing page with selectors, for sites with no API or feed. Find the selectors with your browser's inspector and confirm with
+  `opp collect <name> --dry-run`. Set `via: solver` for pages behind a Cloudflare challenge.
+access: html
+default_every: 24h
+kinds: []
+fixtures:
+  routes:
+    example.test/programmes: results_page.html
+  params:
+    pages: ["https://example.test/programmes"]
+    item: "div.result"
+    title: "h3 a"
+    description: "p.abstract"
+    deadline: "span.deadline"
+    kind: research

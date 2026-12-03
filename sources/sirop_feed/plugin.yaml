@@ -1,0 +1,21 @@
+kind: source
+name: sirop_feed
+title: SIROP saved-search feeds
+description: >
+  The public embeddable feeds of SIROP (feeds.sirop.org): each URL is one saved search on
+  sirop.org rendered as a table of project title, link and abstract. Create the searches in your
+  browser on sirop.org, copy each search's feed URL into pipeline.yaml, and the engine reads them
+  without touching the protected site. Gives less than sirop_search (no dates, levels or labels)
+  but needs no FlareSolverr.
+homepage: https://sirop.org
+access: html
+connector: html_list
+terms: robots.txt allows search use (Content-Signal search=yes, ai-train=no). Link back to the SIROP project page.
+default_every: 24h
+domains: [science, engineering, cs, math]                # what its opportunities are about (config/domains.yaml)
+kinds: [research]
+fixtures:
+  routes:
+    feeds.sirop.org: saved_search.xhtml
+  params:
+    feeds: ["https://feeds.sirop.org/1f/82/1f822c7b-c287-461d-a112-a996c1a7e86f/1f822c7b-c287-461d-a112-a996c1a7e86f.xhtml"]

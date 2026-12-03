@@ -1,0 +1,8 @@
+kind: stage
+name: dedup
+title: Deduplicate
+description: >
+  Merge reports of the same opportunity from several places.
+reads: [id, url, title, org, source, country, deadline, first_seen, last_seen, sightings]
+writes: [id, url, title, source, org, kind, description, location, country, remote, deadline, starts, level, tags, topics, eligibility, simhash, first_seen, last_seen, sightings]
+drops_items: true

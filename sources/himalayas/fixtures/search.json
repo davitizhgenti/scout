@@ -1,0 +1,150 @@
+{
+ "comments": "Search results come 20 to a page. Pass ?page=2, ?page=3 and so on for more; there is no cursor on search. Cursor pagination (nextCursor) is only on /jobs/api, the browse feed. 13/03/2026: The API has been updated to include the companySlug field in the response.",
+ "updatedAt": 1793724998,
+ "offset": 0,
+ "limit": 20,
+ "totalCount": 3,
+ "jobs": [
+  {
+   "title": "Quant Developer",
+   "excerpt": "You will design, build, and operate the strategies behind one of the largest asset managers in onchain finance.",
+   "companyName": "Gauntlet Networks",
+   "companySlug": "gauntlet-networks",
+   "companyLogo": "https://cdn-images.himalayas.app/0cmi1q5wq86ys6hh1we0wn6zurnm",
+   "employmentType": "Full Time",
+   "minSalary": 175000,
+   "maxSalary": 200000,
+   "salaryPeriod": "annual",
+   "seniority": [
+    "Mid-level"
+   ],
+   "currency": "USD",
+   "locationRestrictions": [
+    "Canada",
+    "United States"
+   ],
+   "timezoneRestrictions": [
+    -10,
+    -9,
+    -8,
+    -7,
+    -6,
+    -5,
+    -4,
+    -3.5,
+    14
+   ],
+   "categories": [
+    "Quantitative-Development",
+    "DeFi-Engineering",
+    "Onchain-Finance",
+    "Algorithmic-Trading",
+    "Blockchain-Engineering",
+    "Quant-Developer",
+    "Quantitative-Developer",
+    "Senior-Quantitative-Developer",
+    "Quantitative-Software-Engineer",
+    "Quantitative-Engineer"
+   ],
+   "parentCategories": [],
+   "description": "<div>\n<p>You will design, build, and operate the strategies behind one of the largest asset managers in onchain finance. Gauntlet serves $1.5B+ in client TVL, and the vaults that hold it run on strategies that quant developers on our team build, ship, and stand behind. This is not a research seat where models get handed off to someone else's pipeline — you design the strategy, write the code, deploy it, and own it in production. If you want your models allocating real capital onchain within weeks of joining, read on.</p>\n<h3><strong>About Gauntlet</strong></h3>\n<p>Gauntlet builds the financial systems of the future. While much of onchain finance is focused on point solutions, we operate acro…",
+   "pubDate": 1793533507,
+   "expiryDate": 1798154861,
+   "applicationLink": "https://himalayas.app/companies/gauntlet-networks/jobs/quant-developer?utm_source=api",
+   "guid": "https://himalayas.app/companies/gauntlet-networks/jobs/quant-developer"
+  },
+  {
+   "title": "Quant Developer",
+   "excerpt": "This is not a research seat where models get handed off to someone else's pipeline — you design the strategy, write the code, deploy it, and own it in production.",
+   "companyName": "MLabs",
+   "companySlug": "mlabs",
+   "companyLogo": "https://cdn-images.himalayas.app/6mup826x3r1dpcz27e7itndbsar2",
+   "employmentType": "Full Time",
+   "minSalary": 175000,
+   "maxSalary": 200000,
+   "salaryPeriod": "annual",
+   "seniority": [
+    "Mid-level"
+   ],
+   "currency": "USD",
+   "locationRestrictions": [
+    "Canada",
+    "United States"
+   ],
+   "timezoneRestrictions": [
+    -10,
+    -9,
+    -8,
+    -7,
+    -6,
+    -5,
+    -4,
+    -3.5,
+    14
+   ],
+   "categories": [
+    "Quantitative-Developer",
+    "Quantitative-Engineer",
+    "DeFi-Developer",
+    "Crypto-Developer",
+    "Quantitative-Analyst",
+    "Quant-Developer",
+    "Quantitative-Software-Engineer",
+    "Quantitative-Software-Development"
+   ],
+   "parentCategories": [],
+   "description": "<p>This is not a research seat where models get handed off to someone else's pipeline — you design the strategy, write the code, deploy it, and own it in production. If you want your models allocating real capital onchain within weeks of joining, read on.</p><p>Depending on your background and interests, you'll join one of our vault strategy teams. Our strategies span lending and credit curation, cross-chain yield aggregation, structured products, RWAs, and more. Teams own the full strategy lifecycle: research and protocol due diligence, strategy design and backtesting, allocation and rebalancing engines, onchain execution and optimization, and 24/7 monitoring of live positions. You own stra…",
+   "pubDate": 1793534746,
+   "expiryDate": 1797441079,
+   "applicationLink": "https://himalayas.app/companies/mlabs/jobs/quant-developer?utm_source=api",
+   "guid": "https://himalayas.app/companies/mlabs/jobs/quant-developer"
+  },
+  {
+   "title": "Senior Sales Executive - Quant Sales",
+   "excerpt": "About Us:YipitData is the leading market research and analytics firm for the disruptive economy and most recently raised $475M from The Carlyle Group at a valuation of over $1B.",
+   "companyName": "YipitData",
+   "companySlug": "yipitdata",
+   "companyLogo": "https://cdn-images.himalayas.app/4ou6thwql1calbrwk9sh10g64a6o",
+   "employmentType": "Full Time",
+   "minSalary": 300000,
+   "maxSalary": 300000,
+   "salaryPeriod": "annual",
+   "seniority": [
+    "Senior"
+   ],
+   "currency": "USD",
+   "locationRestrictions": [
+    "United States"
+   ],
+   "timezoneRestrictions": [
+    -10,
+    -9,
+    -8,
+    -7,
+    -6,
+    -5,
+    14
+   ],
+   "categories": [
+    "Quant-Sales-Executive",
+    "Senior-Sales-Executive",
+    "Alternative-Data-Sales",
+    "Hedge-Fund-Sales",
+    "Institutional-Sales",
+    "Business-Development",
+    "Financial-Data-Sales",
+    "Senior-Sales-Jobs",
+    "Sales-Executive",
+    "Sales"
+   ],
+   "parentCategories": [
+    "Sales"
+   ],
+   "description": "<p><strong><img alt=\"\" width=\"800\"></strong></p><h3>About Us:</h3><p><a href=\"https://himalayas.app/companies/yipitdata\">YipitData</a> is the leading market research and analytics firm for the disruptive economy and most recently raised $475M from The Carlyle Group at a valuation of over $1B. Every day, our proprietary technology analyzes billions of alternative data points to uncover actionable insights across sectors like software, AI, cloud, e-commerce, ridesharing, and payments.</p><p>Our data and research teams transform raw data into strategic intelligence, delivering accurate, timely, and deeply contextualized analysis that our customers—ranging from the world’s top investment funds t…",
+   "pubDate": 1793638598,
+   "expiryDate": 1798822598,
+   "applicationLink": "https://himalayas.app/companies/yipitdata/jobs/senior-sales-executive-quant-sales?utm_source=api",
+   "guid": "https://himalayas.app/companies/yipitdata/jobs/senior-sales-executive-quant-sales"
+  }
+ ]
+}

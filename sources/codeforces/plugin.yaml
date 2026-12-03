@@ -1,0 +1,14 @@
+kind: source
+name: codeforces
+title: Codeforces contests
+description: Upcoming rounds from the official Codeforces API, including firm-sponsored rounds. Only contests that have not started (phase BEFORE) are kept; registration closes when the round starts, so the start is the deadline.
+homepage: https://codeforces.com/apiHelp/methods#contest.list
+access: api
+connector: json_api
+rate_limit: at most one request per 2 seconds (official API rule); the engine asks once a day
+default_every: 24h
+domains: [cs.algorithms]                # what its opportunities are about (config/domains.yaml)
+kinds: [competition]
+fixtures:
+  routes:
+    codeforces.com/api/contest.list: contest_list.json
