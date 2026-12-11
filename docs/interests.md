@@ -1,16 +1,16 @@
 # Defining your interests
 
-**Where?** Interests are defined in a *feed*, in one of three places. They are the same thing in all three, checked by the same
-rules, so use whichever suits you.
+**Where?** Interests are defined in a *feed*, a YAML file, written by hand or through the API. Both are checked by the same
+rules. Goals and how suggestions are delivered belong to the *profile*, and are easiest to change on the page's
+[Profile](page.md#profile) screen.
 
 | Where | Best for | How |
 |---|---|---|
-| **The web page**, *Interests* tab | Most people. Nothing to install, with a live preview of what each change would do. | Open the page, choose **+ New interests**. See [the walk-through](#in-the-web-page). |
-| **A file**, `config/feeds/<name>.yaml` | Keeping your interests in version control, or setting them up before the first start. | `scout feed new NAME`, then edit. See [in a file](#in-a-file). |
-| **The API** | Scripts. | `PUT /feeds/{name}`, with `POST /feeds/preview` to try a draft. See [through the API](#through-the-api). |
+| **A file**: `personal/feeds/<name>.yaml` (yours, gitignored) or `config/feeds/<name>.yaml` (shared) | Most people. | `scout feed new NAME`, then edit. See [in a file](#in-a-file). |
+| **The API** | Scripts, and trying a draft first. | `PUT /feeds/{name}`, with `POST /feeds/preview` to try a draft. See [through the API](#through-the-api). |
 
-Feeds made in the page are stored in the database; feeds from files are shown in the page read-only, with a **Make an editable
-copy** button. If a file and a page-made feed have the same name, the file wins. Everything below applies to both.
+A file in `personal/` replaces the shared one of the same name; the API saves there too, and deleting your copy brings the
+shared one back.
 
 ## What an interest is made of
 
@@ -55,26 +55,6 @@ This is `config/feeds/quant-internships.yaml` in the project, and a second, `stu
 interest: scholarships, exchange semesters and summer schools. Both read the same collected opportunities and are judged
 against the same person.
 
-## In the web page
-
-1. Open the page and choose **Interests**, then **+ New interests**.
-2. **Name** (once, lowercase, e.g. `quant-internships`) and **Title**.
-3. **What are you looking for?** Write the sentences. See [writing a good description](#writing-a-good-description).
-4. **Topics**: tick the subject areas. Use the search box. Ticking `Finance and trading` includes quantitative finance, banking
-   and fintech.
-5. **Words**: type a word and press Enter in each strength box; click `×` to remove one.
-6. **Organisations**, **Kinds** and **Where from** as you like.
-7. **Who it is for**: choose a person from the list, or **A new person…** and fill in citizenship, where you study, your year,
-   graduation year, where you may work without a sponsor and your exchange routes. Leave it empty for no eligibility check.
-8. Watch the **preview** on the right (below the form on a phone) update as you type. It shows how many of the newest
-   opportunities this would keep, which interest let them in, what you would be told about them, why the rest were left out,
-   and examples of both. Nothing is saved yet.
-9. **Create** (or **Save changes**). The worker picks it up within about 30 seconds and builds it; the page tells you when it is
-   up to date. Then look in **Opportunities**.
-
-A message in the preview, such as *unknown topics ['finance.quants']*, is the same message `scout check` would give for a file, and
-**Create** will refuse until it is fixed.
-
 ## In a file
 
 ```bash
@@ -94,7 +74,7 @@ containers, so edit it on the host.
 curl -X POST localhost:8480/feeds/preview -H 'content-type: application/json' \
      -d '{"name": "reading", "feed": {"interests": {"topics": ["finance.quant"]}, "kinds": ["internship"]}}'
 
-# create it (or replace one made in the page)
+# create it (saved to personal/feeds/reading.yaml)
 curl -X PUT localhost:8480/feeds/reading -H 'content-type: application/json' \
      -d '{"title": "Reading list", "interests": {"topics": ["finance.quant"]}}'
 
@@ -136,20 +116,18 @@ one per sentence. Leave out what you do *not* want; put that under **Not wanted*
 - **Too few results?** Look at *Why the rest were left out*. If most say *kind … is not one the feed accepts*, widen the kinds.
   If they say *no interest matched*, read the examples: add the topic or the word they share.
 - **Too many?** Remove broad topics (choose `finance.quant` instead of `finance`), add words to **Not wanted**, or narrow the kinds.
-- **Why is this item here?** Open it on the page (*Details*) and read *Why each interest kept it*.
+- **Why is this item here?** `GET /feeds/{feed}/items/{id}`: `why.match` names the interest that let it in.
 - **Why is this item *not* here?** Ask the server: `scout feed explain NAME ITEM`, or `GET /feeds/{feed}/explain/{id}`. A rejected item
   keeps its reason.
-- **Do not trust the preview for scores.** It shows what gets in and the verdicts. Scores depend on your labels and models, so the
-  page shows them only once the feed has run.
+- **Do not trust the preview for scores.** It shows what gets in and the verdicts. Scores depend on your labels and models,
+  so they exist only once the feed has run.
 
 ## Troubleshooting
 
 | You see | Why | What to do |
 |---|---|---|
-| "Not valid yet: unknown topics …" | A topic id that is not in the vocabulary. | Pick from the list in the editor, or run `scout domains`. |
-| Saved, but nothing appears | The worker has not run yet, or the feed keeps nothing. | The page says when it is up to date. Open **Status**; check the preview. |
+| "unknown topics …" | A topic id that is not in the vocabulary. | Run `scout domains` for the list. |
+| Saved, but nothing appears | The worker has not run yet, or the feed keeps nothing. | `scout feeds` shows each feed's counts; check the preview. |
 | "profile … does not exist" | A file feed names a profile that is not there. | Create the profile, or remove the `profile:` line. |
-| "defined in a file" (409) | You tried to change a feed that comes from a file. | Use **Make an editable copy**, or edit the file. |
-| The editor is read-only for everything | `edit_interests: false` in `pipeline.yaml`. | Turn it on, or edit files. |
-| A feed is listed under *problems* | A page-made feed no longer validates (a topic was removed from the vocabulary, say). | Open it in the editor; the message says what to fix. |
-| Everything is "Needs a visa or permit" | Your person works only in some countries and the opportunities are elsewhere. | That is accurate, not a fault. Use **Can apply first** (the default sort) and the verdict filters. |
+| Saving is refused with 403 | `edit_interests: false` in `pipeline.yaml`. | Turn it on, or edit files. |
+| Everything is "needs a visa or permit" | Your person works only in some countries and the opportunities are elsewhere. | That is accurate, not a fault; eligible items still score higher. |

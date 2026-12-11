@@ -255,8 +255,16 @@ class FormatManifest(PluginManifest):
     media_type: str
 
 
+class NotifierManifest(PluginManifest):
+    """A way to reach you when something cannot wait for the next digest."""
+
+    kind: Literal["notifier"] = "notifier"
+    auth_env: list[str] = []             # environment variables it needs (tokens stay in .env)
+
+
 MODELS: dict[str, type[PluginManifest]] = {
     "source": SourceManifest, "connector": SourceManifest, "stage": StageManifest, "format": FormatManifest,
+    "notifier": NotifierManifest,
 }
 
 
@@ -418,4 +426,25 @@ class Format(Plugin):
     media_type: ClassVar[str] = "text/plain"
 
     def render(self, items: list[Item]) -> str:
+        raise NotImplementedError
+
+
+@dataclass(frozen=True)
+class Notice:
+    """One message for a person: short, about one item, with where to act on it."""
+
+    title: str
+    body: str
+    url: str = ""                   # where to act: the posting
+    priority: str = "default"       # low | default | high
+    tags: tuple[str, ...] = ()
+    feed: str = ""
+    item_id: str = ""
+
+
+class Notifier(Plugin):
+    """Delivers a Notice somewhere you will see it (a push service, mail ...). Raise on failure; the core retries
+    next time."""
+
+    def send(self, notice: Notice, ctx: Context) -> None:
         raise NotImplementedError

@@ -1,0 +1,23 @@
+<article class="card{% if label %} answered{% endif %}" id="card-{{ feed }}-{{ item.id }}">
+  <div class="meta">
+    {% if item.slot == "stretch" %}<span class="badge stretch">stretch</span>{% elif item.slot == "explore" %}<span class="badge explore">exploring</span>{% endif %}
+    {% if item.org %}<span>{{ item.org }}</span>{% endif %}{% if item.kind %}<span>{{ item.kind.replace("_", " ") }}</span>{% endif %}
+    {% if item.country %}<span>{{ item.country }}{% if item.remote %} · remote{% endif %}</span>{% endif %}
+  </div>
+  <h2>{% if item.url | safe_url %}<a href="{{ item.url | safe_url }}" target="_blank" rel="noopener noreferrer">{{ item.title }}</a>{% else %}{{ item.title }}{% endif %}</h2>
+  {% if why %}<p class="why">{{ why }}</p>{% endif %}
+  {% if label %}
+    <p class="state">{{ {"saved": "Saved", "applied": "Applied", "up": "Noted: more like this", "down": "Noted: less like this",
+        "dismissed": "Hidden", "interview": "Interview", "accepted": "Got it", "won": "Won", "rejected": "Rejected"}.get(label, label) }}
+      <button class="link" hx-post="/ui/label/{{ feed }}/{{ item.id }}/new{% if tracking %}?tracking=true{% endif %}"
+              hx-target="#card-{{ feed }}-{{ item.id }}" hx-swap="outerHTML">Undo</button></p>
+  {% else %}
+    <div class="actions">
+      {% for value, text in actions %}
+      <button hx-post="/ui/label/{{ feed }}/{{ item.id }}/{{ value }}{% if tracking %}?tracking=true{% endif %}"
+              hx-target="#card-{{ feed }}-{{ item.id }}" hx-swap="outerHTML"
+              >{{ text }}</button>
+      {% endfor %}
+    </div>
+  {% endif %}
+</article>

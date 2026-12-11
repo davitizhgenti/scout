@@ -42,8 +42,8 @@ Then look at the result. Run the API in open mode (`SCOUT_AUTH=none`, for one pe
 SCOUT_AUTH=none .venv/bin/scout serve        # then browse to http://127.0.0.1:8480/
 ```
 
-It lists every feed's opportunities, lets you [define your interests](interests.md) with a live preview, and shows what the server is
-doing. Until you create a feed there is only the shared corpus (`curl 'http://127.0.0.1:8480/corpus/items?limit=5'`).
+It shows this week's digest and your profile (goals, delivery, progress). Until you create a feed there is only the shared
+corpus (`curl 'http://127.0.0.1:8480/corpus/items?limit=5'`).
 `/sources/{name}/records` shows every record each source fetched.
 
 ## Create a feed: tell it who you are and what you want

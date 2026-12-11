@@ -12,6 +12,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
+from scout.core.feeds import NAME
 from scout.core.item import Item
 from scout.core.pipeline import Config, ConfigError, feed_stages, instantiate, load_feeds
 from scout.core.plugin import Context
@@ -28,15 +29,13 @@ class DraftError(Exception):
 def validate(config: Config, store: Store, kind: str, name: str, body: dict[str, Any], extra: tuple = ()):
     """Check a feed or profile as it would be saved, together with everything else that exists. Returns the FeedSet with
     the draft in it, or raises DraftError."""
-    feeds = load_feeds(config, store, drafts=[(kind, name, body), *extra])
     label = "profile" if kind == "profile" else "feed"
-    problem = feeds.stored_errors.get(f"profile {name}" if kind == "profile" else name)
-    if problem:
-        raise DraftError(f"{label} {name}: {problem}")
-    if kind == "profile":                              # feeds that use the profile must still work with it
-        for feed_name, feed_body in store.list_feed_defs("feed").items():
-            if feed_body.get("profile") == name and feed_name in feeds.stored_errors:
-                raise DraftError(f"feed {feed_name} uses this profile and would break: {feeds.stored_errors[feed_name]}")
+    if not NAME.match(name):
+        raise DraftError(f"{label} {name}: the name must be lowercase letters, digits, - and _, starting with a letter")
+    try:                                               # every feed must still load: those using a profile included
+        feeds = load_feeds(config, drafts=[(kind, name, body), *extra])
+    except ConfigError as exc:
+        raise DraftError(_for(label, name, str(exc))) from None
     if kind == "profile":                              # its parameters must be ones the stages accept, even if no feed uses it yet
         for stage, overrides in {"eligibility": body.get("eligibility") or {}, **(body.get("stages") or {})}.items():
             for spec in (s for s in config.stages if s.use == stage):
@@ -63,8 +62,6 @@ def preview(config: Config, store: Store, name: str, feed_body: dict[str, Any], 
         extra = (("profile", profile_name, profile_body),)
     feeds = validate(config, store, "feed", name, feed_body, extra)
     feed = feeds.get(name)
-    if feed is None:
-        raise DraftError(f"feed {name}: {feeds.stored_errors.get(name, 'invalid')}")
     stages, _ = feed_stages(config, feed, only=("match", "eligibility"))
     items = store.corpus(FeedQuery(everything=True, sort="newest", limit=scan))
     total = store.count_corpus(FeedQuery(everything=True))
@@ -87,6 +84,15 @@ def preview(config: Config, store: Store, name: str, feed_body: dict[str, Any], 
         "note": "Scores need the feed's labels and the worker's models, so they are not shown here. Similarity to the "
                 "description counts only once the worker has encoded it.",
     }
+
+
+def _for(label: str, name: str, problems: str) -> str:
+    """The load problems, the draft's own first and named the way `scout check` names it."""
+    lines = problems.splitlines()
+    own = [line.split(": ", 1)[-1] for line in lines if line.startswith(f"{label} {name}:")]
+    others = [line for line in lines if not line.startswith(f"{label} {name}:")]
+    return "; ".join([f"{label} {name}: {'; '.join(own)}"] if own else []
+                     + [f"{line.split(':', 1)[0]} would break:{line.split(':', 1)[1]}" for line in others])
 
 
 def _gate(match: str) -> str:

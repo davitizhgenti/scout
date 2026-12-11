@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime
 from itertools import zip_longest
 
-from scout.core.item import Item, utcnow
+from scout.core.item import Item, to_iso, utcnow
 from scout.core.plugin import DigestSpec
 from scout.core.store import FeedQuery, Store
 
@@ -69,6 +69,8 @@ def issue(store: Store, scope: str, feeds: list[str], spec: DigestSpec, today: d
     if existing is not None:
         return load(store, existing["id"])
     picks = _compose(store, feeds, spec, today)
+    if not picks:                          # nothing to show yet: make the issue once there is something
+        return Digest(0, scope, period, to_iso(now or utcnow()), None)
     digest_id = store.create_digest(scope, period, now or utcnow())
     store.log_impressions(digest_id, [(feed, item.id, n, item.slot, (item.why.get("list") or {}).get("propensity"),
                                        item.score) for n, (feed, item) in enumerate(picks, start=1)], now or utcnow())

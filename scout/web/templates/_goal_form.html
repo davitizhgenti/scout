@@ -1,0 +1,12 @@
+<form class="grid" hx-post="/ui/profile/{{ profile }}/goals">
+  <label>Short name <input name="id" required pattern="[a-z][a-z0-9_-]*" value="{{ goal.id if goal else '' }}" {% if goal %}readonly{% endif %}></label>
+  <label>In your words <input name="title" value="{{ goal.title if goal else '' }}"></label>
+  <fieldset><legend>Kinds that serve it</legend>
+    {% for k in kinds %}<label class="check"><input type="checkbox" name="kinds" value="{{ k }}" {% if goal and k in goal.kinds %}checked{% endif %}> {{ k.replace("_", " ") }}</label>{% endfor %}
+  </fieldset>
+  <label>Topics <input name="topics" placeholder="finance.quant, cs.ml" value="{{ goal.topics | join(', ') if goal else '' }}"></label>
+  <label>Words <input name="keywords" placeholder="market making, research fellowship" value="{{ goal.keywords | join(', ') if goal else '' }}"></label>
+  <label>Weight <input type="number" name="weight" min="0.1" step="0.1" value="{{ goal.weight if goal else 1 }}"></label>
+  <label>By <input type="date" name="target_date" value="{{ goal.target_date or '' if goal else '' }}"></label>
+  {% if editable %}<button class="primary">{{ "Save" if goal else "Add" }}</button>{% endif %}
+</form>

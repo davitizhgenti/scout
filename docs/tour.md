@@ -99,22 +99,18 @@ and a score on the next run.
 
 ## 6. The page
 
-The Opportunities tab asks `GET /opportunities`, which lists every item some feed keeps, **once**, with the best score, the most
-favourable verdict among the feeds and the feeds that keep it. IMC's trader internship appears as:
+If the feed's `rerank` stage gives it one of the first twelve places, the week's [digest](page.md) shows it as a card:
 
 > **Quantitative Trader Intern**
-> IMC · Amsterdam, Netherlands · internship · no deadline given · **Needs a visa or permit**
-> onsite in NL: needs a work permit the employer must sponsor
-> `finance.quant`
-> Matched: topic finance.quant. Kept by quant-internships (0.88).
-> [Open the posting ↗] [Save] [I applied] [Dismiss] [More like this] [Less like this] [Details]
+> IMC · internship · NL
+> For A quant trading internship for summer 2027 · needs a visa or permit · mentions 'market making'
+> [Save] [Applied] [Good pick] [Not for me]
 
-*Details* adds the description, why each feed kept it, and every source that reported it with its address. *Dismiss* hides it in
-every feed that keeps it (and *Undo* in the toast puts it back). *More like this* teaches the feed's ranker to favour the words
-and organisations in it.
-
-Because this person may not work in the Netherlands without sponsorship, it sorts below items they can apply to directly
-(the default sort, **Can apply first**), such as the Codeforces rounds and the ETH scholarship, even though its match score is high.
+*Not for me* hides it; *Good pick* teaches the feed's ranker to favour the words and organisations in it; *Applied* teaches
+it most. Because this person may not work in the Netherlands without sponsorship, its value is lower than that of items they
+can apply to directly (the eligibility part of the [value model](ranking.md#the-score-a-value-model)), even though it fits
+the goal well. `GET /feeds/{feed}/items/{id}` shows the details: the description, why the feed kept it, and every source
+that reported it.
 
 ## Where to look when something is not as expected
 

@@ -186,35 +186,3 @@ def test_rebuilding_the_corpus_resets_every_feed(two_feeds):
     two_feeds.reset_items()
     assert two_feeds.get_feed("a").cursor == 0 and two_feeds.get_feed("a").processed_hash == ""
     assert two_feeds.feed_item_counts("a") == {}
-
-
-class TestStoredFeedDefinitions:
-    """Feeds and profiles made in the web page live in the database."""
-
-    def test_save_list_and_delete(self, store):
-        assert store.list_feed_defs("feed") == {} and store.feeds_version() == 0
-        store.save_feed_def("feed", "mine", {"title": "Mine"})
-        store.save_feed_def("profile", "me", {"title": "Me"})
-        assert store.list_feed_defs("feed") == {"mine": {"title": "Mine"}} and store.list_feed_defs("profile") == {"me": {"title": "Me"}}
-        store.save_feed_def("feed", "mine", {"title": "Renamed"})
-        assert store.list_feed_defs("feed")["mine"] == {"title": "Renamed"}
-        assert store.delete_feed_def("feed", "mine") and not store.delete_feed_def("feed", "mine")
-        assert store.list_feed_defs("feed") == {}
-
-    def test_every_change_bumps_the_version_but_a_missing_delete_does_not(self, store):
-        store.save_feed_def("feed", "a", {})
-        store.save_feed_def("feed", "a", {"title": "x"})
-        assert store.feeds_version() == 2
-        store.delete_feed_def("feed", "ghost")
-        assert store.feeds_version() == 2
-        store.delete_feed_def("feed", "a")
-        assert store.feeds_version() == 3
-
-    def test_a_feed_and_a_profile_may_share_a_name(self, store):
-        store.save_feed_def("feed", "x", {"title": "feed"})
-        store.save_feed_def("profile", "x", {"title": "profile"})
-        assert store.list_feed_defs("feed")["x"]["title"] == "feed" and store.list_feed_defs("profile")["x"]["title"] == "profile"
-
-    def test_only_feed_and_profile_are_kinds(self, store):
-        with pytest.raises(Exception):
-            store.save_feed_def("other", "x", {})

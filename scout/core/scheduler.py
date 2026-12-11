@@ -17,7 +17,7 @@ log = logging.getLogger("scout.scheduler")
 
 _UNITS = {"s": "seconds", "m": "minutes", "h": "hours", "d": "days"}
 _DAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
-DEFAULT_JOBS = {"process": "15m", "train": "sun 03:00", "backup": "04:00"}
+DEFAULT_JOBS = {"process": "15m", "train": "sun 03:00", "backup": "04:00", "notify": "1h"}
 WATCH_FEEDS_EVERY = 30        # seconds between looks for a feed edited in the page or in a file
 
 
@@ -67,7 +67,7 @@ class Worker:
         self.pipeline = pipeline
         self.scheduler = scheduler or BlockingScheduler()
         self.adaptive: dict[str, AdaptiveInterval] = {}
-        self._feeds_seen = feeds_signature(pipeline.config, pipeline.store)
+        self._feeds_seen = feeds_signature(pipeline.config)
 
     def setup(self) -> None:
         store = self.pipeline.store
@@ -90,7 +90,7 @@ class Worker:
     def watch_feeds(self) -> None:
         """A feed was added, edited or removed (in the page or in a file): bring the feeds up to date now instead of at the
         next processing run. The definition's fingerprint decides which feeds start over."""
-        seen = feeds_signature(self.pipeline.config, self.pipeline.store)
+        seen = feeds_signature(self.pipeline.config)
         if seen == self._feeds_seen:
             return
         self._feeds_seen = seen
@@ -142,6 +142,14 @@ class Worker:
             log.info("backup written to %s", self.pipeline.backup())
         except Exception:
             log.exception("backup job failed")
+
+    def notify(self) -> None:
+        try:
+            sent = self.pipeline.notify()
+            if sent:
+                log.info("notify: %d deadline reminders sent", sent)
+        except Exception:
+            log.exception("notify job failed")
 
     def run_forever(self) -> None:
         self.setup()

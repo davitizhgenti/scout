@@ -1,0 +1,8 @@
+kind: notifier
+name: ntfy
+title: ntfy push
+description: >
+  Push notifications to your phone through ntfy (ntfy.sh, or your own server), with no app of Scout's own. Install
+  the ntfy app, subscribe to your topic, and name it here. Pick a topic nobody can guess, or protect it with a token
+  ($NTFY_TOKEN). A self-hosted server needs `upstream-base-url: https://ntfy.sh` for instant delivery on iPhones.
+auth_env: [NTFY_TOKEN]

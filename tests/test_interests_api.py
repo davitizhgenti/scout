@@ -1,6 +1,7 @@
 """Editing interests from the page: creating, checking, previewing, deleting; and what the worker then does."""
 
 import pytest
+import yaml
 from fastapi.testclient import TestClient
 
 from scout.core.api import create_app
@@ -21,15 +22,19 @@ def api(pipeline):  # noqa: F811
 DRAFT = {"title": "Reading list", "interests": {"topics": ["finance.quant"]}}
 
 
+def saved_file(pipeline, kind, name):
+    return pipeline.config.personal_dir / ("feeds" if kind == "feed" else "profiles") / f"{name}.yaml"
+
+
 class TestCreatingAndChanging:
-    def test_a_feed_made_in_the_page_is_stored_and_listed(self, api):
+    def test_a_feed_made_in_the_page_is_saved_to_personal_and_listed(self, api):
         client, pipeline = api
         r = client.put("/feeds/reading", json=DRAFT)
-        assert r.status_code == 200 and r.json()["origin"] == "ui" and r.json()["editable"] is True
+        assert r.status_code == 200 and r.json()["origin"] == "personal" and r.json()["editable"] is True
         assert r.json()["definition"]["interests"]["topics"] == ["finance.quant"]
-        assert pipeline.store.list_feed_defs("feed")["reading"]["title"] == "Reading list"
+        assert yaml.safe_load(saved_file(pipeline, "feed", "reading").read_text())["title"] == "Reading list"
         listed = {f["name"]: f for f in client.get("/feeds").json()["feeds"]}
-        assert listed["reading"]["origin"] == "ui" and listed["quant"]["origin"] == "file" and listed["quant"]["editable"] is False
+        assert listed["reading"]["origin"] == "personal" and listed["quant"]["origin"] == "config"
 
     def test_it_can_be_replaced_and_read_back(self, api):
         client, _ = api
@@ -57,18 +62,20 @@ class TestCreatingAndChanging:
         client, pipeline = api
         r = client.put("/feeds/bad", json=body)
         assert r.status_code == 422 and message in r.json()["detail"]
-        assert "bad" not in pipeline.store.list_feed_defs("feed")
+        assert not saved_file(pipeline, "feed", "bad").exists()
 
     def test_names_are_checked(self, api):
         assert api[0].put("/feeds/Bad Name", json={}).status_code == 422
 
-    def test_a_feed_defined_in_a_file_cannot_be_replaced_or_deleted_but_can_be_duplicated(self, api):
-        client, _ = api
-        assert client.put("/feeds/quant", json=DRAFT).status_code == 409
-        assert client.delete("/feeds/quant").status_code == 409
-        original = client.get("/feeds/quant/definition").json()
-        assert original["origin"] == "file" and original["editable"] is False
-        assert client.put("/feeds/quant-copy", json=original["definition"]).status_code == 200
+    def test_saving_a_shared_feed_makes_your_own_copy_and_deleting_it_brings_the_shared_one_back(self, api):
+        client, pipeline = api
+        shared = client.get("/feeds/quant/definition").json()
+        assert shared["origin"] == "config" and client.delete("/feeds/quant").status_code == 404
+        mine = client.put("/feeds/quant", json={**shared["definition"], "title": "My quant"}).json()
+        assert mine["origin"] == "personal" and mine["definition"]["title"] == "My quant"
+        assert client.delete("/feeds/quant").status_code == 204
+        back = client.get("/feeds/quant/definition").json()
+        assert back["origin"] == "config" and back["definition"].get("title") == shared["definition"].get("title")
 
     def test_deleting_a_feed_made_in_the_page(self, api):
         client, pipeline = api
@@ -96,8 +103,8 @@ class TestProfiles:
         assert client.put("/profiles/exchange", json=self.PROFILE).status_code == 200
         client.put("/feeds/abroad", json={"profile": "exchange", "interests": {"topics": ["cs"]}})
         listed = {p["name"]: p for p in client.get("/profiles").json()["profiles"]}
-        assert listed["exchange"]["origin"] == "ui" and listed["exchange"]["used_by"] == ["abroad"]
-        assert listed["georgian"]["origin"] == "file" and listed["georgian"]["editable"] is False
+        assert listed["exchange"]["origin"] == "personal" and listed["exchange"]["used_by"] == ["abroad"]
+        assert listed["georgian"]["origin"] == "config"
         assert client.delete("/profiles/exchange").status_code == 409                  # in use
         client.delete("/feeds/abroad")
         assert client.delete("/profiles/exchange").status_code == 204
@@ -113,12 +120,14 @@ class TestProfiles:
         client.put("/profiles/exchange", json=self.PROFILE)
         client.put("/feeds/abroad", json={"profile": "exchange"})
         r = client.put("/profiles/exchange", json={"eligibility": {"no_such_param": 1}})
-        assert r.status_code == 422
-        assert pipeline.store.list_feed_defs("profile")["exchange"] == self.PROFILE
+        assert r.status_code == 422 and "would break" in r.json()["detail"] or "no_such_param" in r.json()["detail"]
+        assert yaml.safe_load(saved_file(pipeline, "profile", "exchange").read_text()) == self.PROFILE
 
-    def test_a_file_profile_cannot_be_replaced(self, api):
-        assert api[0].put("/profiles/georgian", json=self.PROFILE).status_code == 409
-        assert api[0].delete("/profiles/georgian").status_code == 409
+    def test_a_shared_profile_is_replaced_by_your_copy_and_comes_back_when_it_is_deleted(self, api):
+        client, _ = api
+        assert client.delete("/profiles/georgian").status_code == 404           # nothing of your own to delete
+        assert client.put("/profiles/georgian", json=self.PROFILE).status_code == 200
+        assert client.delete("/profiles/georgian").status_code == 204           # in use, but the shared one takes over
 
 
 class TestPreview:
@@ -145,9 +154,9 @@ class TestPreview:
 
     def test_nothing_is_written(self, api):
         client, pipeline = api
-        before = (pipeline.store.list_feed_defs("feed"), pipeline.store.feeds_version(), pipeline.store._query("SELECT count(*) FROM feed_items")[0][0])
+        before = (sorted(pipeline.config.personal_dir.rglob("*")), pipeline.store._query("SELECT count(*) FROM feed_items")[0][0])
         client.post("/feeds/preview", json={"name": "d", "feed": DRAFT})
-        assert before == (pipeline.store.list_feed_defs("feed"), pipeline.store.feeds_version(), pipeline.store._query("SELECT count(*) FROM feed_items")[0][0])
+        assert before == (sorted(pipeline.config.personal_dir.rglob("*")), pipeline.store._query("SELECT count(*) FROM feed_items")[0][0])
 
     def test_a_draft_may_bring_its_own_profile(self, api):
         shown = api[0].post("/feeds/preview", json={"name": "d", "feed": {"interests": {"topics": ["cs.ml"]}},
@@ -180,14 +189,6 @@ class TestWhoMayEdit:
         assert client.get("/profiles", headers=h(feed)).status_code == 403
         assert client.get("/feeds/quant/definition", headers=h(feed)).status_code == 200
         assert client.get("/feeds/ml/definition", headers=h(feed)).status_code == 403
-
-    def test_the_operator_sees_feeds_that_cannot_run(self, pipeline):  # noqa: F811
-        pipeline.store.save_feed_def("feed", "broken", {"interests": {"topics": ["no.such"]}})
-        pipeline.process_feeds()
-        client = TestClient(create_app(pipeline.config, pipeline.store))
-        token = Tokens(pipeline.store).issue_admin()
-        body = client.get("/feeds", headers={"Authorization": f"Bearer {token}"}).json()
-        assert "unknown topics" in body["problems"]["broken"] and "broken" not in {f["name"] for f in body["feeds"]}
 
 
 def test_validate_reports_the_name_of_what_is_wrong(pipeline):  # noqa: F811

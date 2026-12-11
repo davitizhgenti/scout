@@ -98,7 +98,7 @@ def test_bad_file_names_and_yaml(dirs, tree):
     write(dirs[0], "ok", "key: [unclosed")
     with pytest.raises(FeedError) as exc:
         load(dirs, tree)
-    assert "file name" in str(exc.value) and "invalid YAML" in str(exc.value)
+    assert "Bad Name.yaml: the name must be" in str(exc.value) and "invalid YAML" in str(exc.value)
 
 
 def test_missing_directories_mean_no_feeds(tmp_path, tree):
@@ -265,47 +265,51 @@ def registry_get(use):
     return registry.get("source", use)
 
 
-class TestFeedsMadeInThePage:
-    """Stored definitions join the files; a file of the same name wins; a broken stored one is reported, not fatal."""
+class TestPersonalAndDrafts:
+    """Three layers: shared files, your personal ones (where the page saves), and unsaved drafts; a later one wins."""
 
-    def load_with(self, dirs, tree, feeds=None, profiles=None):
+    def load_with(self, dirs, tree, personal=None, drafts=()):
         return FeedSet.load(dirs[0], dirs[1], base=REPO, source_domains=SOURCES, source_aliases=ALIASES, tree=tree,
-                            stored_feeds=feeds, stored_profiles=profiles)
+                            personal=personal, drafts=drafts)
 
-    def test_they_load_next_to_files_and_say_where_they_came_from(self, dirs, tree):
-        write(dirs[0], "from-file", {"title": "File"})
-        got = self.load_with(dirs, tree, feeds={"from-page": {"title": "Page", "interests": {"topics": ["finance"]}}})
-        assert {f.name: f.origin for f in got} == {"from-file": "file", "from-page": "ui"}
-        assert got.stored_errors == {}
+    @pytest.fixture
+    def personal(self, tmp_path):
+        root = tmp_path / "personal"
+        (root / "feeds").mkdir(parents=True)
+        (root / "profiles").mkdir()
+        return root
 
-    def test_a_file_wins_a_name_clash(self, dirs, tree):
-        write(dirs[0], "same", {"title": "From the file"})
-        got = self.load_with(dirs, tree, feeds={"same": {"title": "From the page"}})
-        assert got.get("same").title == "From the file" and got.get("same").origin == "file"
+    def test_each_says_where_it_came_from(self, dirs, tree, personal):
+        write(dirs[0], "shared", {"title": "Shared"})
+        write(personal / "feeds", "mine", {"title": "Mine"})
+        got = self.load_with(dirs, tree, personal, drafts=[("feed", "draft", {"title": "Draft"})])
+        assert {f.name: f.origin for f in got} == {"shared": "config", "mine": "personal", "draft": "draft"}
 
-    def test_a_stored_feed_can_use_a_file_profile_and_a_stored_one(self, dirs, tree):
-        write(dirs[1], "filep", {"eligibility": {"citizenship": "GE"}})
-        got = self.load_with(dirs, tree, profiles={"pagep": {"eligibility": {"citizenship": "EU"}}},
-                             feeds={"a": {"profile": "filep"}, "b": {"profile": "pagep"}})
-        assert got.get("a").profile.eligibility["citizenship"] == "GE" and got.get("b").profile.eligibility["citizenship"] == "EU"
-        assert got.profile_origins == {"filep": "file", "pagep": "ui"}
+    def test_a_later_layer_replaces_an_earlier_one(self, dirs, tree, personal):
+        write(dirs[0], "same", {"title": "Shared"})
+        write(personal / "feeds", "same", {"title": "Mine"})
+        assert self.load_with(dirs, tree, personal).get("same").title == "Mine"
+        got = self.load_with(dirs, tree, personal, drafts=[("feed", "same", {"title": "Draft"})])
+        assert got.get("same").title == "Draft"
 
-    def test_a_broken_stored_feed_is_skipped_and_explained(self, dirs, tree):
-        write(dirs[0], "fine", {"title": "Fine"})
-        got = self.load_with(dirs, tree, feeds={"bad": {"interests": {"topics": ["no.such"]}}, "worse": {"colour": "red"},
-                                                "Bad Name": {}, "orphan": {"profile": "ghost"}})
-        assert [f.name for f in got] == ["fine"]
-        assert set(got.stored_errors) == {"bad", "worse", "Bad Name", "orphan"}
-        assert "unknown topics" in got.stored_errors["bad"] and "ghost" in got.stored_errors["orphan"]
+    def test_a_personal_profile_replaces_the_shared_one_for_every_feed(self, dirs, tree, personal):
+        write(dirs[1], "me", {"eligibility": {"citizenship": "EU"}})
+        write(personal / "profiles", "me", {"eligibility": {"citizenship": "GE"}})
+        write(dirs[0], "a", {"profile": "me"})
+        got = self.load_with(dirs, tree, personal)
+        assert got.get("a").profile.eligibility["citizenship"] == "GE" and got.profile_origins == {"me": "personal"}
 
-    def test_a_broken_stored_profile_is_reported_and_its_feeds_fail_alone(self, dirs, tree):
-        got = self.load_with(dirs, tree, profiles={"p": {"nonsense": 1}}, feeds={"a": {"profile": "p"}, "b": {}})
-        assert "profile p" in got.stored_errors and "a" in got.stored_errors and [f.name for f in got] == ["b"]
+    def test_a_broken_draft_is_reported_with_its_name(self, dirs, tree):
+        with pytest.raises(FeedError, match="feed bad: .*unknown topics"):
+            self.load_with(dirs, tree, drafts=[("feed", "bad", {"interests": {"topics": ["no.such"]}})])
 
-    def test_a_broken_file_still_stops_everything(self, dirs, tree):
-        write(dirs[0], "broken", {"colour": "red"})
-        with pytest.raises(FeedError, match="broken.yaml"):
-            self.load_with(dirs, tree, feeds={"fine": {}})
+    def test_files_are_written_atomically_and_deleted(self, personal):
+        from scout.core.feeds import Personal
+        files = Personal(personal)
+        path = files.write("feed", "mine", {"title": "Mine", "kinds": ["job"]})
+        assert yaml.safe_load(path.read_text()) == {"title": "Mine", "kinds": ["job"]}
+        assert not list(personal.rglob("*.tmp"))
+        assert files.delete("feed", "mine") and not files.delete("feed", "mine")
 
 
 class TestTheRegistry:
@@ -321,16 +325,18 @@ class TestTheRegistry:
         reg.current()
         assert len(calls) == 3
 
-    def test_a_pipeline_sees_an_edit_made_in_the_page(self, tmp_path, fake_sources, store):
+    def test_a_pipeline_sees_an_edit_saved_to_personal(self, tmp_path, fake_sources, store):
+        from scout.core.feeds import Personal
         from scout.core.pipeline import Config, Pipeline
         from scout.testing import make_http, write_project
         pipeline = Pipeline(Config.load(write_project(tmp_path, feeds=False), data_dir=tmp_path / "data"), store,
                             http=make_http(fake_sources), device="cpu")
         assert len(pipeline.feedset()) == 0
-        store.save_feed_def("feed", "mine", {"title": "Mine"})
+        files = Personal(pipeline.config.personal_dir)
+        files.write("feed", "mine", {"title": "Mine"})
         assert [f.name for f in pipeline.feedset()] == ["mine"]
         (pipeline.config.feeds_dir).mkdir(parents=True, exist_ok=True)
         (pipeline.config.feeds_dir / "file.yaml").write_text("title: File\n")
         assert sorted(f.name for f in pipeline.feedset()) == ["file", "mine"]
-        store.delete_feed_def("feed", "mine")
+        files.delete("feed", "mine")
         assert [f.name for f in pipeline.feedset()] == ["file"]

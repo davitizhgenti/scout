@@ -4,9 +4,10 @@ A self-hosted engine that finds opportunities (internships, competitions, schola
 summer schools, jobs) from many sources **once**, then lets any number of **feeds** (one per person and interest) filter, check
 and rank them. Each feed is served through its own token on **one local API**.
 
-It does not use chatbots or LLMs and never pushes notifications. It serves a [web page](page.md) where every feed's opportunities
-are listed once, and where you define your interests and watch what it is doing; calendars, feed readers and scripts are clients
-of the same API; `/sources/{name}/records` shows the raw data each source fetched.
+It does not use chatbots or LLMs, and it is built against the attention economy: it borrows the machinery of social feeds
+(predicted actions, a composed list, a little exploration) but aims it at what you apply to, and delivers a short
+[digest](page.md) that ends. It interrupts you only for a deadline on something you saved. Calendars, feed readers and
+scripts are clients of the same API; `/sources/{name}/records` shows the raw data each source fetched.
 
 ## What it does, end to end
 
@@ -19,8 +20,9 @@ of the same API; `/sources/{name}/records` shows the raw data each source fetche
 4. **Judges eligibility against the person** the feed is for (their [profile](feeds.md#a-profile): citizenship, where they
    study, their year, where they may work). Each item gets a verdict (`eligible`, `needs_visa`, `check_eligibility`) with the
    reasons, or is dropped if they clearly can't apply.
-5. **Ranks** what is left, per feed, with an explained score, and learns from the items that feed's reader labels.
-6. **Serves** a web page (all feeds together, no login, with an editor for your interests) and each feed as JSON, an iCalendar
+5. **Ranks** what is left, per feed, by how likely you are to apply, balanced across your [goals](feeds.md#goals), with an
+   explained score; it learns from what you save, apply to and win. See [Ranking](ranking.md).
+6. **Delivers** a weekly digest on a [page](page.md) you can install on your phone, and each feed as JSON, an iCalendar
    subscription or an Atom feed.
 
 ## Where to read next

@@ -18,7 +18,7 @@ import secrets
 from dataclasses import dataclass, field, replace
 from datetime import date
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Iterable, Literal
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
@@ -146,7 +146,7 @@ class ResolvedFeed:
     profile: ProfileDefinition | None
     description: str                              # the interest text, read from a file when the definition says so
     allowed_sources: frozenset[str] | None        # configured source names, None = all
-    origin: str = "file"                          # file: config/feeds (read-only in the page); ui: made in the page
+    origin: str = "config"                        # config: a shared file; personal: your own (editable); draft: unsaved
 
     @property
     def title(self) -> str:
@@ -191,8 +191,7 @@ class ResolvedFeed:
 class FeedSet:
     feeds: dict[str, ResolvedFeed] = field(default_factory=dict)
     profiles: dict[str, ProfileDefinition] = field(default_factory=dict)
-    profile_origins: dict[str, str] = field(default_factory=dict)       # profile name -> file | ui
-    stored_errors: dict[str, str] = field(default_factory=dict)         # feeds made in the page that cannot run, and why
+    profile_origins: dict[str, str] = field(default_factory=dict)       # profile name -> config | personal | draft
 
     def __iter__(self):
         return iter(self.feeds.values())
@@ -206,57 +205,77 @@ class FeedSet:
     @classmethod
     def load(cls, feeds_dir: Path, profiles_dir: Path, *, base: Path, source_domains: dict[str, list[str]],
              source_aliases: dict[str, str] | None = None, tree: DomainTree | None = None,
-             stored_feeds: dict[str, dict[str, Any]] | None = None,
-             stored_profiles: dict[str, dict[str, Any]] | None = None,
-             personal: Path | None = None) -> FeedSet:
-        """Read and check every profile and feed. `source_domains` maps each configured source name to the topics
-        its manifest declares; `source_aliases` maps configured names to the plugin they use (so a feed can name either).
-        `stored_*` are definitions made in the page: a file of the same name wins, and one that does not validate is
-        skipped and reported in `stored_errors` instead of stopping everything. `personal` is an optional private folder
-        (gitignored) with its own `profiles/` and `feeds/`; a file there replaces the shared one of the same name."""
+             personal: Path | None = None, drafts: Iterable[tuple[str, str, dict[str, Any]]] = ()) -> FeedSet:
+        """Read and check every profile and feed. `source_domains` maps each configured source name to the topics its
+        manifest declares; `source_aliases` maps configured names to the plugin they use (so a feed can name either).
+
+        Three layers, each replacing the one before for the same name: the shared files (config/profiles, config/feeds),
+        your private ones (`personal`/profiles, `personal`/feeds: gitignored, and where the page saves), and `drafts`
+        ((kind, name, body) not yet saved, for checking an edit before it is written)."""
         aliases = source_aliases or {}
         problems: list[str] = []
+        drafts = list(drafts)
         profiles: dict[str, ProfileDefinition] = {}
         origins: dict[str, str] = {}
-        for path in _yaml_files(profiles_dir, personal and personal / "profiles"):
+        for name, origin, label, body in _layers(profiles_dir, personal, "profiles", drafts, "profile"):
             try:
-                profiles[path.stem] = ProfileDefinition.model_validate(_read(path))
-                origins[path.stem] = "file"
+                profiles[name] = ProfileDefinition.model_validate(body())
+                origins[name] = origin
             except (FeedError, ValidationError) as exc:
-                problems.append(f"profile {path.name}: {_brief(exc)}")
-        stored_errors: dict[str, str] = {}
-        for name, body in (stored_profiles or {}).items():
-            if name in profiles:
-                continue
-            try:
-                profiles[name] = ProfileDefinition.model_validate(body)
-                origins[name] = "ui"
-            except ValidationError as exc:
-                stored_errors[f"profile {name}"] = _brief(exc)
+                problems.append(f"profile {label}: {_brief(exc)}")
         feeds: dict[str, ResolvedFeed] = {}
-        for path in _yaml_files(feeds_dir, personal and personal / "feeds"):
-            name = path.stem
+        for name, origin, label, body in _layers(feeds_dir, personal, "feeds", drafts, "feed"):
             if not NAME.match(name):
-                problems.append(f"feed {path.name}: the file name must be lowercase letters, digits, - and _, starting with a letter")
+                problems.append(f"feed {label}: the name must be lowercase letters, digits, - and _, starting with a letter")
                 continue
             try:
-                definition = FeedDefinition.model_validate(_read(path))
-                feeds[name] = _resolve(name, definition, profiles, base, source_domains, aliases, tree)
+                feeds[name] = replace(_resolve(name, FeedDefinition.model_validate(body()), profiles, base, source_domains,
+                                               aliases, tree), origin=origin)
             except (FeedError, ValidationError) as exc:
-                problems.append(f"feed {path.name}: {_brief(exc)}")
+                problems.append(f"feed {label}: {_brief(exc)}")
         if problems:
             raise FeedError("\n".join(problems))
-        for name, body in (stored_feeds or {}).items():
-            if name in feeds:
-                continue
-            try:
-                if not NAME.match(name):
-                    raise FeedError("the name must be lowercase letters, digits, - and _, starting with a letter")
-                feeds[name] = replace(_resolve(name, FeedDefinition.model_validate(body), profiles, base, source_domains,
-                                               aliases, tree), origin="ui")
-            except (FeedError, ValidationError) as exc:
-                stored_errors[name] = _brief(exc)
-        return cls(feeds, profiles, origins, stored_errors)
+        return cls(feeds, profiles, origins)
+
+
+def _layers(shared: Path, personal: Path | None, folder: str, drafts: list, kind: str) -> list[tuple[str, str, str, Any]]:
+    """(name, origin, label for messages, body loader) for every definition of one kind, a later layer winning."""
+    found: dict[str, tuple[str, str, str, Any]] = {}
+    for origin, directory in (("config", shared), ("personal", personal / folder if personal else None)):
+        for path in _yaml_files(directory):
+            found[path.stem] = (path.stem, origin, path.name, lambda path=path: _read(path))
+    for k, name, body in drafts:
+        if k == kind:
+            found[name] = (name, "draft", name, lambda body=body: body)
+    return sorted(found.values(), key=lambda entry: entry[0])
+
+
+class Personal:
+    """Your private definitions: `personal/profiles/<name>.yaml` and `personal/feeds/<name>.yaml`. The page and the API
+    save here; a file here replaces the shared one of the same name, and deleting it brings the shared one back."""
+
+    FOLDERS = {"feed": "feeds", "profile": "profiles"}
+
+    def __init__(self, root: Path):
+        self.root = root
+
+    def path(self, kind: str, name: str) -> Path:
+        return self.root / self.FOLDERS[kind] / f"{name}.yaml"
+
+    def write(self, kind: str, name: str, body: dict[str, Any]) -> Path:
+        path = self.path(kind, name)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(".yaml.tmp")
+        tmp.write_text(yaml.safe_dump(body, sort_keys=False, allow_unicode=True))
+        tmp.replace(path)                         # atomic: a reader never sees half a file
+        return path
+
+    def delete(self, kind: str, name: str) -> bool:
+        path = self.path(kind, name)
+        if not path.exists():
+            return False
+        path.unlink()
+        return True
 
 
 def _yaml_files(*directories: Path | None) -> list[Path]:

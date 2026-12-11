@@ -75,6 +75,9 @@ def build_parser() -> argparse.ArgumentParser:
         "items each currently has.")
     cmd("backup", "write a database backup now",
         "Writes data/backups/<date>/ (a consistent copy of every database, via VACUUM INTO) and keeps the newest 14.")
+    cmd("notify", "send the deadline reminders that are due",
+        "For items you saved, a reminder a week, two days and on the day before the deadline, through every notifier "
+        "in pipeline.yaml (`notifiers:`). Each is sent once. The worker does this every hour.")
     cmd("sources", "list sources and connectors with their status and stored data",
         "Every concrete source and every connector usable as a source: its connector, access type, status, how many "
         "native records are stored, which pipeline.yaml entries use it, and what it needs (a key, FlareSolverr).")
@@ -320,6 +323,15 @@ def cmd_backup(config: Config, args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_notify(config: Config, args: argparse.Namespace) -> int:
+    pipeline = _pipeline(config)
+    if not pipeline.notifiers:
+        print("no notifiers configured: add one under `notifiers:` in pipeline.yaml (see docs/configuration.md)")
+        return 1
+    print(f"{pipeline.notify()} reminders sent")
+    return 0
+
+
 def cmd_sources(config: Config, args: argparse.Namespace) -> int:
     from scout.core.catalog import Catalog
     catalog = Catalog(config, Store(config.db_path))
@@ -351,7 +363,7 @@ def cmd_plugins(config: Config, args: argparse.Namespace) -> int:
             elif group == "stages":
                 fact = f"{'on ' if e['enabled'] else 'off'}  writes {', '.join(e['writes']) or 'nothing on the item'}"
             else:
-                fact = f"{'on ' if e['enabled'] else 'off'}  {e['media_type']}"
+                fact = f"{'on ' if e['enabled'] else 'off'}  {e.get('media_type') or e['title']}"
             print(f"  {e['name']:<13} {fact}")
         print()
     return 0
@@ -400,7 +412,7 @@ def cmd_new_plugin(config: Config, args: argparse.Namespace) -> int:
 
 
 COMMANDS = {"sources": cmd_sources, "plugins": cmd_plugins, "docs": cmd_docs, "new-source": cmd_new_source,
-            "new-plugin": cmd_new_plugin, "run": cmd_run, "serve": cmd_serve, "collect": cmd_collect, "process": cmd_process,
+            "new-plugin": cmd_new_plugin, "run": cmd_run, "serve": cmd_serve, "collect": cmd_collect, "notify": cmd_notify, "process": cmd_process,
             "train": cmd_train, "check": cmd_check, "backup": cmd_backup,
             "feeds": cmd_feeds, "feed": cmd_feed, "domains": cmd_domains}
 

@@ -42,8 +42,8 @@ curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/feeds'
   "count": 1,
   "feeds": [
     {
-      "origin": "file",
-      "editable": false,
+      "origin": "config",
+      "editable": true,
       "name": "study-abroad",
       "title": "Programmes and internships for a student",
       "description": "Everything the sample sources offer, ranked for a student.",
@@ -63,8 +63,7 @@ curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/feeds'
         "live": "rules"
       }
     }
-  ],
-  "problems": {}
+  ]
 }
 ```
 
@@ -92,8 +91,8 @@ curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/feeds/study-abroad
 
 ```json
 {
-  "origin": "file",
-  "editable": false,
+  "origin": "config",
+  "editable": true,
   "name": "study-abroad",
   "title": "Programmes and internships for a student",
   "description": "Everything the sample sources offer, ranked for a student.",
@@ -158,8 +157,8 @@ curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/feeds/study-abroad
 
 #### `PUT /feeds/{feed}`
 
-Create or replace a feed made in the page. It is checked exactly as `scout check` checks a file, and takes effect
-within about a minute. A feed defined in a file cannot be replaced: duplicate it under another name.
+Create or replace a feed. It is checked exactly as `scout check` checks a file, saved as
+`personal/feeds/<feed>.yaml` (replacing a shared feed of the same name) and takes effect within about a minute.
 
 | Parameter | In | Type | Default | Meaning |
 |---|---|---|---|---|
@@ -173,9 +172,7 @@ within about a minute. A feed defined in a file cannot be replaced: duplicate it
 
 **Response 403:** The token belongs to another feed
 
-**Response 409:** A file defines this feed
-
-**Example: Create a feed (or replace one made in the page)**
+**Example: Create a feed, saved to personal/feeds**
 
 ```bash
 curl -X PUT -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/feeds/reading-list' -H 'content-type: application/json' \
@@ -185,15 +182,13 @@ curl -X PUT -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/feeds/readi
 ```json
 {
   "name": "reading-list",
-  "origin": "ui",
+  "origin": "personal",
   "editable": true,
   "definition": {
     "title": "Reading list",
     "description": "Things worth reading about quantitative finance.",
-    "profile": null,
     "interests": {
       "description": "Quantitative finance, markets and probability.",
-      "description_file": null,
       "topics": [
         "finance.quant"
       ],
@@ -204,22 +199,12 @@ curl -X PUT -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/feeds/readi
         "negative": [
           "sales"
         ]
-      },
-      "orgs": []
+      }
     },
     "kinds": [
       "internship",
       "competition"
-    ],
-    "sources": {
-      "names": [],
-      "domains": [],
-      "exclude": []
-    },
-    "eligibility": {},
-    "ranking": {},
-    "matching": {},
-    "stages": {}
+    ]
   },
   "description_text": "Quantitative finance, markets and probability.",
   "profile": null
@@ -228,7 +213,8 @@ curl -X PUT -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/feeds/readi
 
 #### `DELETE /feeds/{feed}`
 
-Delete a feed made in the page. Its labels are kept, so making it again brings its history back.
+Delete your own copy of a feed (personal/feeds). A shared feed of the same name comes back; otherwise the feed
+is gone. Its labels are kept, so making it again brings its history back.
 
 | Parameter | In | Type | Default | Meaning |
 |---|---|---|---|---|
@@ -242,9 +228,7 @@ Delete a feed made in the page. Its labels are kept, so making it again brings i
 
 **Response 404:** Not found
 
-**Response 409:** A file defines this feed
-
-**Example: Delete a feed made in the page**
+**Example: Delete your own feed**
 
 ```bash
 curl -X DELETE -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/feeds/reading-list'
@@ -279,31 +263,18 @@ curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/feeds/study-abroad
 ```json
 {
   "name": "study-abroad",
-  "origin": "file",
-  "editable": false,
+  "origin": "config",
+  "editable": true,
   "definition": {
     "title": "Programmes and internships for a student",
     "description": "Everything the sample sources offer, ranked for a student.",
     "profile": "student",
     "interests": {
-      "description": "A trading internship, a research fellowship or a summer school in Europe.",
-      "description_file": null,
-      "topics": [],
-      "keywords": {},
-      "orgs": []
+      "description": "A trading internship, a research fellowship or a summer school in Europe."
     },
-    "kinds": [],
-    "sources": {
-      "names": [],
-      "domains": [],
-      "exclude": []
-    },
-    "eligibility": {},
-    "ranking": {},
     "matching": {
       "min_word_overlap": 0
-    },
-    "stages": {}
+    }
   },
   "description_text": "A trading internship, a research fellowship or a summer school in Europe.",
   "profile": {
@@ -412,8 +383,8 @@ curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/profiles'
   "profiles": [
     {
       "name": "student",
-      "origin": "file",
-      "editable": false,
+      "origin": "config",
+      "editable": true,
       "definition": {
         "title": "A bachelor student in the Netherlands with an EU passport",
         "description": "",
@@ -440,7 +411,8 @@ curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/profiles'
 
 #### `PUT /profiles/{name}`
 
-Create or replace a profile made in the page; every feed that uses it is checked with it first.
+Create or replace a profile, saved as `personal/profiles/<name>.yaml`; every feed that uses it is checked with it
+first.
 
 | Parameter | In | Type | Default | Meaning |
 |---|---|---|---|---|
@@ -454,9 +426,7 @@ Create or replace a profile made in the page; every feed that uses it is checked
 
 **Response 403:** The token belongs to another feed
 
-**Response 409:** A file defines this profile
-
-**Example: Create a profile (or replace one made in the page)**
+**Example: Create a profile, saved to personal/profiles**
 
 ```bash
 curl -X PUT -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/profiles/exchange-student' -H 'content-type: application/json' \
@@ -466,7 +436,7 @@ curl -X PUT -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/profiles/ex
 ```json
 {
   "name": "exchange-student",
-  "origin": "ui",
+  "origin": "personal",
   "editable": true,
   "definition": {
     "title": "An exchange student",
@@ -491,7 +461,8 @@ curl -X PUT -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/profiles/ex
 
 #### `DELETE /profiles/{name}`
 
-Delete a profile made in the page, if no feed uses it.
+Delete your own copy of a profile (personal/profiles). A shared profile of the same name comes back; without
+one, a profile still used by a feed cannot be deleted.
 
 | Parameter | In | Type | Default | Meaning |
 |---|---|---|---|---|
@@ -505,9 +476,9 @@ Delete a profile made in the page, if no feed uses it.
 
 **Response 404:** Not found
 
-**Response 409:** In use, or defined in a file
+**Response 409:** In use, with no shared profile to fall back on
 
-**Example: Delete a profile no feed uses**
+**Example: Delete your own profile**
 
 ```bash
 curl -X DELETE -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/profiles/exchange-student'
@@ -1291,13 +1262,13 @@ curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/feeds/study-abroad
 }
 ```
 
-#### `GET /digest`
+#### `GET /profiles/{profile}/digest`
 
 This period's digest of one person: the top of every feed that uses the profile, interleaved, each item once.
 
 | Parameter | In | Type | Default | Meaning |
 |---|---|---|---|---|
-| `profile` | query | string | required | A profile name: its digest combines every feed that uses it |
+| `profile` | path | string | required | A profile name: its digest combines every feed that uses it |
 
 **Response 200:** [DigestResponse](#digestresponse)
 
@@ -1310,7 +1281,7 @@ This period's digest of one person: the top of every feed that uses the profile,
 **Example: This week's suggestions of one person, across their feeds**
 
 ```bash
-curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/digest?profile=student'
+curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/profiles/student/digest'
 ```
 
 ```json
@@ -1389,7 +1360,7 @@ curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/digest?profile=stu
 }
 ```
 
-#### `POST /digest/{digest_id}/done`
+#### `POST /digests/{digest_id}/done`
 
 Mark a digest finished even if some items have no answer; they count as passed over.
 
@@ -1408,7 +1379,7 @@ Mark a digest finished even if some items have no answer; they count as passed o
 **Example: Finish a digest without answering every item**
 
 ```bash
-curl -X POST -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/digest/1/done'
+curl -X POST -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/digests/1/done'
 ```
 
 ```json
@@ -2118,7 +2089,7 @@ The reusable parts: connectors (how data is read), stages (processing) and forma
 
 | Parameter | In | Type | Default | Meaning |
 |---|---|---|---|---|
-| `kind` | query | `connectors` \| `stages` \| `formats` or null | none | Only this group |
+| `kind` | query | `connectors` \| `stages` \| `formats` \| `notifiers` or null | none | Only this group |
 
 **Response 200:** [PluginsResponse](#pluginsresponse)
 
@@ -2535,7 +2506,7 @@ An item without any feed's opinion: the same fields as a feed's detail minus sco
 | Field | Type | Meaning |
 |---|---|---|
 | `name` | string | The feed's id |
-| `origin` | `file` \| `ui` | file: read-only here, duplicate it under another name to edit. ui: editable |
+| `origin` | `config` \| `personal` | config: the shared file; personal: your own copy in personal/feeds, which replaces it |
 | `editable` | boolean | Whether PUT and DELETE are allowed on it |
 | `definition` | object | The feed as written: title, description, profile, interests (description, topics, keywords, orgs), kinds, sources, and the eligibility, ranking, matching and stages overrides |
 | `description_text` | string | The interest text the feed is measured against (the description, plus the file it names) |
@@ -2545,7 +2516,7 @@ An item without any feed's opinion: the same fields as a feed's detail minus sco
 
 | Field | Type | Meaning |
 |---|---|---|
-| `origin` | `file` \| `ui` | file: defined in config/feeds (read-only in the page). ui: made in the page, editable |
+| `origin` | `config` \| `personal` | config: a shared file in config/feeds; personal: your own, in personal/feeds (where the page saves) |
 | `editable` | boolean | Whether this feed can be changed or deleted through the API |
 | `name` | string | The feed's id: its file name in config/feeds |
 | `title` | string | Name shown in listings and calendars |
@@ -2575,7 +2546,7 @@ An item without any feed's opinion: the same fields as a feed's detail minus sco
 
 | Field | Type | Meaning |
 |---|---|---|
-| `origin` | `file` \| `ui` | file: defined in config/feeds (read-only in the page). ui: made in the page, editable |
+| `origin` | `config` \| `personal` | config: a shared file in config/feeds; personal: your own, in personal/feeds (where the page saves) |
 | `editable` | boolean | Whether this feed can be changed or deleted through the API |
 | `name` | string | The feed's id: its file name in config/feeds |
 | `title` | string | Name shown in listings and calendars |
@@ -2607,7 +2578,6 @@ An item without any feed's opinion: the same fields as a feed's detail minus sco
 |---|---|---|
 | `count` | integer | Feeds you may see: all of them for the operator token, only its own for a feed token |
 | `feeds` | list of [FeedInfo](#feedinfo) | The feeds |
-| `problems` | object of string | Feeds and profiles made in the page that cannot run, and why (operator only) |
 
 ### FieldInfo
 
@@ -2861,7 +2831,7 @@ Everything known about one opportunity.
 | Field | Type | Meaning |
 |---|---|---|
 | `name` | string | The profile's id |
-| `origin` | `file` \| `ui` | file: read-only here. ui: editable |
+| `origin` | `config` \| `personal` | config: the shared file; personal: your own copy in personal/profiles, which replaces it |
 | `editable` | boolean | Whether PUT and DELETE are allowed on it |
 | `definition` | object | The profile as written: title, description, and the eligibility parameters (citizenship, study_country, year_of_study, work_countries ...) |
 | `used_by` | list of string | The feeds that use it |

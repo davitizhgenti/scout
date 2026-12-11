@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import re
 from dataclasses import asdict, dataclass, field, fields
 from datetime import date, datetime, timezone
 from typing import Any
@@ -14,6 +15,7 @@ OUTCOMES = ("interview", "accepted", "won", "rejected")      # what came of an a
 STATUSES = ("new", "saved", "applied", "dismissed", *OUTCOMES)
 SLOTS = ("core", "stretch", "explore")                       # why an item holds its place in a digest
 
+_SCHEME = re.compile(r"^[a-z][a-z0-9+.-]*:(?!\d)", re.I)     # a scheme, not host:port
 TRACKING_PARAMS = frozenset({
     "gclid", "fbclid", "msclkid", "yclid", "igshid", "mc_cid", "mc_eid",
     "_hsenc", "_hsmi", "gh_src", "ref", "referrer",
@@ -57,17 +59,22 @@ def parse_date(value: str | date | None) -> date | None:
 
 def canonical_url(url: str | None) -> str:
     """Lowercase scheme and host, drop default ports, fragments, tracking params
-    and trailing slashes, and sort the query so equal URLs compare equal."""
+    and trailing slashes, and sort the query so equal URLs compare equal. Anything that is not a web address
+    (javascript:, mailto:, data: ...) has no canonical form: ''."""
     url = (url or "").strip()
-    if not url:
+    if not url or (_SCHEME.match(url) and not url.lower().startswith(("http://", "https://"))):
         return ""
     if "://" not in url:
         url = "https://" + url
     parts = urlsplit(url)
     scheme = parts.scheme.lower()
     host = (parts.hostname or "").lower()
-    if parts.port and (scheme, parts.port) not in (("http", 80), ("https", 443)):
-        host = f"{host}:{parts.port}"
+    try:
+        port = parts.port
+    except ValueError:                   # "host:abc": not a port, not a usable address
+        return ""
+    if port and (scheme, port) not in (("http", 80), ("https", 443)):
+        host = f"{host}:{port}"
     path = parts.path or "/"
     if len(path) > 1:
         path = path.rstrip("/")

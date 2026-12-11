@@ -160,11 +160,27 @@ def render_connector_readme(cls: type) -> str:
     return "\n".join(out)
 
 
-RENDERERS = {"stage": render_stage_readme, "format": render_format_readme, "connector": render_connector_readme}
+def render_plugin_readme(cls: type) -> str:
+    """Any other kind of plugin: what it is, what it needs, its parameters."""
+    m = cls.manifest
+    out = [f"# {m.title}\n", f"`use: {m.name}` in the `{GROUPS[m.kind]}:` list\n"]
+    if m.description:
+        out.append(m.description.strip() + "\n")
+    auth = getattr(m, "auth_env", [])
+    out.append(table(("", ""), [("Kind", m.kind), ("Authentication", ", ".join(f"`${e}`" for e in auth) or "none"),
+                                ("Status", m.status)]))
+    if cls.Params.model_fields:
+        out += ["## Parameters\n", table(("Param", "Type", "Default", "Description"), _params(cls))]
+    out.append(FOOTER)
+    return "\n".join(out)
+
+
+RENDERERS = {"source": render_source_readme, "stage": render_stage_readme, "format": render_format_readme,
+             "connector": render_connector_readme}
 
 
 def render_readme(cls: type) -> str:
-    return RENDERERS.get(cls.manifest.kind, render_source_readme)(cls)
+    return RENDERERS.get(cls.manifest.kind, render_plugin_readme)(cls)
 
 
 def render_schema_md() -> str:
@@ -208,6 +224,7 @@ GROUP_INTRO = {
     "connector": "Reusable ways of reading data, in `plugins/connectors/`. Sources build on them; they also work directly from `pipeline.yaml`.",
     "stage": "Processing steps, in `plugins/stages/`, in the order the pipeline runs them.",
     "format": "Feed renderers, in `plugins/formats/`, selected with `?format=` on `/feeds/{feed}/items`.",
+    "notifier": "Ways to reach you when something cannot wait for the next digest, in `plugins/notifiers/`.",
 }
 STAGE_ORDER = ["normalize", "embed", "dedup", "extract", "classify", "topics", "match", "eligibility", "goals", "rank",
                "rerank"]
@@ -455,23 +472,21 @@ def examples(client: Any, store: Any) -> dict[str, list[Example]]:
         "GET /feeds/{feed}/explain/{item_id}": [Example("Why an item is in the feed", "GET", f"{feed}/explain/{item_id}")]
                                                 + ([Example("Why an item is not", "GET", f"{feed}/explain/{dropped[0][0]}")] if dropped else []),
         "GET /feeds/{feed}/digest": [Example("This week's suggestions of one feed", "GET", f"{feed}/digest")],
-        "GET /digest": [Example("This week's suggestions of one person, across their feeds", "GET", "/digest?profile=student")],
-        "POST /digest/{digest_id}/done": [Example("Finish a digest without answering every item", "POST", "/digest/1/done")],
+        "GET /profiles/{profile}/digest": [Example("This week's suggestions of one person, across their feeds", "GET", "/profiles/student/digest")],
+        "POST /digests/{digest_id}/done": [Example("Finish a digest without answering every item", "POST", "/digests/1/done")],
         "GET /feeds/{feed}/definition": [Example("A feed as written, ready to edit", "GET", f"{feed}/definition")],
         "POST /feeds/preview": [Example("Try a draft on the corpus before saving it", "POST", "/feeds/preview", body={
             "name": "reading-list", "feed": {"title": "Reading list", "interests": {"topics": ["finance.quant"]}}})],
-        "PUT /feeds/{feed}": [Example("Create a feed (or replace one made in the page)", "PUT", "/feeds/reading-list", body=SAMPLE_DRAFT,
-                                      after=lambda c, s: s.delete_feed_def("feed", "reading-list"))],
-        "DELETE /feeds/{feed}": [Example("Delete a feed made in the page", "DELETE", "/feeds/reading-list",
-                                         before=lambda c, s: s.save_feed_def("feed", "reading-list", SAMPLE_DRAFT),
-                                         after=lambda c, s: s.delete_feed_def("feed", "reading-list"))],
+        "PUT /feeds/{feed}": [Example("Create a feed, saved to personal/feeds", "PUT", "/feeds/reading-list", body=SAMPLE_DRAFT,
+                                      after=lambda c, s: c.delete("/feeds/reading-list"))],
+        "DELETE /feeds/{feed}": [Example("Delete your own feed", "DELETE", "/feeds/reading-list",
+                                         before=lambda c, s: c.put("/feeds/reading-list", json=SAMPLE_DRAFT))],
         "GET /profiles": [Example("The profiles and which feeds use them", "GET", "/profiles")],
-        "PUT /profiles/{name}": [Example("Create a profile (or replace one made in the page)", "PUT", "/profiles/exchange-student",
+        "PUT /profiles/{name}": [Example("Create a profile, saved to personal/profiles", "PUT", "/profiles/exchange-student",
                                          body={"title": "An exchange student", "eligibility": {"citizenship": "EU", "study_country": "NL", "year_of_study": 2}},
-                                         after=lambda c, s: s.delete_feed_def("profile", "exchange-student"))],
-        "DELETE /profiles/{name}": [Example("Delete a profile no feed uses", "DELETE", "/profiles/exchange-student",
-                                            before=lambda c, s: s.save_feed_def("profile", "exchange-student", {"title": "x"}),
-                                            after=lambda c, s: s.delete_feed_def("profile", "exchange-student"))],
+                                         after=lambda c, s: c.delete("/profiles/exchange-student"))],
+        "DELETE /profiles/{name}": [Example("Delete your own profile", "DELETE", "/profiles/exchange-student",
+                                            before=lambda c, s: c.put("/profiles/exchange-student", json={"title": "x"}))],
         "GET /opportunities": [Example("Everything every feed keeps, once, best first", "GET", "/opportunities", "/opportunities?limit=1"),
                                Example("Only what one feed keeps and you can apply to", "GET", "/opportunities",
                                        "/opportunities?feed=study-abroad&verdict=eligible&sort=deadline&limit=1")],

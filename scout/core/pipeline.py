@@ -9,6 +9,7 @@ import threading
 import time
 import traceback
 from dataclasses import dataclass, field, replace
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -23,6 +24,7 @@ from scout.core.http import Http
 from scout.core.item import Item, record_key, utcnow
 from scout.core.plugin import CheckResult, Context, Format, Source, Stage
 from scout.core.sourcedb import LogEntry, SourceDB
+from scout.core import notify as notifylib
 from scout.core.store import DROPPED, FeedItemRow, Store
 
 log = logging.getLogger("scout.pipeline")
@@ -31,7 +33,7 @@ log = logging.getLogger("scout.pipeline")
 CORE_KEYS = frozenset({"use", "name", "every", "min", "max"})
 TOP_LEVEL_KEYS = frozenset({"device", "contact", "solver", "sources_dir", "plugins_dir",
                             "feeds_dir", "profiles_dir", "personal_dir", "domains", "auth", "edit_interests",
-                            "sources", "stages", "formats", "jobs"})
+                            "sources", "stages", "formats", "notifiers", "jobs"})
 RETIRED_KEYS = frozenset({"profile", "default_feed", "cors_origins"})     # no longer used; ignored with a warning
 DEFAULT_EVERY = "24h"
 
@@ -75,6 +77,7 @@ class Config:
     sources: list[PluginSpec] = field(default_factory=list)
     stages: list[PluginSpec] = field(default_factory=list)
     formats: list[PluginSpec] = field(default_factory=list)
+    notifiers: list[PluginSpec] = field(default_factory=list)
     jobs: dict[str, str] = field(default_factory=dict)
 
     def plugin_specs(self, kind: str) -> list[PluginSpec] | None:
@@ -133,6 +136,7 @@ class Config:
             sources=[_spec("source", e) for e in raw.get("sources") or []],
             stages=[_spec("stage", e) for e in raw.get("stages") or []],
             formats=[_spec("format", e) for e in raw.get("formats") or []],
+            notifiers=[_spec("notifier", e) for e in raw.get("notifiers") or []],
             jobs={k: str(v) for k, v in (raw.get("jobs") or {}).items()},
         )
 
@@ -186,10 +190,9 @@ def resolve_device(setting: str) -> str:
     return "cuda" if available else "cpu"
 
 
-def load_feeds(config: Config, store: Store | None = None, drafts: list[tuple[str, str, dict]] = ()) -> FeedSet:
-    """Read and validate every feed and profile against the configured sources and the topic vocabulary. With a store,
-    the feeds and profiles made in the web page are included too. `drafts` = [(kind, name, body)] are laid over them, to
-    check definitions before they are saved."""
+def load_feeds(config: Config, drafts: list[tuple[str, str, dict]] = ()) -> FeedSet:
+    """Read and validate every feed and profile (shared and personal) against the configured sources and the topic
+    vocabulary. `drafts` = [(kind, name, body)] are laid over them, to check definitions before they are saved."""
     registry.discover()
     source_domains, aliases = {}, {}
     for spec in config.sources:
@@ -200,13 +203,9 @@ def load_feeds(config: Config, store: Store | None = None, drafts: list[tuple[st
         source_domains[spec.name] = list(getattr(getattr(cls, "manifest", None), "domains", []) or [])
         aliases[spec.name] = cls.name
     tree = DomainTree.load(config.domains) if config.domains.exists() else None
-    stored = {k: dict(store.list_feed_defs(k)) if store else {} for k in ("feed", "profile")}
-    for kind, name, body in drafts:
-        stored[kind][name] = body
     try:
         return FeedSet.load(config.feeds_dir, config.profiles_dir, base=config.base, source_domains=source_domains,
-                            source_aliases=aliases, tree=tree, stored_feeds=stored["feed"], stored_profiles=stored["profile"],
-                            personal=config.personal_dir)
+                            source_aliases=aliases, tree=tree, personal=config.personal_dir, drafts=drafts)
     except FeedError as exc:
         raise ConfigError(str(exc)) from None
 
@@ -231,19 +230,19 @@ def feed_stages(config: Config, feed: ResolvedFeed, only: tuple[str, ...] | None
     return built, effective
 
 
-def feeds_signature(config: Config, store: Store | None) -> tuple:
-    """What a reader compares to know whether the feeds changed: the stored version and every feed and profile file."""
+def feeds_signature(config: Config) -> tuple:
+    """What a reader compares to know whether the feeds changed: every feed and profile file, shared and personal."""
     def stamp(*folders: Path | None) -> tuple:
         files = [p for f in folders if f and f.is_dir() for p in sorted(f.glob("*.y*ml"))]
         return tuple((str(p), p.stat().st_mtime_ns, p.stat().st_size) for p in files)
     personal = config.personal_dir
-    return (store.feeds_version() if store else 0, stamp(config.feeds_dir, personal and personal / "feeds"),
+    return (stamp(config.feeds_dir, personal and personal / "feeds"),
             stamp(config.profiles_dir, personal and personal / "profiles"))
 
 
-def feed_registry(config: Config, store: Store) -> FeedRegistry:
-    """The feeds, reloaded whenever a file or a feed made in the page changes."""
-    return FeedRegistry(lambda: load_feeds(config, store), lambda: feeds_signature(config, store))
+def feed_registry(config: Config) -> FeedRegistry:
+    """The feeds, reloaded whenever a definition file changes (the page saves to personal/)."""
+    return FeedRegistry(lambda: load_feeds(config), lambda: feeds_signature(config))
 
 
 def load_formats(config: Config) -> dict[str, Format]:
@@ -292,10 +291,16 @@ class Pipeline:
             self.formats = load_formats(config)
         except ConfigError as exc:
             errors.append(str(exc))
+        self.notifiers: dict[str, Any] = {}
+        for spec in config.notifiers:
+            try:
+                self.notifiers[spec.name] = instantiate(spec)
+            except ConfigError as exc:
+                errors.append(str(exc))
         if errors:
             raise ConfigError("\n".join(errors))
         self.device = device or resolve_device(config.device)
-        self.feed_registry = feed_registry(config, store)
+        self.feed_registry = feed_registry(config)
         self._work = threading.RLock()        # processing and training never overlap (the feed watcher and the timers share them)
 
     def context(self, kind: str, name: str, feed: ResolvedFeed | None = None) -> Context:
@@ -579,6 +584,28 @@ class Pipeline:
         self.store.finish_run(run_id, ok=not failed, count=len(reports),
                               error=", ".join(failed) or None)
         return reports
+
+    def notify(self, today: date | None = None) -> int:
+        """Send the deadline reminders that are due through every configured notifier; returns how many were sent.
+        A reminder counts as sent once one notifier delivered it; with no notifier configured nothing is recorded."""
+        if not self.notifiers:
+            return 0
+        run_id = self.store.start_run("notify")
+        sent, errors = 0, []
+        for reminder in notifylib.due(self.store, [f.name for f in self.feedset()], today or date.today()):
+            delivered = False
+            for name, notifier in self.notifiers.items():
+                try:
+                    notifier.send(reminder.notice(), self.context("notifier", name))
+                    delivered = True
+                except Exception as exc:
+                    log.warning("notifier %s failed: %s", name, exc)
+                    errors.append(f"{name}: {_brief(exc)}")
+            if delivered:
+                self.store.record_notice(reminder.feed, reminder.item.id, reminder.key)
+                sent += 1
+        self.store.finish_run(run_id, ok=not errors, count=sent, error="; ".join(errors[:3]) or None)
+        return sent
 
     def backup(self) -> Path:
         run_id = self.store.start_run("backup")

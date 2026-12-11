@@ -25,7 +25,8 @@ log = logging.getLogger("scout.registry")
 # The one table of plugin kinds: manifest kind -> (folder, registered as). Sources live in sources_dir; the others in a
 # folder of plugins_dir, loaded in this order (connectors first: sources build on them).
 PLUGIN_KINDS = {"source": ("sources", "source"), "connector": ("connectors", "source"),
-                "stage": ("stages", "stage"), "format": ("formats", "format")}
+                "stage": ("stages", "stage"), "format": ("formats", "format"),
+                "notifier": ("notifiers", "notifier")}
 KINDS = tuple(dict.fromkeys(registered for _, registered in PLUGIN_KINDS.values()))   # what the registry holds
 PLUGIN_SUBDIRS = tuple(folder for kind, (folder, _) in PLUGIN_KINDS.items() if kind != "source")
 SUBDIR_KIND = {folder: kind for kind, (folder, _) in PLUGIN_KINDS.items()}
@@ -73,6 +74,10 @@ def stage(name: str) -> Callable[[T], T]:
 
 def format(name: str) -> Callable[[T], T]:  # noqa: A001 - mirrors the plugin kind
     return _register("format", name)
+
+
+def notifier(name: str) -> Callable[[T], T]:
+    return _register("notifier", name)
 
 
 def use_plugins_dir(path: str | Path) -> None:

@@ -1,6 +1,8 @@
 from datetime import timedelta
 
 import pytest
+
+from scout.core.feeds import Personal
 from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.cron import CronTrigger
 from apscheduler.triggers.interval import IntervalTrigger
@@ -58,7 +60,7 @@ def worker(tmp_path, fake_sources, store):
 
 def test_setup_registers_every_job(worker, store):
     ids = {job.id for job in worker.scheduler.get_jobs()}
-    assert ids == {"source:recurring", "source:greenhouse", "source:remotive", "process", "train", "backup", "watch_feeds"}
+    assert ids == {"source:recurring", "source:greenhouse", "source:remotive", "process", "train", "backup", "notify", "watch_feeds"}
     assert store.get_meta("device") == "cpu"
 
 
@@ -72,7 +74,7 @@ class TestWatchingFeeds:
     def test_a_feed_made_in_the_page_is_picked_up_without_waiting_for_the_next_process_run(self, worker, store, monkeypatch):
         ran = []
         monkeypatch.setattr(worker.pipeline, "process_feeds", lambda *a, **k: ran.append(1) or {})
-        store.save_feed_def("feed", "mine", {"title": "Mine"})
+        Personal(worker.pipeline.config.personal_dir).write("feed", "mine", {"title": "Mine"})
         worker.watch_feeds()
         worker.watch_feeds()                 # the second look sees nothing new
         assert ran == [1]
@@ -90,7 +92,7 @@ class TestWatchingFeeds:
         def boom(*a, **k):
             raise RuntimeError("no")
         monkeypatch.setattr(worker.pipeline, "process_feeds", boom)
-        store.save_feed_def("feed", "mine", {})
+        Personal(worker.pipeline.config.personal_dir).write("feed", "mine", {})
         worker.watch_feeds()                 # logged, not raised
 
     def test_processing_never_overlaps(self, worker):

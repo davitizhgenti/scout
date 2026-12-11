@@ -97,7 +97,17 @@ CREATE TABLE impressions (
 );
 CREATE INDEX impressions_feed ON impressions(feed, item_id);
 """
-MIGRATIONS: list[str] = []          # changes after the baseline: MIGRATIONS[0] takes version 6 to 7, and so on
+MIGRATIONS: list[str] = [          # changes after the baseline: MIGRATIONS[0] takes version 6 to 7, and so on
+    # 7: feeds and profiles edited in the page are files in personal/ now; the monthly check-in; sent notifications
+    """
+    DROP TABLE feed_defs;
+    CREATE TABLE checkins (id INTEGER PRIMARY KEY, scope TEXT NOT NULL, at TEXT NOT NULL, answer TEXT NOT NULL);
+    CREATE TABLE notices (
+        feed TEXT NOT NULL, item_id TEXT NOT NULL, key TEXT NOT NULL, sent_at TEXT NOT NULL,
+        PRIMARY KEY (feed, item_id, key)
+    );
+    """,
+]
 SCHEMA_VERSION = BASELINE_VERSION + len(MIGRATIONS)
 _KEPT_ON_REBUILD = ("labels", "meta")          # tables copied whole across a rebuild of a pre-baseline database
 
@@ -569,29 +579,6 @@ class Store:
         with self._tx() as db:
             db.execute("UPDATE feeds SET cursor = ?, processed_hash = ? WHERE name = ?", (cursor, processed_hash, name))
 
-    # -- feeds and profiles made in the page -----------------------------------------------------
-
-    def feeds_version(self) -> int:
-        """Bumped whenever a stored feed or profile changes, so readers know to reload."""
-        return self.get_meta("feeds.version", 0)
-
-    def save_feed_def(self, kind: str, name: str, body: dict[str, Any], now: datetime | None = None) -> None:
-        with self._tx() as db:
-            db.execute("INSERT OR REPLACE INTO feed_defs (kind, name, body, updated) VALUES (?, ?, ?, ?)",
-                       (kind, name, json.dumps(body, ensure_ascii=False), to_iso(now or utcnow())))
-        self.set_meta("feeds.version", self.feeds_version() + 1)
-
-    def delete_feed_def(self, kind: str, name: str) -> bool:
-        with self._tx() as db:
-            gone = db.execute("DELETE FROM feed_defs WHERE kind = ? AND name = ?", (kind, name)).rowcount > 0
-        if gone:
-            self.set_meta("feeds.version", self.feeds_version() + 1)
-        return gone
-
-    def list_feed_defs(self, kind: str) -> dict[str, dict[str, Any]]:
-        return {r["name"]: json.loads(r["body"]) for r in
-                self._query("SELECT name, body FROM feed_defs WHERE kind = ? ORDER BY name", (kind,))}
-
     # -- per-feed items ---------------------------------------------------
 
     def save_feed_items(self, feed: str, rows: Iterable[FeedItemRow], now: datetime | None = None) -> int:
@@ -801,6 +788,51 @@ class Store:
         rows = self._query("SELECT label FROM labels WHERE feed = ? AND item_id = ? AND at >= ? ORDER BY id DESC LIMIT 1",
                            (feed, item_id, since))
         return rows[0][0] if rows else None
+
+    # -- what a person did: metrics, check-ins, notifications ---------------
+
+    def activity(self, feeds: list[str], since: datetime) -> list[dict[str, Any]]:
+        """Every label given in these feeds since `since`, with what the feed knew of the item: (feed, item_id, label,
+        at, serves, status, deadline), oldest first."""
+        if not feeds:
+            return []
+        marks = ", ".join("?" * len(feeds))
+        return [dict(r) for r in self._query(
+            f"SELECT l.feed, l.item_id, l.label, l.at, coalesce(fi.serves, '[]') AS serves, fi.status, items.deadline"
+            f" FROM labels l LEFT JOIN feed_items fi ON fi.feed = l.feed AND fi.item_id = l.item_id"
+            f" LEFT JOIN items ON items.id = l.item_id WHERE l.feed IN ({marks}) AND l.at >= ? ORDER BY l.id",
+            [*feeds, to_iso(since)])]
+
+    def first_answers(self, scope: str) -> list[tuple[str, str]]:
+        """(shown_at, first label at) for every item of this scope's digests that got an answer."""
+        return [(r[0], r[1]) for r in self._query(
+            "SELECT i.shown_at, min(l.at) FROM impressions i JOIN digests d ON d.id = i.digest_id"
+            " JOIN labels l ON l.feed = i.feed AND l.item_id = i.item_id AND l.at >= i.shown_at"
+            " WHERE d.scope = ? GROUP BY i.digest_id, i.item_id", (scope,))]
+
+    def saved_past_deadline(self, feeds: list[str], today: date) -> int:
+        """Items you saved and never applied to whose deadline has passed."""
+        if not feeds:
+            return 0
+        marks = ", ".join("?" * len(feeds))
+        return self._query(f"SELECT count(DISTINCT fi.item_id) FROM feed_items fi JOIN items ON items.id = fi.item_id"
+                           f" WHERE fi.feed IN ({marks}) AND fi.status = 'saved' AND items.deadline < ?",
+                           [*feeds, today.isoformat()])[0][0]
+
+    def add_checkin(self, scope: str, answer: str, at: datetime | None = None) -> None:
+        with self._tx() as db:
+            db.execute("INSERT INTO checkins (scope, at, answer) VALUES (?, ?, ?)", (scope, to_iso(at or utcnow()), answer))
+
+    def checkins(self, scope: str) -> list[dict[str, Any]]:
+        return [dict(r) for r in self._query("SELECT at, answer FROM checkins WHERE scope = ? ORDER BY id", (scope,))]
+
+    def notice_sent(self, feed: str, item_id: str, key: str) -> bool:
+        return bool(self._query("SELECT 1 FROM notices WHERE feed = ? AND item_id = ? AND key = ?", (feed, item_id, key)))
+
+    def record_notice(self, feed: str, item_id: str, key: str, at: datetime | None = None) -> None:
+        with self._tx() as db:
+            db.execute("INSERT OR IGNORE INTO notices (feed, item_id, key, sent_at) VALUES (?, ?, ?, ?)",
+                       (feed, item_id, key, to_iso(at or utcnow())))
 
     # -- vectors ----------------------------------------------------------
 

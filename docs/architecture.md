@@ -117,10 +117,11 @@ data/
 |---|---|
 | `items` | The **corpus**: processed, merged items with their `topics` and a revision number (`rev`) that rises whenever one changes. Holds no feed's opinion. Rebuilt from the sources' databases by `scout process --all`. |
 | `feeds` | One row per feed: its definition, a fingerprint of everything that decides what it shows, its token hash, and a cursor (the revision it has processed up to). Synced from `config/feeds`. |
-| `feed_defs` | Feeds and profiles made in the [web page](page.md), as JSON. Feeds from files are not stored here; the files are the source. A version number in `meta` changes whenever one is saved, which is how the worker and the API notice. |
 | `feed_items` | One row per item **per feed**: verdict, reasons, the tags the feed added, score and breakdown, the goals it serves, its position and digest slot, explore flag, status. A rejected item keeps a row with the verdict `dropped` and the reason. |
 | `digests` | One row per digest issue: its scope (`feed:<name>` or `profile:<name>`), period, and when it was finished. |
 | `impressions` | What each digest showed: item, feed, position, slot, the odds an exploration pick was chosen with, its score, and when. Items shown and never answered teach the ranker. |
+| `checkins` | Your monthly answer to "did Scout help you make progress?". |
+| `notices` | Deadline reminders already sent, so each goes out once. |
 | `sightings` | One row per source that reported an item (`item_id`, `source`, `url`, `record_key`). `record_key` is the `key` of its record in that source's database. |
 | `labels` | Feedback, append-only, **per feed**. Item ids are stable, so labels survive a rebuild. |
 | `vectors` | Embeddings, one per item and model, plus one set per feed for its interest text (only with the ML extra). |

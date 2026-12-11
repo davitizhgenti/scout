@@ -50,3 +50,9 @@ Feed renderers, in `plugins/formats/`, selected with `?format=` on `/feeds/{feed
 
 - [**atom**](formats/atom.md): Atom 1.0 feed. Entries link to the original posting (job boards' link-back terms).
 - [**ics**](formats/ics.md): iCalendar (RFC 5545): one all-day event per item with a deadline.
+
+## Notifiers
+
+Ways to reach you when something cannot wait for the next digest, in `plugins/notifiers/`.
+
+- [**ntfy**](notifiers/ntfy.md): Push notifications to your phone through ntfy (ntfy.sh, or your own server), with no app of Scout's own. Install the ntfy app, subscribe to your topic, and name...

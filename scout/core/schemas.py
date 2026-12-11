@@ -284,7 +284,7 @@ class HealthResponse(BaseModel):
 # -- feeds, corpus, domains ----------------------------------------------------------------------
 
 class FeedInfo(BaseModel):
-    origin: Literal["file", "ui"] = Field("file", description="file: defined in config/feeds (read-only in the page). ui: made in the page, editable")
+    origin: Literal["config", "personal"] = Field("config", description="config: a shared file in config/feeds; personal: your own, in personal/feeds (where the page saves)")
     editable: bool = Field(False, description="Whether this feed can be changed or deleted through the API")
     name: str = Field(description="The feed's id: its file name in config/feeds")
     title: str = Field(description="Name shown in listings and calendars")
@@ -303,7 +303,6 @@ class FeedInfo(BaseModel):
 class FeedsResponse(BaseModel):
     count: int = Field(description="Feeds you may see: all of them for the operator token, only its own for a feed token")
     feeds: list[FeedInfo] = Field(description="The feeds")
-    problems: dict[str, str] = Field({}, description="Feeds and profiles made in the page that cannot run, and why (operator only)")
 
 
 class FeedDetail(FeedInfo):
@@ -411,7 +410,7 @@ class Alive(BaseModel):
 
 class FeedDefinitionView(BaseModel):
     name: str = Field(description="The feed's id")
-    origin: Literal["file", "ui"] = Field(description="file: read-only here, duplicate it under another name to edit. ui: editable")
+    origin: Literal["config", "personal"] = Field(description="config: the shared file; personal: your own copy in personal/feeds, which replaces it")
     editable: bool = Field(description="Whether PUT and DELETE are allowed on it")
     definition: Obj = Field(description="The feed as written: title, description, profile, interests (description, topics, keywords, orgs), kinds, sources, and the eligibility, ranking, matching and stages overrides")
     description_text: str = Field(description="The interest text the feed is measured against (the description, plus the file it names)")
@@ -420,7 +419,7 @@ class FeedDefinitionView(BaseModel):
 
 class ProfileView(BaseModel):
     name: str = Field(description="The profile's id")
-    origin: Literal["file", "ui"] = Field(description="file: read-only here. ui: editable")
+    origin: Literal["config", "personal"] = Field(description="config: the shared file; personal: your own copy in personal/profiles, which replaces it")
     editable: bool = Field(description="Whether PUT and DELETE are allowed on it")
     definition: Obj = Field(description="The profile as written: title, description, and the eligibility parameters (citizenship, study_country, year_of_study, work_countries ...)")
     used_by: list[str] = Field(description="The feeds that use it")

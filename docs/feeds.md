@@ -27,14 +27,13 @@ scout feed token quant-internships                  # prints its API token, once
 `scout feeds` lists them with what each shows. Inside Docker, create the files on the host (`./config` is mounted read-only)
 and run the others with `docker compose exec api scout ...`.
 
-## From the web page
+## Changing them
 
-The web page's **Interests** tab creates, edits and previews feeds and profiles without touching the server's files; they are
-stored in the database and take effect within about a minute (the worker looks for changes every 30 seconds, and rebuilds only the
-feeds whose definition changed). Feeds that come from files are shown read-only, with a **Make an editable copy** button. If a file
-and a page-made feed share a name, the file wins. A page-made feed that stops validating (a topic was removed from the
-vocabulary, say) is skipped and reported, and does not stop the others. `edit_interests: false` in `pipeline.yaml` turns editing
-off. [Defining your interests](interests.md) is the full guide; [The web page](page.md) describes the page.
+The page's **Profile** screen edits your goals and delivery; `PUT /feeds/{feed}` and `PUT /profiles/{name}` edit anything
+else. Both check the change as `scout check` would, then save it to `personal/` (gitignored): a saved feed or profile
+replaces the shared one of the same name, and deleting it brings the shared one back. The worker notices within about a
+minute and rebuilds only the feeds whose definition changed. `edit_interests: false` in `pipeline.yaml` turns editing off.
+[Defining your interests](interests.md) is the full guide; [The page](page.md) describes the page.
 
 ## A profile
 

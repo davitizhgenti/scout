@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Profile · Scout{% endblock %}
+{% block main %}
+{% if not profile %}
+<h1>No profile yet</h1>
+<p>Create <code>personal/profiles/me.yaml</code> (see <code>config/profiles/me.yaml</code>), and point a feed at it.</p>
+{% else %}
+<section class="intro">
+  <h1>{{ definition.title or profile }}</h1>
+  {% if profiles | length > 1 %}<p class="quiet">Profiles: {% for p in profiles %}<a href="/profile?profile={{ p }}">{{ p }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
+  <p class="quiet">Feeds: {{ feeds | join(", ") }}</p>
+</section>
+
+{% if stats %}
+<section class="stats">
+  <h2>Progress</h2>
+  <dl>
+    <div><dt>Applications</dt><dd>{{ stats.applications["30d"] }} <small>30 days</small> · {{ stats.applications["365d"] }} <small>year</small></dd></div>
+    <div><dt>Outcomes this year</dt><dd>{{ stats.outcomes.interview }} interviews · {{ stats.outcomes.accepted + stats.outcomes.won }} offers or wins</dd></div>
+    <div><dt>Time to answer a suggestion</dt><dd>{% if stats.triage_minutes is not none %}{{ stats.triage_minutes }} min <small>median, lower is better</small>{% else %}-{% endif %}</dd></div>
+    <div><dt>Saved, then missed the deadline</dt><dd>{{ stats.missed_deadlines }}</dd></div>
+  </dl>
+  {% if stats.goal_mix %}
+  <table class="mix">
+    <tr><th>Goal</th><th>Your weight</th><th>What you acted on</th></tr>
+    {% for m in stats.goal_mix %}<tr><td>{{ m.title }}</td><td>{{ (m.target * 100) | round | int }}%</td><td>{% if m.actual is not none %}{{ (m.actual * 100) | round | int }}%{% else %}-{% endif %}</td></tr>{% endfor %}
+  </table>
+  {% endif %}
+</section>
+{% endif %}
+
+<section>
+  <h2>Goals</h2>
+  <p class="quiet">Each digest is balanced across these by weight. A goal is served by opportunities of its kinds that
+  are about its topics or name its words.</p>
+  {% for g in goals %}
+  <details class="goal">
+    <summary><strong>{{ g.title or g.id }}</strong> <span class="quiet">weight {{ g.weight }}{% if g.target_date %} · by {{ g.target_date }}{% endif %}</span></summary>
+    {% set goal = g %}{% include "_goal_form.html" %}
+    {% if editable %}<button class="link danger" hx-post="/ui/profile/{{ profile }}/goals/{{ g.id }}/delete" hx-confirm="Remove this goal?">Remove</button>{% endif %}
+  </details>
+  {% endfor %}
+  {% if editable %}
+  <details class="goal">
+    <summary>Add a goal</summary>
+    {% set goal = none %}{% include "_goal_form.html" %}
+  </details>
+  {% endif %}
+</section>
+
+<section>
+  <h2>Delivery</h2>
+  <form class="grid" hx-post="/ui/profile/{{ profile }}/digest">
+    <label>Suggestions per digest <input type="number" name="size" min="1" max="50" value="{{ definition.digest.size }}"></label>
+    <label>A new digest
+      <select name="cadence">{% for c, t in [("daily", "every day"), ("twice_weekly", "twice a week"), ("weekly", "every week")] %}
+        <option value="{{ c }}" {% if definition.digest.cadence == c %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></label>
+    <label>Stretch places <input type="number" name="stretch" min="0" max="10" value="{{ definition.digest.stretch }}"></label>
+    <label>Exploration places <input type="number" name="explore" min="0" max="10" value="{{ definition.digest.explore }}"></label>
+    {% if editable %}<button class="primary">Save</button>{% endif %}
+  </form>
+</section>
+<p class="quiet small">Saved to <code>personal/profiles/{{ profile }}.yaml</code>. Comments in that file are not kept when the page saves it.</p>
+{% endif %}
+{% endblock %}

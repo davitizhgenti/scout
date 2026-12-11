@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="htmx-config" content='{"includeIndicatorStyles": false, "allowEval": false, "allowScriptTags": false}'>
+<meta name="theme-color" content="#1f2a24">
+<title>{% block title %}Scout{% endblock %}</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/static/icon-192.png">
+<link rel="stylesheet" href="/static/app.css">
+<script src="/static/{{ htmx }}" defer></script>
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<header>
+  <p id="problem" role="alert" hidden></p>
+  <a class="brand" href="/digest">Scout</a>
+  <nav>
+    <a href="/digest{% if profile %}?profile={{ profile }}{% endif %}" {% if request.url.path == "/digest" %}aria-current="page"{% endif %}>Digest</a>
+    <a href="/profile{% if profile %}?profile={{ profile }}{% endif %}" {% if request.url.path == "/profile" %}aria-current="page"{% endif %}>Profile</a>
+  </nav>
+</header>
+<main>
+{% block main %}{% endblock %}
+</main>
+</body>
+</html>

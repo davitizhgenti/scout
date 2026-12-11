@@ -32,6 +32,7 @@ Exit codes: 0 success, 1 the command ran and reported a problem (failed check, u
 | [`feed`](#scout-feed) | create a feed, issue its token, or explain a decision |
 | [`domains`](#scout-domains) | list the topic vocabulary |
 | [`backup`](#scout-backup) | write a database backup now |
+| [`notify`](#scout-notify) | send the deadline reminders that are due |
 | [`sources`](#scout-sources) | list sources and connectors with their status and stored data |
 | [`plugins`](#scout-plugins) | list connectors, stages and formats |
 | [`docs`](#scout-docs) | regenerate the generated documentation |
@@ -144,6 +145,14 @@ Writes data/backups/<date>/ (a consistent copy of every database, via VACUUM INT
 
 ```text
 scout backup [-h]
+```
+
+### `scout notify`
+
+For items you saved, a reminder a week, two days and on the day before the deadline, through every notifier in pipeline.yaml (`notifiers:`). Each is sent once. The worker does this every hour.
+
+```text
+scout notify [-h]
 ```
 
 ### `scout sources`

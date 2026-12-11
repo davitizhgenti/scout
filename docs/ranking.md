@@ -100,8 +100,8 @@ Each open item gets a `position`; the first `digest.size` places get a `slot`: `
 ## The digest
 
 A digest freezes the top of the list once per period: daily, twice a week or weekly (`digest.cadence` in the profile).
-`GET /feeds/<feed>/digest` gives one feed's; `GET /digest?profile=<name>` interleaves every feed of a person, each item
-once. The same items stay all period; answer each one (any label) and it is **done**. Every item shown is logged as an
+`GET /feeds/<feed>/digest` gives one feed's; `GET /profiles/<name>/digest` interleaves every feed of a person, each item
+once. The page's Digest screen shows the person's. The same items stay all period; answer each one (any label) and it is **done**. Every item shown is logged as an
 impression with its position, slot and propensity, which is how passed-over items reach the learned heads.
 
 ## What to measure

@@ -29,7 +29,7 @@
 
 ### Where do I say what I am interested in?
 
-In a feed: in the page's **Interests** tab, in `config/feeds/<name>.yaml`, or through the API. [Defining your interests](interests.md)
+In a feed: in `config/feeds/<name>.yaml` (or your own copy in `personal/feeds/`), or through the API. [Defining your interests](interests.md)
 covers all three.
 
 ### Why does one opportunity show up with two feed names on it?
@@ -61,13 +61,13 @@ Without the machine-learning extra the engine runs on rules alone.
 
 ### Can other people use it?
 
-Each feed can have its own token, and the API then shows each token only its own feed. The **page**, though, has no login and sees
-everything, so it is for one person or one household on a private network. See [Hosting](hostd.md#the-network-boundary).
+Each feed can have its own token, and the API then shows each token only its own feed. The **page** is the operator's: with
+tokens it needs the operator token once per device (`/login?token=`). See [Hosting](hostd.md#the-network-boundary).
 
 ### Does it apply for me or send anything?
 
-No. It only reads public pages (and your own mailbox if you enable that source) and links to the original posting. It never sends
-notifications.
+No. It only reads public pages (and your own mailbox if you enable that source) and links to the original posting. The only
+message it sends is a deadline reminder for something you saved, and only if you configure a [notifier](configuration.md#notifiers).
 
 ### What does it cost to run?
 

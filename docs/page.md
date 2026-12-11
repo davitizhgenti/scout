@@ -1,94 +1,56 @@
-# The web page
+# The page
 
-The engine serves a page at its own address, `http://<machine>:8480/` (with `scout serve` on its own, `http://127.0.0.1:8480/`).
-It has no login: **anyone who can reach the address can read it and change your interests**, so keep it on a home
-network, a VPN or a tailnet (see [Hosting](hostd.md#the-network-boundary)). It is one file with no dependencies and no outside
-requests, and it works on a phone.
+Two screens, made to be opened, answered and closed: **Digest** and **Profile**. They are plain HTML from the server
+(`scout serve`), with [htmx](https://htmx.org) for the buttons; they work on a phone or a laptop and can be installed as
+an app (on a phone, Share → Add to Home Screen; on a laptop, the install button in the address bar).
 
-It needs the API in open mode, `auth: none` in `pipeline.yaml` (or `SCOUT_AUTH=none`). With `auth: tokens` it says so and stops,
-because it would have to send a token and it has none to send. For several readers who must not see each other's items, use
-the [per-feed tokens](feeds.md#access) and your own client instead.
+## Digest
 
-It has three tabs. The address records where you are (`#opportunities`, `#interests/quant-internships`, `#status`), so you can
-bookmark or share a view.
+The suggestions of this period (a day, half a week or a week, as your profile says), usually twelve. Each card shows the
+organisation, the kind and where, then one line saying why it is there:
 
-## Opportunities
+> **Quantitative Trader Intern**
+> IMC · internship · NL
+> For A quant trading internship for summer 2027 · needs a visa or permit · 12 days left · mentions 'market making'
+> [Save] [Applied] [Good pick] [Not for me]
 
-**Every feed's opportunities on one list, each opportunity once.** An item two feeds both keep appears one time, with both
-feeds named on it.
+- **Save** keeps it; Scout reminds you before its deadline (see [notifiers](configuration.md#notifiers)).
+- **Applied** is what Scout learns from most.
+- **Good pick** and **Not for me** teach the ranker; *Not for me* hides the item.
+- Every answer can be undone.
 
-Each card shows:
+A card marked **stretch** is outside your goals on purpose (an adjacent field or a bigger reach); one marked **exploring**
+is a pick the ranker is testing. When every card has an answer, the digest says **Done** and shows nothing else until the
+next period. *I have seen enough* finishes it early; the cards you skipped count as passed over.
 
-| | |
-|---|---|
-| **Title** | Click it (or *Details*) to expand. |
-| **Organisation · place · kind** | As the source reported them; *remote* when the posting says so. |
-| **Deadline** | "closes in 12 days (2026-11-27)", red within a week, amber within a month, "no deadline given" when none is stated. |
-| **Verdict** | **You can apply**, **Check eligibility** or **Needs a visa or permit**, from your *person* (see [Eligibility](eligibility.md)). Hover for the reasons; they are also written under the title. |
-| **Topics** | What it is about. |
-| **Matched / Kept by** | Which of your interests let it in (for example *topic finance.quant*) and which feeds keep it, each with its score. |
-| **new** and a coloured edge | First seen since your last visit to the page (kept in your browser only). |
+**Tracking**, folded under the digest, lists what you saved or applied to, with buttons for what came of it: *Interview*,
+*Got it*, *Won*, *Rejected*. Outcomes teach the ranker the most.
 
-### Filters and order
+Once a month the digest asks one question: did Scout help you make progress? The answers are kept as a plain record of
+whether it is worth your time.
 
-| Control | Does |
-|---|---|
-| Search | Titles, organisations and descriptions. |
-| Kind, Topic, Deadline | Narrow the list. The topic list shows only topics that have items, with how many. |
-| **Interests** chips | Show only what these feeds keep. Chips appear when you have more than one. |
-| **Show** chips | Only items judged *You can apply*, *Check eligibility* or *Needs a visa or permit*. |
-| Include dismissed and closed | Show what is normally hidden. |
-| **Can apply first** (default) | What you can apply to first, then what needs checking, then what needs a visa; within each, the best match first. |
-| Best match first | Purely by score, whatever the verdict. |
-| Soonest deadline / Newest first | As they say. |
+## Profile
 
-Filters are remembered in your browser. The list refreshes itself every two minutes while the page is open.
+- **Progress**: applications in the last 30 days and the year, interviews and offers, the median time to answer a
+  suggestion (lower is better), and saved items whose deadline passed. Then, per goal, your weight next to the share of what
+  you actually saved or applied to.
+- **Goals**: add, change or remove them: a short name, your words, the kinds of opportunity that serve it, topics and
+  words, a weight and a date. Each digest is balanced across them by weight.
+- **Delivery**: how many suggestions per digest, how often, and how many stretch and exploration places.
 
-### Acting on an opportunity
+Changes are checked like `scout check` checks a file, then saved to `personal/profiles/<name>.yaml` (gitignored); the
+worker picks them up within a minute. Comments in that file are not kept when the page saves it. Feeds themselves are
+edited as files, or through `PUT /feeds/{feed}` (see [Defining your interests](interests.md)).
 
-| Button | Effect |
-|---|---|
-| **Open the posting ↗** | The original page, in a new tab. The engine only ever links to the posting. |
-| **Save**, **I applied** | Marks it. Click again to clear. Both mean "keep this" to the ranker. |
-| **Dismiss** | Hides it, with **Undo** in the toast. A dismissed item is a mild "less like this" to the ranker. Dismissed items return under *Include dismissed and closed*, with a **Restore** button. |
-| **More like this**, **Less like this** | Teach the ranker: the words and organisations in this item count more or less. They change scores, not what gets in. |
+## Signing in
 
-Because this page spans feeds, **a button applies to every feed that keeps the item**. To label in one feed only, use its API
-(`POST /feeds/{feed}/items/{id}/label`).
+With `auth: none` the page is open (one person, a private machine). With tokens, open `/login?token=<operator token>`
+once on each device (`scout feed token --admin` prints it); it is kept in a cookie for a year.
 
-## Interests
+## Safety
 
-On the left, your feeds: each with where it comes from (*from a file* or *made here*), how many items it keeps and has rejected,
-and whether it has run yet. On the right, the editor. [Defining your interests](interests.md) walks through every field.
-
-- **From a file**: shown read-only, with **Make an editable copy**.
-- **Made here**: editable; **Save changes**, **Delete** (its marks are kept if you make it again).
-- **The preview** is live. It runs the feed's real *match* and *eligibility* stages over the newest items without saving anything,
-  and says how many it would keep, which interest let each in, what verdicts you would be told, why the rest were left out, and
-  examples of both. It cannot show scores, and it does not count closeness to the description until the worker has encoded it.
-- After **Create** or **Save changes** the page watches the feed and tells you when it is up to date (usually within a minute).
-- A feed made here that stops validating (a topic was removed from the vocabulary, say) is listed in red with the reason.
-
-If the server runs with `edit_interests: false`, every feed is read-only.
-
-## Status
-
-Whether things are working:
-
-- **Your interests**: items kept and rejected per feed, and when each last ran.
-- **Where the opportunities come from**: each source's last success, what its last run found or the error it hit, how many items it
-  holds, and a red *returned nothing 3 times* flag when it has probably broken.
-- **Background jobs**: processing, training (weekly) and backup (nightly), when they last ran and how it went.
-- At the top, whether processing is current, how many opportunities are stored, whether the GPU or the CPU is in use and how it
-  ranks (rules, or a learned model once it beats them).
-
-## On the screen of a hostd machine
-
-The installer also adds an app called **Opportunities** that opens this page full-screen in hostd's kiosk browser, so a screen
-connected to the machine can show it from hostd's menu.
-
-## What it never does
-
-It does not use cookies or send your data anywhere but its own server. It builds every card from text nodes, never from markup, so
-a posting cannot inject anything into it; links to postings are checked to be `http` or `https` first. An automated test drives
-it in a real browser: list, filters, search, details, dismiss and undo, creating and deleting interests with a live preview.
+The page shows text scraped from the web, so it never trusts it: everything is escaped, links are checked to be `http(s)`
+and open with `rel="noopener noreferrer"`, and a Content-Security-Policy (`default-src 'self'`) forbids anything not served
+by Scout itself, including inline scripts and styles. htmx is vendored at a pinned version and checked by the tests.
+Changes are only accepted from the page itself (htmx's `HX-Request` header, which another site cannot send without CORS,
+which Scout does not enable). The page is not part of the JSON API.

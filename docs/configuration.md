@@ -30,11 +30,12 @@ naming the entry, then makes a live request per source.
 | `personal_dir` | `personal` | A private, gitignored folder with its own `profiles/` and `feeds/`. A file there replaces the shared one of the same name, so your real profile never reaches the repository. `$SCOUT_PERSONAL` overrides. |
 | `domains` | `config/domains.yaml` | The topic vocabulary feeds choose from. `$SCOUT_DOMAINS` overrides. |
 | `auth` | `tokens` | `tokens`: every API call needs a bearer token; `none`: open, for one local user and the [web page](page.md). `$SCOUT_AUTH` overrides it. |
-| `edit_interests` | `true` | Whether the [web page](feeds.md#from-the-web-page) may create, change and delete feeds and profiles. `false` makes interests read-only there (files only). With tokens enforced, only the operator token may edit. |
+| `edit_interests` | `true` | Whether the [page](page.md) and the API may save feeds and profiles (to `personal_dir`). `false` makes them read-only there (files only). With tokens enforced, only the operator token may edit. |
 | `sources` | `[]` | The [sources](#sources) to run. |
 | `stages` | `[]` | The [stages](#stages), in processing order. |
 | `formats` | `[]` | The feed [formats](#formats) offered through `?format=`. |
-| `jobs` | see [Jobs](#jobs) | Schedules for the process, train and backup jobs. |
+| `notifiers` | `[]` | Where deadline reminders go: see [Notifiers](#notifiers). |
+| `jobs` | see [Jobs](#jobs) | Schedules for the process, train, backup and notify jobs. |
 
 Unknown top-level keys are an error.
 
@@ -113,6 +114,19 @@ formats: [atom, ics]      # ?format=atom and ?format=ics on /feeds/{feed}/items 
 Give parameters by using the long form: `- use: ics` then `name: My deadlines`. See [atom](reference/formats/atom.md) and
 [ics](reference/formats/ics.md).
 
+### Notifiers
+
+Scout interrupts you for one thing only: a deadline on something you saved, a week, two days and on the day before it
+closes. Everything else waits for the digest.
+
+```yaml
+notifiers:
+  - use: ntfy
+    topic: scout-8f3k2q      # subscribe to it in the ntfy app; pick a name nobody can guess
+```
+
+See [ntfy](reference/notifiers/ntfy.md). `scout notify` sends what is due now.
+
 ### Jobs
 
 ```yaml
@@ -120,9 +134,10 @@ jobs:
   process: 15m            # turn new raw records into items
   train: "sun 03:00"      # retrain the learning stages and decide on promotion
   backup: "04:00"         # nightly database backup
+  notify: 1h              # deadline reminders for saved items
 ```
 
-A job is an interval (`15m`, `1h`), a daily time (`04:00`) or a weekly time (`sun 03:00`, three-letter day). These three are
+A job is an interval (`15m`, `1h`), a daily time (`04:00`) or a weekly time (`sun 03:00`, three-letter day). These four are
 the only jobs; the values above are the defaults. Times use the container's `TZ`.
 
 ## Interests

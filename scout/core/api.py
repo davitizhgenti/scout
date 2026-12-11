@@ -8,11 +8,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from pathlib import Path as FsPath
 from typing import Any, Literal
 
 from fastapi import Body, Depends, FastAPI, HTTPException, Path, Query, Request, Response
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 
@@ -20,7 +20,7 @@ from scout.core import digest as digestlib
 from scout.core import registry
 from scout.core.catalog import Catalog
 from scout.core.domains import DomainTree
-from scout.core.feeds import NAME, FeedRegistry, FeedSet, Principal, Tokens
+from scout.core.feeds import NAME, FeedRegistry, FeedSet, Personal, Principal, Tokens
 from scout.core.feeds import explain as explain_item
 from scout.core.item import Item, record_key, to_iso, utcnow
 from scout.core.pipeline import Config, feed_registry, load_formats
@@ -34,7 +34,7 @@ from scout.core.schemas import (Alive, CorpusItemDetail, CorpusResponse, DigestR
 from scout.core.store import DROPPED, Combined, FeedQuery, Store
 from scout.core.vocab import STATUS_ORDER, VERDICT_ORDER, Label, Status
 
-PAGE = FsPath(__file__).resolve().parent.parent / "web" / "index.html"
+COOKIE = "scout_token"          # set by the page's /login; read-only requests may use it, like ?token=
 STALE_AFTER = timedelta(hours=6)
 
 
@@ -133,7 +133,8 @@ class Access:
         def principal(request: Request, creds: HTTPAuthorizationCredentials | None = Depends(bearer)) -> Principal:
             if not self.enforced:
                 return ADMIN
-            token = creds.credentials if creds else (request.query_params.get("token") if request.method == "GET" else None)
+            token = creds.credentials if creds else (
+                (request.query_params.get("token") or request.cookies.get(COOKIE)) if request.method == "GET" else None)
             found = self.tokens.resolve(token)
             if found is None:
                 raise HTTPException(401, "a valid token is required: send `Authorization: Bearer <token>` "
@@ -166,7 +167,7 @@ def _feed_routes(app: FastAPI, access: Access, store: Store, catalog: Catalog, f
         counts = store.feed_item_counts(name)
         dropped = counts.pop(DROPPED, 0)
         d = resolved.definition
-        return {"origin": resolved.origin, "editable": resolved.origin == "ui" and config.edit_interests, "name": name, "title": resolved.title, "description": d.description or resolved.description[:200],
+        return {"origin": resolved.origin, "editable": editable(), "name": name, "title": resolved.title, "description": d.description or resolved.description[:200],
                 "profile": resolved.profile_name, "topics": d.interests.topics, "kinds": d.kinds,
                 "sources": sorted(resolved.allowed_sources) if resolved.allowed_sources is not None else None,
                 "items": sum(counts.values()), "dropped": dropped, "verdicts": counts,
@@ -177,7 +178,7 @@ def _feed_routes(app: FastAPI, access: Access, store: Store, catalog: Catalog, f
     def feeds(who: Principal = Depends(principal)) -> dict[str, Any]:
         """The feeds you may see: all for the operator token, only its own for a feed token."""
         found = [info(f.name) for f in access.feeds if who.can_read(f.name)]
-        return {"count": len(found), "feeds": found, "problems": dict(access.feeds.stored_errors) if who.kind == "admin" else {}}
+        return {"count": len(found), "feeds": found}
 
     @app.get("/feeds/{feed}", tags=["feeds"], response_model=FeedDetail, responses={**DENIED, **NOT_FOUND})
     def feed_detail(feed: str = Path(description="The feed's id"), view: View = Depends(scope)) -> dict[str, Any]:
@@ -189,9 +190,16 @@ def _feed_routes(app: FastAPI, access: Access, store: Store, catalog: Catalog, f
                 access.feeds.get(feed).stored_definition(), "labels": labels}
 
     # -- interests: the feeds and profiles you can change from the page --------------------------------
+    # The page saves to personal/ (gitignored): a saved feed or profile replaces the shared file of the same name, and
+    # deleting it brings the shared one back.
+
+    personal = Personal(config.personal_dir) if config.personal_dir else None
+
+    def editable() -> bool:
+        return config.edit_interests and personal is not None
 
     def editor(who: Principal = Depends(admin)) -> Principal:
-        if not config.edit_interests:
+        if not editable():
             raise HTTPException(403, "editing interests is turned off (edit_interests: false in pipeline.yaml)")
         return who
 
@@ -199,44 +207,40 @@ def _feed_routes(app: FastAPI, access: Access, store: Store, catalog: Catalog, f
         feed = access.feeds.get(name)
         if feed is None:
             raise HTTPException(404, f"no feed {name!r}")
-        return {"name": name, "origin": feed.origin, "editable": feed.origin == "ui" and config.edit_interests,
-                "definition": feed.definition.model_dump(mode="json"), "description_text": feed.description,
+        return {"name": name, "origin": feed.origin, "editable": editable(),
+                "definition": feed.definition.model_dump(mode="json", exclude_defaults=True),
+                "description_text": feed.description,
                 "profile": feed.profile.model_dump(mode="json") if feed.profile else None}
 
     def saved(kind: str, name: str, body: dict[str, Any]) -> None:
-        if not NAME.match(name):
-            raise HTTPException(422, "the name must be lowercase letters, digits, - and _, starting with a letter")
         try:
             validate(config, store, kind, name, body)
         except DraftError as exc:
             raise HTTPException(422, str(exc)) from None
-        store.save_feed_def(kind, name, body)
+        personal.write(kind, name, body)
+        access.registry.reset()
 
     @app.get("/feeds/{feed}/definition", tags=["feeds"], response_model=FeedDefinitionView, responses={**DENIED, **NOT_FOUND})
     def feed_definition(feed: str = Path(description="The feed's id"), view: View = Depends(scope)) -> dict[str, Any]:
         """A feed as written, for editing: its interests, kinds, sources and overrides, and whether it can be changed."""
         return definition_view(feed)
 
-    @app.put("/feeds/{feed}", tags=["feeds"], response_model=FeedDefinitionView, responses={**DENIED, 409: {"description": "A file defines this feed"}, 422: {"description": "The definition is invalid; the message says what is wrong"}})
+    @app.put("/feeds/{feed}", tags=["feeds"], response_model=FeedDefinitionView, responses={**DENIED, 422: {"description": "The definition is invalid; the message says what is wrong"}})
     def put_feed(feed: str = Path(description="The feed's id: lowercase letters, digits, - and _"),
                  body: dict[str, Any] = Body(..., description="The feed, as in a feed file: title, profile, interests, kinds, sources ..."),
                  _: Principal = Depends(editor)) -> dict[str, Any]:
-        """Create or replace a feed made in the page. It is checked exactly as `scout check` checks a file, and takes effect
-        within about a minute. A feed defined in a file cannot be replaced: duplicate it under another name."""
-        existing = access.feeds.get(feed)
-        if existing is not None and existing.origin == "file":
-            raise HTTPException(409, f"feed {feed!r} is defined in a file; save a copy under another name to change it")
+        """Create or replace a feed. It is checked exactly as `scout check` checks a file, saved as
+        `personal/feeds/<feed>.yaml` (replacing a shared feed of the same name) and takes effect within about a minute."""
         saved("feed", feed, body)
         return definition_view(feed)
 
-    @app.delete("/feeds/{feed}", tags=["feeds"], status_code=204, responses={**DENIED, **NOT_FOUND, 409: {"description": "A file defines this feed"}})
+    @app.delete("/feeds/{feed}", tags=["feeds"], status_code=204, responses={**DENIED, **NOT_FOUND})
     def delete_feed(feed: str = Path(description="The feed's id"), _: Principal = Depends(editor)) -> Response:
-        """Delete a feed made in the page. Its labels are kept, so making it again brings its history back."""
-        existing = access.feeds.get(feed)
-        if existing is not None and existing.origin == "file":
-            raise HTTPException(409, f"feed {feed!r} is defined in a file; delete the file instead")
-        if not store.delete_feed_def("feed", feed):
-            raise HTTPException(404, f"no feed {feed!r} made in the page")
+        """Delete your own copy of a feed (personal/feeds). A shared feed of the same name comes back; otherwise the feed
+        is gone. Its labels are kept, so making it again brings its history back."""
+        if not personal.delete("feed", feed):
+            raise HTTPException(404, f"no feed {feed!r} of your own (shared feeds live in config/feeds)")
+        access.registry.reset()
         return Response(status_code=204)
 
     @app.post("/feeds/preview", tags=["feeds"], response_model=PreviewResult, responses={**DENIED, 422: {"description": "The draft is invalid"}})
@@ -257,8 +261,7 @@ def _feed_routes(app: FastAPI, access: Access, store: Store, catalog: Catalog, f
 
     def profile_views() -> list[dict[str, Any]]:
         feeds = access.feeds
-        return [{"name": n, "origin": feeds.profile_origins.get(n, "file"),
-                 "editable": feeds.profile_origins.get(n) == "ui" and config.edit_interests,
+        return [{"name": n, "origin": feeds.profile_origins.get(n, "config"), "editable": editable(),
                  "definition": p.model_dump(mode="json"), "used_by": sorted(f.name for f in feeds if f.profile_name == n)}
                 for n, p in sorted(feeds.profiles.items())]
 
@@ -268,26 +271,27 @@ def _feed_routes(app: FastAPI, access: Access, store: Store, catalog: Catalog, f
         found = profile_views()
         return {"count": len(found), "profiles": found}
 
-    @app.put("/profiles/{name}", tags=["feeds"], response_model=ProfileView, responses={**DENIED, 409: {"description": "A file defines this profile"}, 422: {"description": "Invalid"}})
+    @app.put("/profiles/{name}", tags=["feeds"], response_model=ProfileView, responses={**DENIED, 422: {"description": "Invalid"}})
     def put_profile(name: str = Path(description="The profile's id"),
                     body: dict[str, Any] = Body(..., description="The profile, as in a profile file: title, description, eligibility"),
                     _: Principal = Depends(editor)) -> dict[str, Any]:
-        """Create or replace a profile made in the page; every feed that uses it is checked with it first."""
-        if access.feeds.profile_origins.get(name) == "file":
-            raise HTTPException(409, f"profile {name!r} is defined in a file; save a copy under another name to change it")
+        """Create or replace a profile, saved as `personal/profiles/<name>.yaml`; every feed that uses it is checked with it
+        first."""
         saved("profile", name, body)
         return next(p for p in profile_views() if p["name"] == name)
 
-    @app.delete("/profiles/{name}", tags=["feeds"], status_code=204, responses={**DENIED, **NOT_FOUND, 409: {"description": "In use, or defined in a file"}})
+    @app.delete("/profiles/{name}", tags=["feeds"], status_code=204, responses={**DENIED, **NOT_FOUND, 409: {"description": "In use, with no shared profile to fall back on"}})
     def delete_profile(name: str = Path(description="The profile's id"), _: Principal = Depends(editor)) -> Response:
-        """Delete a profile made in the page, if no feed uses it."""
-        if access.feeds.profile_origins.get(name) == "file":
-            raise HTTPException(409, f"profile {name!r} is defined in a file; delete the file instead")
+        """Delete your own copy of a profile (personal/profiles). A shared profile of the same name comes back; without
+        one, a profile still used by a feed cannot be deleted."""
+        if not personal.path("profile", name).exists():
+            raise HTTPException(404, f"no profile {name!r} of your own (shared profiles live in config/profiles)")
+        shared = (config.profiles_dir / f"{name}.yaml").exists()
         users = sorted(f.name for f in access.feeds if f.profile_name == name)
-        if users:
+        if users and not shared:
             raise HTTPException(409, f"profile {name!r} is used by {', '.join(users)}")
-        if not store.delete_feed_def("profile", name):
-            raise HTTPException(404, f"no profile {name!r} made in the page")
+        personal.delete("profile", name)
+        access.registry.reset()
         return Response(status_code=204)
 
     # -- a feed's items ------------------------------------------------------------------------------
@@ -368,9 +372,9 @@ def _feed_routes(app: FastAPI, access: Access, store: Store, catalog: Catalog, f
         spec = feed.context().digest
         return digest_body(digestlib.issue(store, f"feed:{view.feed}", [view.feed], spec))
 
-    @app.get("/digest", tags=["digest"], response_model=DigestResponse, responses={**DENIED, **NOT_FOUND},
+    @app.get("/profiles/{profile}/digest", tags=["digest"], response_model=DigestResponse, responses={**DENIED, **NOT_FOUND},
              dependencies=[Depends(admin)])
-    def profile_digest(profile: str = Query(description="A profile name: its digest combines every feed that uses it")) -> dict[str, Any]:
+    def profile_digest(profile: str = Path(description="A profile name: its digest combines every feed that uses it")) -> dict[str, Any]:
         """This period's digest of one person: the top of every feed that uses the profile, interleaved, each item once."""
         feeds = access.feeds
         if profile not in feeds.profiles:
@@ -378,7 +382,7 @@ def _feed_routes(app: FastAPI, access: Access, store: Store, catalog: Catalog, f
         names = [f.name for f in feeds if f.profile_name == profile]
         return digest_body(digestlib.issue(store, f"profile:{profile}", names, feeds.profiles[profile].digest.spec()))
 
-    @app.post("/digest/{digest_id}/done", tags=["digest"], response_model=DigestResponse,
+    @app.post("/digests/{digest_id}/done", tags=["digest"], response_model=DigestResponse,
               responses={**DENIED, **NOT_FOUND}, dependencies=[Depends(admin)])
     def digest_done(digest_id: int = Path(description="The digest's id")) -> dict[str, Any]:
         """Mark a digest finished even if some items have no answer; they count as passed over."""
@@ -511,7 +515,7 @@ def create_app(config: Config, store: Store) -> FastAPI:
     formats = load_formats(config)
     catalog = Catalog(config, store)
     source_names = [s.name for s in config.sources]
-    access = Access(config, store, feed_registry(config, store))
+    access = Access(config, store, feed_registry(config))
     app = FastAPI(
         title="Scout API", version="0.2.0", openapi_tags=TAGS,
         description="Opportunities (internships, competitions, scholarships, exchanges, research programmes, jobs) found "
@@ -520,10 +524,9 @@ def create_app(config: Config, store: Store) -> FastAPI:
                     "Dates are ISO 8601, times UTC.")
     principal, admin = _feed_routes(app, access, store, catalog, formats, config)
 
-    @app.get("/", include_in_schema=False)
-    def page() -> HTMLResponse:
-        """The web page: every feed's opportunities on one list, the interests editor, and what the server is doing."""
-        return HTMLResponse(PAGE.read_text(encoding="utf-8"), headers={"Cache-Control": "no-cache"})
+    from scout.web import pages                       # the page: Digest and Profile, server-rendered
+    app.mount("/static", StaticFiles(directory=pages.STATIC), name="static")
+    app.include_router(pages.router(access, store, config))
 
     @app.get("/sources", tags=["sources"], response_model=SourcesResponse, responses=DENIED, dependencies=[Depends(principal)])
     def sources() -> dict[str, Any]:
