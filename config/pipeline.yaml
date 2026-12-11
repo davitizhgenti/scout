@@ -7,7 +7,7 @@ contact: you@example.com           # sent in the User-Agent; or set SCOUT_CONTAC
 
 # FlareSolverr, for pages behind a Cloudflare challenge (SIROP search): compose runs it as the `solver` service.
 # $SCOUT_SOLVER overrides this, e.g. for a local run: SCOUT_SOLVER=http://localhost:8191/v1
-solver: http://solver:8191/v1
+# solver: http://localhost:8191/v1   # or $SCOUT_SOLVER; in Docker: --profile solver and SCOUT_SOLVER=http://solver:8191/v1
 
 sources:
   - use: greenhouse

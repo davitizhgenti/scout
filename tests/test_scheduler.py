@@ -171,3 +171,12 @@ class TestWatchingFeeds:
         assert order == ["feeds"]
 
 
+
+
+def test_a_source_that_needs_flaresolverr_waits_for_one(worker, monkeypatch):
+    spec, plugin = worker.pipeline.sources["greenhouse"]
+    monkeypatch.setattr(type(plugin), "manifest", type(plugin).manifest.model_copy(update={"requires_solver": True}))
+    worker.pipeline.config.solver = None
+    assert "source:greenhouse" not in worker.due() and "source:greenhouse" not in worker.run_due(every_source=True)
+    worker.pipeline.config.solver = "http://localhost:8191/v1"
+    assert "source:greenhouse" in worker.due()

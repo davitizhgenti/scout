@@ -5,7 +5,9 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import os
 import sys
+import warnings
 from pathlib import Path
 
 from scout.core.pipeline import Config, ConfigError, Pipeline, env
@@ -121,9 +123,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO,
                         format="%(asctime)s %(levelname)-7s %(name)s: %(message)s")
-    if not args.verbose:   # per-request and per-job chatter
-        for noisy in ("httpx",):
-            logging.getLogger(noisy).setLevel(logging.WARNING)
+    if not args.verbose:
+        _quiet_libraries()
     if args.command in WITHOUT_CONFIG:                  # these make or describe an installation: no config needed yet
         return WITHOUT_CONFIG[args.command](args)
     try:
@@ -132,6 +133,20 @@ def main(argv: list[str] | None = None) -> int:
     except ConfigError as exc:
         print(f"config error:\n{exc}", file=sys.stderr)
         return 2
+
+
+def _quiet_libraries() -> None:
+    """Keep the log to what scout does: no per-request lines, no model download bars, no warnings the ML libraries print
+    about themselves (truncated sentences, deprecations, Hugging Face rate limits). `-v` shows everything."""
+    for name, value in (("HF_HUB_DISABLE_PROGRESS_BARS", "1"), ("TRANSFORMERS_VERBOSITY", "error"),
+                        ("TRANSFORMERS_NO_ADVISORY_WARNINGS", "1"), ("TOKENIZERS_PARALLELISM", "false")):
+        os.environ.setdefault(name, value)
+    for module in ("gliner", "torch", "huggingface_hub", "transformers", "sentence_transformers", "setfit", "datasets"):
+        warnings.filterwarnings("ignore", module=rf"{module}(\..*)?$")
+    warnings.filterwarnings("ignore", message=".*unauthenticated requests to the HF Hub.*")
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    for noisy in ("huggingface_hub", "sentence_transformers", "transformers", "gliner", "setfit", "datasets", "filelock"):
+        logging.getLogger(noisy).setLevel(logging.ERROR)
 
 
 def _pipeline(config: Config, store: Store | None = None) -> Pipeline:

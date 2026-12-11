@@ -131,9 +131,15 @@ class Worker:
     def schedules(self) -> dict[str, Schedule]:
         """Every job by its run name: source:<name> for each source, then process, train, backup and (with a notifier
         configured) notify."""
-        out = {f"source:{name}": self.source_schedule(name, spec) for name, (spec, _) in self.pipeline.sources.items()}
+        out = {f"source:{name}": self.source_schedule(name, spec) for name, (spec, _) in self.pipeline.sources.items()
+               if self.runnable(name)}
         jobs = {k: v for k, v in self.jobs.items() if k != "notify" or self.pipeline.notifiers}   # nothing to notify through
         return {**out, **jobs}
+
+    def runnable(self, name: str) -> bool:
+        """A source that needs FlareSolverr only runs when one is configured (`solver:` or $SCOUT_SOLVER)."""
+        manifest = getattr(self.pipeline.sources[name][1], "manifest", None)
+        return not (getattr(manifest, "requires_solver", False) and not self.pipeline.config.solver)
 
     def due(self, now: datetime | None = None) -> list[str]:
         now = now or utcnow()
@@ -158,7 +164,9 @@ class Worker:
             ran: list[str] = []
             new = 0
             for name in self.pipeline.sources:
-                if every_source or f"source:{name}" in due:
+                if every_source and not self.runnable(name):
+                    log.info("source %s skipped: it needs FlareSolverr (set `solver:` or $SCOUT_SOLVER)", name)
+                elif every_source or f"source:{name}" in due:
                     new += self.collect(name)
                     ran.append(f"source:{name}")
             if new or "process" in due or ran:
@@ -176,8 +184,9 @@ class Worker:
             result = self.pipeline.collect(name)
             log.info("source %s: %d items, %d new", name, len(result.items), result.new)
             new = result.new
-        except Exception:
-            log.exception("source %s failed", name)
+        except Exception as exc:
+            log.warning("source %s failed: %s", name, exc)        # one line; -v shows where
+            log.debug("source %s failed", name, exc_info=True)
             new = 0
         spec = self.pipeline.sources.get(name, (None,))[0]
         if spec is not None and spec.every == "auto":
