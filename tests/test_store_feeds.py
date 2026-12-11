@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from scout.core.store import DROPPED, MIGRATIONS, FeedItemRow, FeedQuery, Store
+from scout.core.store import DROPPED, FeedItemRow, FeedQuery, Store
 from scout.testing import make_item
 
 T0 = datetime(2026, 11, 1, 8, 0, tzinfo=timezone.utc)
@@ -24,23 +24,6 @@ def two_feeds(store):
     store.upsert_feed("a", "Feed A", {"x": 1}, "h1")
     store.upsert_feed("b", "Feed B", {"x": 2}, "h2")
     return store
-
-
-def test_migration_4_keeps_labels_and_numbers_items(tmp_path):
-    path = tmp_path / "v3.db"
-    db = sqlite3.connect(path)
-    for script in MIGRATIONS[:3]:
-        db.executescript(script)
-    db.execute("PRAGMA user_version = 3")
-    db.executescript("""
-        INSERT INTO items (id, url, title, source) VALUES ('a', 'https://x/a', 'A', 's'), ('b', 'https://x/b', 'B', 's');
-        INSERT INTO labels (item_id, label, at) VALUES ('a', 'up', '2026-01-01T00:00:00Z');
-    """)
-    db.commit(); db.close()
-    s = Store(path)
-    assert s._query("PRAGMA user_version")[0][0] == len(MIGRATIONS)
-    assert [(lab.item_id, lab.label, lab.feed) for lab in s.labels()] == [("a", "up", "")]      # feed '' = before feeds
-    assert [i.id for i in s.items_since(0)] == ["a", "b"] and s.max_rev() == 2
 
 
 def test_feeds_keep_their_token_and_cursor_when_the_definition_changes(store):

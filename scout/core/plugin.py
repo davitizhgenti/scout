@@ -39,6 +39,30 @@ if TYPE_CHECKING:
 # -- what the core hands a plugin -----------------------------------------------------------------------------------
 
 @dataclass(frozen=True)
+class GoalSpec:
+    """One of the person's goals: what it is, which opportunities serve it, and how much it matters."""
+
+    id: str
+    title: str = ""
+    kinds: tuple[str, ...] = ()                 # kinds that serve it; empty = any
+    topics: tuple[str, ...] = ()                # topic ids; each covers everything below it
+    keywords: tuple[str, ...] = ()              # words that mark an item as serving it
+    weight: float = 1.0                         # its share of the digest, relative to the other goals
+    target_date: Any = None                     # when it should be reached (a date), for plans
+    playbook: str | None = None                 # the playbook that plans it
+
+
+@dataclass(frozen=True)
+class DigestSpec:
+    """How the person wants suggestions delivered."""
+
+    size: int = 12                              # items per issue
+    cadence: str = "weekly"                     # daily | twice_weekly | weekly
+    stretch: int = 1                            # places for items outside the goals
+    explore: int = 2                            # places for picks the ranker is testing
+
+
+@dataclass(frozen=True)
 class FeedContext:
     """What a feed stage may know about the feed it is working for."""
 
@@ -51,6 +75,8 @@ class FeedContext:
     kinds: tuple[str, ...] = ()                 # kinds it accepts; empty = any
     source_names: frozenset[str] | None = None  # configured sources it reads from; None = all
     has_profile: bool = False                   # whether it describes a person (so eligibility applies)
+    goals: tuple[GoalSpec, ...] = ()            # the profile's goals; empty = none set
+    digest: DigestSpec = DigestSpec()
 
     @property
     def has_interests(self) -> bool:
@@ -90,6 +116,10 @@ class Context:
 
     def latest_labels(self) -> dict:
         return self.store.latest_labels(self.scope)
+
+    def shown_unlabelled(self, before) -> list[str]:
+        """Items this feed's digests showed before `before` and you passed over without a label."""
+        return self.store.shown_unlabelled(self.scope, before) if self.feed else []
 
     def known_items(self, ids) -> list:
         """The items with these ids, as this feed sees them (verdict, score, status included)."""

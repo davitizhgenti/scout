@@ -41,12 +41,8 @@ class ConfigError(Exception):
 
 
 def env(name: str, default: str | None = None) -> str | None:
-    """$SCOUT_<name>; the name from before the rename, $OPP_<name>, still works (with a warning)."""
-    value = os.environ.get(f"SCOUT_{name}")
-    if value is None and os.environ.get(f"OPP_{name}") is not None:
-        log.warning("$OPP_%s is the old name of $SCOUT_%s; please rename it", name, name)
-        return os.environ[f"OPP_{name}"]
-    return value if value is not None else default
+    """$SCOUT_<name>, or `default`."""
+    return os.environ.get(f"SCOUT_{name}", default)
 
 
 @dataclass
@@ -301,7 +297,6 @@ class Pipeline:
         self.device = device or resolve_device(config.device)
         self.feed_registry = feed_registry(config, store)
         self._work = threading.RLock()        # processing and training never overlap (the feed watcher and the timers share them)
-        self._split_shared_raw_log()
 
     def context(self, kind: str, name: str, feed: ResolvedFeed | None = None) -> Context:
         return Context(http=self.http, store=self.store, device=self.device,
@@ -403,23 +398,6 @@ class Pipeline:
         except Exception:
             log.exception("could not map record %s of %s; skipped", entry.id, name)
             return None
-
-    def _split_shared_raw_log(self) -> None:
-        """Databases written before each source had its own file kept one raw log for all of them. Move every row into
-        its source's file (keeping its identity, times and whether it was processed), then drop the shared tables."""
-        rows = self.store.legacy_raw()
-        for r in rows:
-            plugin = self.source_for(r["feed"])
-            try:
-                item = plugin.to_item(plugin.load_record(json.loads(r["payload"]))) if plugin else None
-            except Exception:
-                item = None
-            key, url = (record_key(item.url, item.title), item.url) if item else (f"raw:{r['id']}", "")
-            self.source_db(r["feed"]).adopt(r["hash"], r["source"], key, url, json.loads(r["payload"]), r["schema_version"],
-                                            r["fetched_at"], r["seen_at"], bool(r["processed"]))
-        if rows:
-            log.info("moved %d raw records into the sources' own databases", len(rows))
-        self.store.drop_legacy_raw()
 
     def process(self, rebuild: bool = False) -> int:
         """Run the shared stages over every record not yet processed, then bring the feeds up to date; returns items saved."""
@@ -535,7 +513,7 @@ class Pipeline:
         batch = self.store.items_since(cursor)
         corpus_tags = {i.id: set(i.tags) for i in batch}
         for item in batch:                                # copies of corpus items carry no personal state
-            item.score, item.why, item.explore, item.status = None, {}, False, "new"
+            item.clear_personal()
         ctx = self.context("feed", feed.name, feed)
         for _, stage in self.corpus_stages():
             try:
@@ -549,13 +527,11 @@ class Pipeline:
             kept.add(item.id)
             if item.id in corpus_tags:
                 rows.append(FeedItemRow(item.id, item.eligibility.get("verdict"), item.eligibility.get("reasons", []),
-                                        [t for t in item.tags if t not in corpus_tags[item.id]],
-                                        item.score, item.why, item.explore))
+                                        [t for t in item.tags if t not in corpus_tags[item.id]]).decided(item))
             else:                                         # an older item the ranker re-scored: keep its verdict
                 row = self.store.feed_item_row(feed.name, item.id)
                 if row is not None:
-                    row.score, row.why, row.explore = item.score, item.why, item.explore
-                    rows.append(row)
+                    rows.append(row.decided(item))
         for item_id in corpus_tags.keys() - kept:
             rows.append(FeedItemRow(item_id, DROPPED, [ctx.drops.get(item_id, "removed by a stage")]))
         saved = self.store.save_feed_items(feed.name, rows)

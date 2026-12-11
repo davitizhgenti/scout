@@ -2,6 +2,26 @@
 # replaces this file), so your citizenship and studies never reach the repository.
 title: A bachelor student abroad
 description: Third-year bachelor's student, graduating 2028.
+# What you are working towards. Each digest is balanced across these by weight; items serving none of them fill the
+# stretch places. Plans (Paths) work back from target_date.
+goals:
+  - id: quant-internship
+    title: A quant trading internship for summer 2027
+    kinds: [internship, competition]
+    topics: [finance.quant]
+    keywords: [market making, quantitative trader, trading intern]
+    weight: 2
+    target_date: 2027-06-01
+  - id: funded-masters
+    title: A fully funded master's abroad from autumn 2028
+    kinds: [scholarship, summer_school, research, exchange]
+    weight: 1
+    target_date: 2028-09-01
+digest:
+  size: 12                       # suggestions per digest
+  cadence: weekly                # daily | twice_weekly | weekly
+  stretch: 1                     # places for something outside your goals
+  explore: 2                     # places for picks the ranker is testing
 eligibility:
   # Three separate questions: who you are, where you study, where you may work or travel.
   citizenship: GE                # Georgian passport: "EU citizens only" rules you out

@@ -10,7 +10,9 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 KINDS = ("job", "internship", "competition", "scholarship", "exchange",
          "summer_school", "research", "event")
-STATUSES = ("new", "saved", "applied", "dismissed")
+OUTCOMES = ("interview", "accepted", "won", "rejected")      # what came of an application
+STATUSES = ("new", "saved", "applied", "dismissed", *OUTCOMES)
+SLOTS = ("core", "stretch", "explore")                       # why an item holds its place in a digest
 
 TRACKING_PARAMS = frozenset({
     "gclid", "fbclid", "msclkid", "yclid", "igshid", "mc_cid", "mc_eid",
@@ -111,14 +113,23 @@ class Item:
     eligibility: dict = field(default_factory=dict)   # citizenship, year_min, ...
     tags: list[str] = field(default_factory=list)
     topics: list[str] = field(default_factory=list)   # subject areas, from config/domains.yaml: finance.quant, cs.ml ...
+    # One feed's decisions about the item (empty on corpus items):
     score: float | None = None
-    why: dict = field(default_factory=dict)           # score components and features
+    why: dict = field(default_factory=dict)           # what the score is made of
     explore: bool = False
+    serves: list[str] = field(default_factory=list)   # ids of the profile's goals it serves
+    position: int | None = None   # its place in the feed's composed list (None: not a candidate for the digest)
+    slot: str | None = None       # one of SLOTS
     status: str = "new"           # one of STATUSES
     first_seen: datetime | None = None
     last_seen: datetime | None = None
     simhash: int | None = None    # set by dedup, stored for later comparisons
     sightings: list[dict] = field(default_factory=list)  # {source, url, seen_at}, new ones only
+
+    def clear_personal(self) -> None:
+        """Forget every feed's decisions, so a feed starts from the plain corpus facts."""
+        self.score, self.why, self.explore, self.status = None, {}, False, "new"
+        self.serves, self.position, self.slot = [], None, None
 
     @classmethod
     def new(cls, url: str | None, title: str, source: str, **kw: Any) -> Item:

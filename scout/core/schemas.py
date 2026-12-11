@@ -48,8 +48,11 @@ class ItemSummary(Open):
     topics: list[str] = Field([], description="What it is about, from the topic vocabulary (GET /domains): finance.quant, cs.ml ...")
     score: float | None = Field(None, description="Ranking score from 0 to 1; null before the rank stage has run")
     eligibility: EligibilitySummary
-    why: Obj = Field({}, description="Score breakdown: the weighted components (relevance, taxonomy, urgency, kind, trust), rules_score, scorer, matched terms, org_prior, learned score when a model exists")
-    explore: bool = Field(False, description="An uncertain pick reserved so your labels teach the ranker something new")
+    why: Obj = Field({}, description="What the score is made of: `value` (apply, save, dismiss, urgency, eligibility), `rules` (the fit: relevance, taxonomy, goal, kind, trust, topic), scorer, matched terms, org_prior, `learned` head probabilities once trained, `list` (its place: adjusted score, slot, exploration odds) and `match`")
+    explore: bool = Field(False, description="An exploration pick: the ranker is testing it, so your answer teaches it the most")
+    serves: list[str] = Field([], description="Ids of the profile's goals it serves")
+    position: int | None = Field(None, description="Its place in the feed's composed list; null once you acted on it")
+    slot: str | None = Field(None, description="Why it holds a digest place: core, stretch (outside your goals) or explore; null below the digest")
     sources: list[str] = Field([], description="Every source that reported it, e.g. greenhouse:imc")
     status: Status = Field("new", description="Your status for it; set by labelling")
     first_seen: str | None = Field(None, description="When the engine first saw it (UTC)")
@@ -58,7 +61,7 @@ class ItemSummary(Open):
 class FeedResponse(BaseModel):
     generated_at: str = Field(description="When this response was produced (UTC)")
     count: int = Field(description="Number of items returned")
-    items: list[ItemSummary] = Field(description="Items in score order, with the reserved explore places last")
+    items: list[ItemSummary] = Field(description="Items in the feed's composed order")
 
 
 class ItemListEntry(ItemSummary):
@@ -119,8 +122,11 @@ class ItemDetail(Open):
     feed: str | None = Field(None, description="The feed this view of the item belongs to")
     score: float | None = Field(None, description="This feed's ranking score from 0 to 1; null before the rank stage has run")
     why: Obj = Field({}, description="Full score breakdown including `features`, every number the ranker used, and `match`: which of the feed's interests let it in")
-    explore: bool = Field(False, description="An uncertain pick reserved so your labels teach the ranker something new")
-    status: str = Field("new", description="new, saved, applied or dismissed")
+    explore: bool = Field(False, description="An exploration pick: the ranker is testing it, so your answer teaches it the most")
+    serves: list[str] = Field([], description="Ids of the profile's goals it serves")
+    position: int | None = Field(None, description="Its place in the feed's composed list")
+    slot: str | None = Field(None, description="core, stretch or explore when it holds a digest place")
+    status: str = Field("new", description="new, saved, applied, interview, accepted, won, rejected or dismissed")
     first_seen: str | None = Field(None, description="When the engine first saw it (UTC)")
     last_seen: str | None = Field(None, description="When a source last reported it (UTC)")
     simhash: str | None = Field(None, description="64-bit near-duplicate fingerprint of title and organisation, hex")
@@ -128,6 +134,21 @@ class ItemDetail(Open):
     sightings: list[Sighting] = Field([], description="One entry per source that reported it, each with that source's native record")
     labels: list[LabelEntry] = Field([], description="Your feedback on it, oldest first")
     has_embedding: bool = Field(False, description="Whether the embed stage stored a vector for it")
+
+
+class DigestEntry(ItemSummary):
+    feed: str = Field(description="The feed that suggested it")
+    label: str | None = Field(None, description="What you did with it since the digest showed it; null while open")
+
+
+class DigestResponse(BaseModel):
+    id: int = Field(description="The digest's id, for marking it done")
+    scope: str = Field(description="feed:<name> or profile:<name>")
+    period: str = Field(description="The day or week it covers: 2026-12-11, 2026-W50a, 2026-W50")
+    created: str = Field(description="When it was made (UTC)")
+    done: bool = Field(description="Every item answered, or marked done")
+    remaining: int = Field(description="Items still without an answer")
+    items: list[DigestEntry] = Field(description="The suggestions, in order: core places first, then stretch, then explore")
 
 
 class LabelResult(BaseModel):

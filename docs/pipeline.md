@@ -117,10 +117,20 @@ similarity to the feed's description, or shared words with it. Every rejection k
 Only for a feed with a profile. Drops what that person clearly cannot apply to and gives everything else a verdict and reasons.
 [Full description](eligibility.md).
 
-## 9. rank: score it
+## 9. goals: which plans it serves
 
-Scores every active item of the feed from five explained components (plus a topic bonus when the feed chose topics), flags a
-few uncertain ones to explore, and runs a learned model in shadow once the feed has enough labels. [Full description](ranking.md).
+Tags each item with the profile's goals it serves, by kind and topic or keyword. [Details](feeds.md#goals).
+
+## 10. rank: score it
+
+Scores every active item of the feed as a value model: how likely you are to apply, save or dismiss it, plus urgency
+and eligibility. The rules estimate those likelihoods at first; learned heads take over once they beat the rules on your
+own recent labels. [Full description](ranking.md).
+
+## 11. rerank: compose the list
+
+Orders the feed: a decay for repeats of one organisation or source, a greedy pick balancing score, novelty and your goal
+weights, then stretch and exploration places. The top becomes the digest. [Full description](ranking.md#the-list-rerank).
 
 ## After the stages
 

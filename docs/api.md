@@ -129,10 +129,17 @@ curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/feeds/study-abroad
     "profile": "student",
     "profile_definition": {
       "description": "",
+      "digest": {
+        "cadence": "weekly",
+        "explore": 2,
+        "size": 12,
+        "stretch": 1
+      },
       "eligibility": {
         "citizenship": "EU",
         "study_country": "NL"
       },
+      "goals": [],
       "stages": {},
       "title": "A bachelor student in the Netherlands with an EU passport"
     },
@@ -302,6 +309,13 @@ curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/feeds/study-abroad
   "profile": {
     "title": "A bachelor student in the Netherlands with an EU passport",
     "description": "",
+    "goals": [],
+    "digest": {
+      "size": 12,
+      "cadence": "weekly",
+      "stretch": 1,
+      "explore": 2
+    },
     "eligibility": {
       "citizenship": "EU",
       "study_country": "NL"
@@ -403,6 +417,13 @@ curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/profiles'
       "definition": {
         "title": "A bachelor student in the Netherlands with an EU passport",
         "description": "",
+        "goals": [],
+        "digest": {
+          "size": 12,
+          "cadence": "weekly",
+          "stretch": 1,
+          "explore": 2
+        },
         "eligibility": {
           "citizenship": "EU",
           "study_country": "NL"
@@ -450,6 +471,13 @@ curl -X PUT -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/profiles/ex
   "definition": {
     "title": "An exchange student",
     "description": "",
+    "goals": [],
+    "digest": {
+      "size": 12,
+      "cadence": "weekly",
+      "stretch": 1,
+      "explore": 2
+    },
     "eligibility": {
       "citizenship": "EU",
       "study_country": "NL",
@@ -501,13 +529,13 @@ and a feed reader to `?format=atom&token=...`. Expired and dismissed items are h
 | `tag` | query | list of string | none | Only items with any of these tags (eligible, needs_visa, check_eligibility, for_you, no_sponsorship, outside_region, or a source tag) |
 | `not_tag` | query | list of string | none | Skip items with any of these tags |
 | `source` | query | string or null | none | An item source (greenhouse:imc) or a whole plugin (greenhouse) |
-| `status` | query | `new` \| `saved` \| `applied` \| `dismissed` or null | none | Only items with this status. Without it, dismissed and expired items are left out |
+| `status` | query | `new` \| `saved` \| `applied` \| `dismissed` \| `interview` \| `accepted` \| `won` \| `rejected` or null | none | Only items with this status. Without it, dismissed and expired items are left out |
 | `everything` | query | boolean | `false` | Include dismissed and expired items |
 | `min_score` | query | number or null | none | Only items scoring at least this (0-1) |
 | `due_within` | query | integer or null | none | Only items whose deadline is within this many days |
 | `since` | query | string or null | none | Only items first seen after this time, e.g. 2026-11-06T06:00:00Z |
 | `q` | query | string or null | none | Full-text search over title, organisation and description |
-| `sort` | query | `score` \| `deadline` \| `newest` | `"score"` | score: best first, with the explore places reserved on the first page; deadline: soonest first; newest: most recently first seen |
+| `sort` | query | `digest` \| `score` \| `deadline` \| `newest` | `"digest"` | digest: the feed's composed order (balanced across your goals, with stretch and explore places); score: best score first; deadline: soonest first; newest: most recently first seen |
 | `limit` | query | integer | `50` | Page size |
 | `offset` | query | integer | `0` | Items to skip |
 | `format` | query | string | `"json"` | json, or a configured format: ics (calendar subscription) or atom (feed reader) |
@@ -535,50 +563,65 @@ curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/feeds/study-abroad
   "count": 1,
   "items": [
     {
-      "id": "f33c95d59113",
-      "title": "Firm Scholarship",
-      "org": "ETH Zurich",
-      "kind": "scholarship",
-      "url": "https://ethz.ch/esop",
-      "deadline": "2099-11-30",
+      "id": "19b011dacd0a",
+      "title": "Quantitative Researcher",
+      "org": "Jane Street",
+      "kind": "job",
+      "url": "https://www.janestreet.com/join-jane-street/apply/8498547002?gh_jid=8498547002",
+      "deadline": null,
       "starts": null,
-      "location": null,
-      "country": "CH",
-      "remote": null,
-      "level": [
-        "bachelor"
-      ],
+      "location": "New York, New York, United States",
+      "country": "US",
+      "remote": false,
+      "level": [],
       "tags": [
-        "eligible"
+        "Quantitative Research",
+        "needs_visa"
       ],
-      "topics": [],
-      "score": 0.22,
+      "topics": [
+        "finance.quant"
+      ],
+      "score": 0.6085,
       "eligibility": {
-        "verdict": "eligible",
+        "verdict": "needs_visa",
         "reasons": [
-          "no restrictions found"
+          "onsite in US: needs a work permit the employer must sponsor"
         ]
       },
       "why": {
-        "relevance": 0.0,
-        "taxonomy": 0.0,
-        "urgency": 0.02,
-        "kind": 0.1,
-        "trust": 0.1,
-        "rules_score": 0.22,
+        "value": {
+          "apply": 0.6571,
+          "save": 0.2629,
+          "dismiss": -0.2743,
+          "urgency": 0.015,
+          "eligibility": 0.03
+        },
+        "rules": {
+          "relevance": 0.3,
+          "taxonomy": 0.0,
+          "kind": 0.06,
+          "trust": 0.1,
+          "fit": 0.6571
+        },
         "scorer": "rules",
         "terms": [],
         "org_prior": null,
-        "match": "shares words with the feed's description ()",
-        "uncertainty": 0.8
+        "match": "shares words with the feed's description (internship, research, summer, trading)",
+        "list": {
+          "adjusted": 0.6085,
+          "slot": "core"
+        }
       },
-      "explore": true,
+      "explore": false,
+      "serves": [],
+      "position": 1,
+      "slot": "core",
       "sources": [
-        "recurring"
+        "greenhouse:janestreet"
       ],
       "status": "new",
       "first_seen": "2026-11-06T08:00:00Z",
-      "source": "recurring"
+      "source": "greenhouse:janestreet"
     }
   ]
 }
@@ -614,7 +657,7 @@ curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/feeds/study-abroad
         "eligible"
       ],
       "topics": [],
-      "score": 0.22,
+      "score": 0.3035,
       "eligibility": {
         "verdict": "eligible",
         "reasons": [
@@ -622,19 +665,33 @@ curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/feeds/study-abroad
         ]
       },
       "why": {
-        "relevance": 0.0,
-        "taxonomy": 0.0,
-        "urgency": 0.02,
-        "kind": 0.1,
-        "trust": 0.1,
-        "rules_score": 0.22,
+        "value": {
+          "apply": 0.2857,
+          "save": 0.1143,
+          "dismiss": -0.5714,
+          "urgency": 0.015,
+          "eligibility": 0.1
+        },
+        "rules": {
+          "relevance": 0.0,
+          "taxonomy": 0.0,
+          "kind": 0.1,
+          "trust": 0.1,
+          "fit": 0.2857
+        },
         "scorer": "rules",
         "terms": [],
         "org_prior": null,
         "match": "shares words with the feed's description ()",
-        "uncertainty": 0.8
+        "list": {
+          "adjusted": 0.3035,
+          "slot": "core"
+        }
       },
-      "explore": true,
+      "explore": false,
+      "serves": [],
+      "position": 2,
+      "slot": "core",
       "sources": [
         "recurring"
       ],
@@ -677,7 +734,7 @@ curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/feeds/study-abroad
       "topics": [
         "finance.quant"
       ],
-      "score": 0.53,
+      "score": 0.6085,
       "eligibility": {
         "verdict": "needs_visa",
         "reasons": [
@@ -685,18 +742,33 @@ curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/feeds/study-abroad
         ]
       },
       "why": {
-        "relevance": 0.35,
-        "taxonomy": 0.0,
-        "urgency": 0.02,
-        "kind": 0.06,
-        "trust": 0.1,
-        "rules_score": 0.53,
+        "value": {
+          "apply": 0.6571,
+          "save": 0.2629,
+          "dismiss": -0.2743,
+          "urgency": 0.015,
+          "eligibility": 0.03
+        },
+        "rules": {
+          "relevance": 0.3,
+          "taxonomy": 0.0,
+          "kind": 0.06,
+          "trust": 0.1,
+          "fit": 0.6571
+        },
         "scorer": "rules",
         "terms": [],
         "org_prior": null,
-        "match": "shares words with the feed's description (internship, research, summer, trading)"
+        "match": "shares words with the feed's description (internship, research, summer, trading)",
+        "list": {
+          "adjusted": 0.6085,
+          "slot": "core"
+        }
       },
       "explore": false,
+      "serves": [],
+      "position": 1,
+      "slot": "core",
       "sources": [
         "greenhouse:janestreet"
       ],
@@ -777,14 +849,22 @@ curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/feeds/study-abroad
     "finance.quant"
   ],
   "feed": "study-abroad",
-  "score": 0.53,
+  "score": 0.6085,
   "why": {
-    "relevance": 0.35,
-    "taxonomy": 0.0,
-    "urgency": 0.02,
-    "kind": 0.06,
-    "trust": 0.1,
-    "rules_score": 0.53,
+    "value": {
+      "apply": 0.6571,
+      "save": 0.2629,
+      "dismiss": -0.2743,
+      "urgency": 0.015,
+      "eligibility": 0.03
+    },
+    "rules": {
+      "relevance": 0.3,
+      "taxonomy": 0.0,
+      "kind": 0.06,
+      "trust": 0.1,
+      "fit": 0.6571
+    },
     "scorer": "rules",
     "terms": [],
     "org_prior": null,
@@ -800,6 +880,7 @@ curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/feeds/study-abroad
       "org_prior": 0.0,
       "trust": 1.0,
       "sightings": 1.0,
+      "serves_goal": 0.0,
       "days_to_deadline": 365.0,
       "deadline_known": 0.0,
       "remote": 0.0,
@@ -817,9 +898,16 @@ curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/feeds/study-abroad
       "kind_research": 0.0,
       "kind_event": 0.0
     },
-    "match": "shares words with the feed's description (internship, research, summer, trading)"
+    "match": "shares words with the feed's description (internship, research, summer, trading)",
+    "list": {
+      "adjusted": 0.6085,
+      "slot": "core"
+    }
   },
   "explore": false,
+  "serves": [],
+  "position": 1,
+  "slot": "core",
   "status": "new",
   "first_seen": "2026-11-06T08:00:00Z",
   "last_seen": "2026-11-06T08:00:00Z",
@@ -877,7 +965,7 @@ curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/feeds/study-abroad
     }
   ],
   "labels": [],
-  "has_embedding": false
+  "...": "1 more"
 }
 ```
 
@@ -917,18 +1005,30 @@ curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/feeds/study-abroad
   "topics": [
     "finance.quant"
   ],
-  "score": 0.53,
+  "score": 0.6085,
   "why": {
-    "relevance": 0.35,
-    "taxonomy": 0.0,
-    "urgency": 0.02,
-    "kind": 0.06,
-    "trust": 0.1,
-    "rules_score": 0.53,
+    "value": {
+      "apply": 0.6571,
+      "save": 0.2629,
+      "dismiss": -0.2743,
+      "urgency": 0.015,
+      "eligibility": 0.03
+    },
+    "rules": {
+      "relevance": 0.3,
+      "taxonomy": 0.0,
+      "kind": 0.06,
+      "trust": 0.1,
+      "fit": 0.6571
+    },
     "scorer": "rules",
     "terms": [],
     "org_prior": null,
-    "match": "shares words with the feed's description (internship, research, summer, trading)"
+    "match": "shares words with the feed's description (internship, research, summer, trading)",
+    "list": {
+      "adjusted": 0.6085,
+      "slot": "core"
+    }
   },
   "tags": [
     "needs_visa"
@@ -949,7 +1049,7 @@ spans feeds.
 | `kind` | query | list of string | none | Only these kinds |
 | `topic` | query | list of string | none | Only items about these topics or anything below them |
 | `verdict` | query | list of string | none | Only items some feed judged eligible, check_eligibility or needs_visa |
-| `status` | query | `new` \| `saved` \| `applied` \| `dismissed` or null | none | Only items with this status in some feed. Without it, dismissed and expired items are left out |
+| `status` | query | `new` \| `saved` \| `applied` \| `dismissed` \| `interview` \| `accepted` \| `won` \| `rejected` or null | none | Only items with this status in some feed. Without it, dismissed and expired items are left out |
 | `everything` | query | boolean | `false` | Include dismissed and expired items |
 | `q` | query | string or null | none | Full-text search over title, organisation and description |
 | `due_within` | query | integer or null | none | Only items whose deadline is within this many days |
@@ -994,7 +1094,7 @@ curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/opportunities?limi
       "topics": [
         "finance.quant"
       ],
-      "score": 0.53,
+      "score": 0.6085,
       "eligibility": {
         "verdict": "needs_visa",
         "reasons": [
@@ -1003,6 +1103,9 @@ curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/opportunities?limi
       },
       "why": {},
       "explore": false,
+      "serves": [],
+      "position": null,
+      "slot": null,
       "sources": [
         "greenhouse:janestreet"
       ],
@@ -1015,7 +1118,7 @@ curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/opportunities?limi
           "reasons": [
             "onsite in US: needs a work permit the employer must sponsor"
           ],
-          "score": 0.53,
+          "score": 0.6085,
           "status": "new",
           "match": "shares words with the feed's description (internship, research, summer, trading)"
         }
@@ -1054,7 +1157,7 @@ curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/opportunities?feed
       ],
       "tags": [],
       "topics": [],
-      "score": 0.22,
+      "score": 0.3035,
       "eligibility": {
         "verdict": "eligible",
         "reasons": [
@@ -1063,6 +1166,9 @@ curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/opportunities?feed
       },
       "why": {},
       "explore": false,
+      "serves": [],
+      "position": null,
+      "slot": null,
       "sources": [
         "recurring"
       ],
@@ -1075,13 +1181,308 @@ curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/opportunities?feed
           "reasons": [
             "no restrictions found"
           ],
-          "score": 0.22,
+          "score": 0.3035,
           "status": "new",
           "match": "shares words with the feed's description ()"
         }
       ],
       "source": "recurring"
     }
+  ]
+}
+```
+
+### Digest
+
+A finite issue of suggestions per day or week, as the profile asks: the same items all period, balanced across your goals with a few stretch and exploration picks. Answer each one and it is done.
+
+#### `GET /feeds/{feed}/digest`
+
+This period's digest of one feed: a fixed set of suggestions that stays the same until the next period
+(as often as the profile's `digest.cadence` says). Answer each item with a label and the digest is done.
+
+**Response 200:** [DigestResponse](#digestresponse)
+
+**Response 401:** No valid token
+
+**Response 403:** The token belongs to another feed
+
+**Response 404:** Not found
+
+**Example: This week's suggestions of one feed**
+
+```bash
+curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/feeds/study-abroad/digest'
+```
+
+```json
+{
+  "id": 1,
+  "scope": "feed:study-abroad",
+  "period": "2026-W45",
+  "created": "2026-11-06T08:00:00Z",
+  "done": false,
+  "remaining": 6,
+  "items": [
+    {
+      "id": "19b011dacd0a",
+      "title": "Quantitative Researcher",
+      "org": "Jane Street",
+      "kind": "job",
+      "url": "https://www.janestreet.com/join-jane-street/apply/8498547002?gh_jid=8498547002",
+      "deadline": null,
+      "starts": null,
+      "location": "New York, New York, United States",
+      "country": "US",
+      "remote": false,
+      "level": [],
+      "tags": [
+        "Quantitative Research",
+        "needs_visa"
+      ],
+      "topics": [
+        "finance.quant"
+      ],
+      "score": 0.6085,
+      "eligibility": {
+        "verdict": "needs_visa",
+        "reasons": [
+          "onsite in US: needs a work permit the employer must sponsor"
+        ]
+      },
+      "why": {
+        "value": {
+          "apply": 0.6571,
+          "save": 0.2629,
+          "dismiss": -0.2743,
+          "urgency": 0.015,
+          "eligibility": 0.03
+        },
+        "rules": {
+          "relevance": 0.3,
+          "taxonomy": 0.0,
+          "kind": 0.06,
+          "trust": 0.1,
+          "fit": 0.6571
+        },
+        "scorer": "rules",
+        "terms": [],
+        "org_prior": null,
+        "match": "shares words with the feed's description (internship, research, summer, trading)",
+        "list": {
+          "adjusted": 0.6085,
+          "slot": "core"
+        }
+      },
+      "explore": false,
+      "serves": [],
+      "position": 1,
+      "slot": "core",
+      "sources": [
+        "greenhouse:janestreet"
+      ],
+      "status": "new",
+      "first_seen": "2026-11-06T08:00:00Z",
+      "feed": "study-abroad",
+      "label": null
+    },
+    "... 5 more"
+  ]
+}
+```
+
+#### `GET /digest`
+
+This period's digest of one person: the top of every feed that uses the profile, interleaved, each item once.
+
+| Parameter | In | Type | Default | Meaning |
+|---|---|---|---|---|
+| `profile` | query | string | required | A profile name: its digest combines every feed that uses it |
+
+**Response 200:** [DigestResponse](#digestresponse)
+
+**Response 401:** No valid token
+
+**Response 403:** The token belongs to another feed
+
+**Response 404:** Not found
+
+**Example: This week's suggestions of one person, across their feeds**
+
+```bash
+curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/digest?profile=student'
+```
+
+```json
+{
+  "id": 2,
+  "scope": "profile:student",
+  "period": "2026-W45",
+  "created": "2026-11-06T08:00:00Z",
+  "done": false,
+  "remaining": 6,
+  "items": [
+    {
+      "id": "19b011dacd0a",
+      "title": "Quantitative Researcher",
+      "org": "Jane Street",
+      "kind": "job",
+      "url": "https://www.janestreet.com/join-jane-street/apply/8498547002?gh_jid=8498547002",
+      "deadline": null,
+      "starts": null,
+      "location": "New York, New York, United States",
+      "country": "US",
+      "remote": false,
+      "level": [],
+      "tags": [
+        "Quantitative Research",
+        "needs_visa"
+      ],
+      "topics": [
+        "finance.quant"
+      ],
+      "score": 0.6085,
+      "eligibility": {
+        "verdict": "needs_visa",
+        "reasons": [
+          "onsite in US: needs a work permit the employer must sponsor"
+        ]
+      },
+      "why": {
+        "value": {
+          "apply": 0.6571,
+          "save": 0.2629,
+          "dismiss": -0.2743,
+          "urgency": 0.015,
+          "eligibility": 0.03
+        },
+        "rules": {
+          "relevance": 0.3,
+          "taxonomy": 0.0,
+          "kind": 0.06,
+          "trust": 0.1,
+          "fit": 0.6571
+        },
+        "scorer": "rules",
+        "terms": [],
+        "org_prior": null,
+        "match": "shares words with the feed's description (internship, research, summer, trading)",
+        "list": {
+          "adjusted": 0.6085,
+          "slot": "core"
+        }
+      },
+      "explore": false,
+      "serves": [],
+      "position": 1,
+      "slot": "core",
+      "sources": [
+        "greenhouse:janestreet"
+      ],
+      "status": "new",
+      "first_seen": "2026-11-06T08:00:00Z",
+      "feed": "study-abroad",
+      "label": null
+    },
+    "... 5 more"
+  ]
+}
+```
+
+#### `POST /digest/{digest_id}/done`
+
+Mark a digest finished even if some items have no answer; they count as passed over.
+
+| Parameter | In | Type | Default | Meaning |
+|---|---|---|---|---|
+| `digest_id` | path | integer | required | The digest's id |
+
+**Response 200:** [DigestResponse](#digestresponse)
+
+**Response 401:** No valid token
+
+**Response 403:** The token belongs to another feed
+
+**Response 404:** Not found
+
+**Example: Finish a digest without answering every item**
+
+```bash
+curl -X POST -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/digest/1/done'
+```
+
+```json
+{
+  "id": 1,
+  "scope": "feed:study-abroad",
+  "period": "2026-W45",
+  "created": "2026-11-06T08:00:00Z",
+  "done": true,
+  "remaining": 6,
+  "items": [
+    {
+      "id": "19b011dacd0a",
+      "title": "Quantitative Researcher",
+      "org": "Jane Street",
+      "kind": "job",
+      "url": "https://www.janestreet.com/join-jane-street/apply/8498547002?gh_jid=8498547002",
+      "deadline": null,
+      "starts": null,
+      "location": "New York, New York, United States",
+      "country": "US",
+      "remote": false,
+      "level": [],
+      "tags": [
+        "Quantitative Research",
+        "needs_visa"
+      ],
+      "topics": [
+        "finance.quant"
+      ],
+      "score": 0.6085,
+      "eligibility": {
+        "verdict": "needs_visa",
+        "reasons": [
+          "onsite in US: needs a work permit the employer must sponsor"
+        ]
+      },
+      "why": {
+        "value": {
+          "apply": 0.6571,
+          "save": 0.2629,
+          "dismiss": -0.2743,
+          "urgency": 0.015,
+          "eligibility": 0.03
+        },
+        "rules": {
+          "relevance": 0.3,
+          "taxonomy": 0.0,
+          "kind": 0.06,
+          "trust": 0.1,
+          "fit": 0.6571
+        },
+        "scorer": "rules",
+        "terms": [],
+        "org_prior": null,
+        "match": "shares words with the feed's description (internship, research, summer, trading)",
+        "list": {
+          "adjusted": 0.6085,
+          "slot": "core"
+        }
+      },
+      "explore": false,
+      "serves": [],
+      "position": 1,
+      "slot": "core",
+      "sources": [
+        "greenhouse:janestreet"
+      ],
+      "status": "new",
+      "first_seen": "2026-11-06T08:00:00Z",
+      "feed": "study-abroad",
+      "label": null
+    },
+    "... 5 more"
   ]
 }
 ```
@@ -1193,6 +1594,9 @@ curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/corpus/items/19b01
   "tags": [
     "Quantitative Research"
   ],
+  "serves": [],
+  "position": null,
+  "slot": null,
   "first_seen": "2026-11-06T08:00:00Z",
   "last_seen": "2026-11-06T08:00:00Z",
   "simhash": "5aea9b1f76542ad4",
@@ -1626,7 +2030,22 @@ curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/schema'
       "new": "",
       "saved": "",
       "applied": "",
-      "dismissed": ""
+      "dismissed": "",
+      "interview": "",
+      "accepted": "",
+      "won": "",
+      "rejected": ""
+    },
+    "outcomes": {
+      "interview": "you were invited to interview (sets status)",
+      "accepted": "you got it: offer or admission (sets status)",
+      "won": "you won it (sets status)",
+      "rejected": "you applied and it did not work out (sets status)"
+    },
+    "slots": {
+      "core": "one of the best matches for your goals",
+      "stretch": "outside your goals, worth a look: an adjacent field or a bigger reach",
+      "explore": "an uncertain pick the ranker is testing, to learn what you like"
     },
     "levels": {
       "bachelor": "open to bachelor's students",
@@ -1642,6 +2061,10 @@ curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/schema'
       "saved": "keep for later (sets status)",
       "applied": "you applied (sets status)",
       "dismissed": "hide it (sets status)",
+      "interview": "you were invited to interview (sets status)",
+      "accepted": "you got it: offer or admission (sets status)",
+      "won": "you won it (sets status)",
+      "rejected": "you applied and it did not work out (sets status)",
       "new": "put it back as if untouched (undo; sets status)"
     },
     "verdicts": {
@@ -1786,7 +2209,7 @@ curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/plugins?kind=stage
       },
       "enabled": true
     },
-    "... 8 more"
+    "... 10 more"
   ]
 }
 ```
@@ -2035,6 +2458,48 @@ An item without any feed's opinion: the same fields as a feed's detail minus sco
 | `count` | integer | Items in this page |
 | `items` | list of [CorpusItem](#corpusitem) | The page of items |
 
+### DigestEntry
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | string | Stable id: a hash of the canonical URL (or source and title when there is no URL) |
+| `title` | string | Name of the opportunity |
+| `org` | string or null | Organisation offering it |
+| `kind` | string or null | job, internship, competition, scholarship, exchange, summer_school, research or event |
+| `url` | string | The original posting. Empty for hand-written programmes with no page yet |
+| `deadline` | string or null | Application deadline (YYYY-MM-DD); null when unknown |
+| `starts` | string or null | Start date (YYYY-MM-DD); null when unknown |
+| `location` | string or null | Where it takes place, as the source wrote it |
+| `country` | string or null | ISO country code of the location |
+| `remote` | boolean or null | true remote, false onsite, null unknown |
+| `level` | list of string | Degree levels it is open to: bachelor, master, phd, postdoc, school, any |
+| `tags` | list of string | Source tags plus the verdict (eligible ...) and derived tags (for_you, no_sponsorship, outside_region) |
+| `topics` | list of string | What it is about, from the topic vocabulary (GET /domains): finance.quant, cs.ml ... |
+| `score` | number or null | Ranking score from 0 to 1; null before the rank stage has run |
+| `eligibility` | [EligibilitySummary](#eligibilitysummary) |  |
+| `why` | object | What the score is made of: `value` (apply, save, dismiss, urgency, eligibility), `rules` (the fit: relevance, taxonomy, goal, kind, trust, topic), scorer, matched terms, org_prior, `learned` head probabilities once trained, `list` (its place: adjusted score, slot, exploration odds) and `match` |
+| `explore` | boolean | An exploration pick: the ranker is testing it, so your answer teaches it the most |
+| `serves` | list of string | Ids of the profile's goals it serves |
+| `position` | integer or null | Its place in the feed's composed list; null once you acted on it |
+| `slot` | string or null | Why it holds a digest place: core, stretch (outside your goals) or explore; null below the digest |
+| `sources` | list of string | Every source that reported it, e.g. greenhouse:imc |
+| `status` | `new` \| `saved` \| `applied` \| `dismissed` \| `interview` \| `accepted` \| `won` \| `rejected` | Your status for it; set by labelling |
+| `first_seen` | string or null | When the engine first saw it (UTC) |
+| `feed` | string | The feed that suggested it |
+| `label` | string or null | What you did with it since the digest showed it; null while open |
+
+### DigestResponse
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | integer | The digest's id, for marking it done |
+| `scope` | string | feed:<name> or profile:<name> |
+| `period` | string | The day or week it covers: 2026-12-11, 2026-W50a, 2026-W50 |
+| `created` | string | When it was made (UTC) |
+| `done` | boolean | Every item answered, or marked done |
+| `remaining` | integer | Items still without an answer |
+| `items` | list of [DigestEntry](#digestentry) | The suggestions, in order: core places first, then stretch, then explore |
+
 ### DomainsResponse
 
 | Field | Type | Meaning |
@@ -2133,7 +2598,7 @@ An item without any feed's opinion: the same fields as a feed's detail minus sco
 | `verdict` | string or null | That feed's verdict: eligible, needs_visa or check_eligibility; null when the feed has no profile |
 | `reasons` | list of string | Why that verdict |
 | `score` | number or null | That feed's score (0-1) |
-| `status` | `new` \| `saved` \| `applied` \| `dismissed` | The item's status in that feed |
+| `status` | `new` \| `saved` \| `applied` \| `dismissed` \| `interview` \| `accepted` \| `won` \| `rejected` | The item's status in that feed |
 | `match` | string or null | Which of that feed's interests let the item in |
 
 ### FeedsResponse
@@ -2227,8 +2692,11 @@ Everything known about one opportunity.
 | `feed` | string or null | The feed this view of the item belongs to |
 | `score` | number or null | This feed's ranking score from 0 to 1; null before the rank stage has run |
 | `why` | object | Full score breakdown including `features`, every number the ranker used, and `match`: which of the feed's interests let it in |
-| `explore` | boolean | An uncertain pick reserved so your labels teach the ranker something new |
-| `status` | string | new, saved, applied or dismissed |
+| `explore` | boolean | An exploration pick: the ranker is testing it, so your answer teaches it the most |
+| `serves` | list of string | Ids of the profile's goals it serves |
+| `position` | integer or null | Its place in the feed's composed list |
+| `slot` | string or null | core, stretch or explore when it holds a digest place |
+| `status` | string | new, saved, applied, interview, accepted, won, rejected or dismissed |
 | `first_seen` | string or null | When the engine first saw it (UTC) |
 | `last_seen` | string or null | When a source last reported it (UTC) |
 | `simhash` | string or null | 64-bit near-duplicate fingerprint of title and organisation, hex |
@@ -2256,10 +2724,13 @@ Everything known about one opportunity.
 | `topics` | list of string | What it is about, from the topic vocabulary (GET /domains): finance.quant, cs.ml ... |
 | `score` | number or null | Ranking score from 0 to 1; null before the rank stage has run |
 | `eligibility` | [EligibilitySummary](#eligibilitysummary) |  |
-| `why` | object | Score breakdown: the weighted components (relevance, taxonomy, urgency, kind, trust), rules_score, scorer, matched terms, org_prior, learned score when a model exists |
-| `explore` | boolean | An uncertain pick reserved so your labels teach the ranker something new |
+| `why` | object | What the score is made of: `value` (apply, save, dismiss, urgency, eligibility), `rules` (the fit: relevance, taxonomy, goal, kind, trust, topic), scorer, matched terms, org_prior, `learned` head probabilities once trained, `list` (its place: adjusted score, slot, exploration odds) and `match` |
+| `explore` | boolean | An exploration pick: the ranker is testing it, so your answer teaches it the most |
+| `serves` | list of string | Ids of the profile's goals it serves |
+| `position` | integer or null | Its place in the feed's composed list; null once you acted on it |
+| `slot` | string or null | Why it holds a digest place: core, stretch (outside your goals) or explore; null below the digest |
 | `sources` | list of string | Every source that reported it, e.g. greenhouse:imc |
-| `status` | `new` \| `saved` \| `applied` \| `dismissed` | Your status for it; set by labelling |
+| `status` | `new` \| `saved` \| `applied` \| `dismissed` \| `interview` \| `accepted` \| `won` \| `rejected` | Your status for it; set by labelling |
 | `first_seen` | string or null | When the engine first saw it (UTC) |
 | `source` | string | The source (and board or feed) the item was first built from |
 
@@ -2284,14 +2755,14 @@ Everything known about one opportunity.
 
 | Field | Type | Meaning |
 |---|---|---|
-| `label` | `up` \| `down` \| `saved` \| `applied` \| `dismissed` \| `new` | The label given |
+| `label` | `up` \| `down` \| `saved` \| `applied` \| `dismissed` \| `interview` \| `accepted` \| `won` \| `rejected` \| `new` | The label given |
 | `at` | string | When you gave it (UTC) |
 
 ### LabelIn
 
 | Field | Type | Meaning |
 |---|---|---|
-| `label` | `up` \| `down` \| `saved` \| `applied` \| `dismissed` \| `new` | up/down: good or bad suggestion (teaches the ranker). saved, applied, dismissed: set the item's status; dismissed hides it. new: put it back as if untouched (undo) |
+| `label` | `up` \| `down` \| `saved` \| `applied` \| `dismissed` \| `interview` \| `accepted` \| `won` \| `rejected` \| `new` | up/down: good or bad suggestion (teaches the ranker). saved, applied, dismissed: set the item's status; dismissed hides it. new: put it back as if untouched (undo) |
 
 ### LabelResult
 
@@ -2329,10 +2800,13 @@ Everything known about one opportunity.
 | `topics` | list of string | What it is about, from the topic vocabulary (GET /domains): finance.quant, cs.ml ... |
 | `score` | number or null | Ranking score from 0 to 1; null before the rank stage has run |
 | `eligibility` | [EligibilitySummary](#eligibilitysummary) |  |
-| `why` | object | Score breakdown: the weighted components (relevance, taxonomy, urgency, kind, trust), rules_score, scorer, matched terms, org_prior, learned score when a model exists |
-| `explore` | boolean | An uncertain pick reserved so your labels teach the ranker something new |
+| `why` | object | What the score is made of: `value` (apply, save, dismiss, urgency, eligibility), `rules` (the fit: relevance, taxonomy, goal, kind, trust, topic), scorer, matched terms, org_prior, `learned` head probabilities once trained, `list` (its place: adjusted score, slot, exploration odds) and `match` |
+| `explore` | boolean | An exploration pick: the ranker is testing it, so your answer teaches it the most |
+| `serves` | list of string | Ids of the profile's goals it serves |
+| `position` | integer or null | Its place in the feed's composed list; null once you acted on it |
+| `slot` | string or null | Why it holds a digest place: core, stretch (outside your goals) or explore; null below the digest |
 | `sources` | list of string | Every source that reported it, e.g. greenhouse:imc |
-| `status` | `new` \| `saved` \| `applied` \| `dismissed` | Your status for it; set by labelling |
+| `status` | `new` \| `saved` \| `applied` \| `dismissed` \| `interview` \| `accepted` \| `won` \| `rejected` | Your status for it; set by labelling |
 | `first_seen` | string or null | When the engine first saw it (UTC) |
 | `feeds` | list of [FeedMembership](#feedmembership) | Every feed that keeps the item, best score first |
 | `source` | string | The source (and board or feed) the item was first built from |

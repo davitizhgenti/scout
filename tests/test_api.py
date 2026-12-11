@@ -34,11 +34,13 @@ def test_feed_json_shape(client):
     assert body["count"] == len(body["items"]) > 0
     item = body["items"][0]
     assert set(item) >= {"id", "title", "org", "kind", "url", "deadline", "location", "remote", "tags",
-                         "score", "why", "explore", "sources", "status", "first_seen"}
+                         "score", "why", "explore", "serves", "position", "slot", "sources", "status", "first_seen"}
     assert "features" not in item["why"]
     assert item["eligibility"]["verdict"] in ("eligible", "needs_visa", "check_eligibility")
     assert item["eligibility"]["reasons"]
-    scores = [i["score"] for i in body["items"] if not i["explore"]]
+    positions = [i["position"] for i in body["items"]]
+    assert positions == sorted(positions) and positions[0] == 1          # the feed's composed order
+    scores = [i["score"] for i in client.get(FEED, params={"sort": "score"}).json()["items"]]
     assert scores == sorted(scores, reverse=True)
     assert body["total"] >= body["count"] and body["offset"] == 0
 
@@ -124,16 +126,35 @@ def test_ingest_then_process(setup):
     assert items["IMC Prosperity 4"]["sources"] == ["watch:imc"]
 
 
-def test_explore_places_are_reserved(setup):
+def test_the_feed_lists_in_its_composed_order(setup):
     client, pipeline, store = setup
-    items = [make_item(f"Role {n}", score=1 - n / 100) for n in range(5)]
-    items[4].explore = True
+    items = [make_item(f"Role {n}") for n in range(5)]
     store.save_items(items)
     pipeline.sync_feeds()
-    store.save_feed_items("me", [FeedItemRow(i.id, "eligible", score=i.score, explore=i.explore) for i in items])
+    places = {0: (1, "core"), 1: (2, "core"), 4: (3, "explore"), 2: (4, None), 3: (5, None)}
+    store.save_feed_items("me", [FeedItemRow(i.id, "eligible", score=1 - n / 100, explore=places[n][1] == "explore",
+                                             position=places[n][0], slot=places[n][1]) for n, i in enumerate(items)])
     body = client.get(FEED, params={"limit": 3}).json()
     assert [i["title"] for i in body["items"]] == ["Role 0", "Role 1", "Role 4"]
-    assert body["items"][-1]["explore"] is True
+    assert body["items"][-1]["explore"] is True and body["items"][-1]["slot"] == "explore"
+
+
+def test_a_digest_is_fixed_for_its_period_and_ends_when_answered(setup):
+    client, pipeline, store = setup
+    items = [make_item(f"Role {n}") for n in range(3)]
+    store.save_items(items)
+    pipeline.sync_feeds()
+    store.save_feed_items("me", [FeedItemRow(i.id, "eligible", score=0.5, position=n + 1, slot="core")
+                                 for n, i in enumerate(items)])
+    first = client.get("/feeds/me/digest").json()
+    assert [i["title"] for i in first["items"]] == ["Role 0", "Role 1", "Role 2"] and not first["done"]
+    store.save_feed_items("me", [FeedItemRow(items[2].id, "eligible", score=0.9, position=1, slot="core")])
+    assert client.get("/feeds/me/digest").json()["id"] == first["id"]                   # the same issue all period
+    for item in first["items"]:
+        client.post(f"{FEED}/{item['id']}/label", json={"label": "dismissed"})
+    after = client.get("/feeds/me/digest").json()
+    assert after["done"] and after["remaining"] == 0 and {i["label"] for i in after["items"]} == {"dismissed"}
+    assert len(store.impressions(first["id"])) == 3
 
 
 def test_health(setup):
@@ -172,7 +193,7 @@ def trader_id(client):
 def test_item_detail_has_everything(client):
     d = client.get(f"{FEED}/{trader_id(client)}").json()
     assert d["title"] == "Quantitative Trader Intern 2027" and d["description"] and d["eligibility"]["verdict"]
-    assert "features" in d["why"] and d["why"]["rules_score"] >= 0 and d["has_embedding"] is False
+    assert "features" in d["why"] and d["why"]["rules"]["fit"] >= 0 and d["has_embedding"] is False
     assert d["sources"] == ["greenhouse:janestreet"] and d["simhash"] and len(d["simhash"]) == 16
     sighting = d["sightings"][0]
     assert sighting["instance"] == "greenhouse" and sighting["source_info"]["title"] == "Greenhouse job boards"

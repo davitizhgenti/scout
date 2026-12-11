@@ -1,0 +1,10 @@
+kind: stage
+scope: feed
+name: goals
+title: Goals served
+description: >
+  Which of the profile's goals each opportunity serves. An item serves a goal when it is of a kind the goal accepts
+  and it is about one of the goal's topics or names one of its words. A goal with neither topics nor words is served
+  by every item of its kinds. Items serving no goal stay in the feed: they are the stretch picks of a digest.
+reads: [kind, topics, title, org, description]
+writes: [serves]

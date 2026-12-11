@@ -209,7 +209,8 @@ GROUP_INTRO = {
     "stage": "Processing steps, in `plugins/stages/`, in the order the pipeline runs them.",
     "format": "Feed renderers, in `plugins/formats/`, selected with `?format=` on `/feeds/{feed}/items`.",
 }
-STAGE_ORDER = ["normalize", "embed", "dedup", "extract", "classify", "topics", "match", "eligibility", "rank"]
+STAGE_ORDER = ["normalize", "embed", "dedup", "extract", "classify", "topics", "match", "eligibility", "goals", "rank",
+               "rerank"]
 
 
 def render_reference_index() -> str:
@@ -294,9 +295,9 @@ stages:
     levels: [bachelor, any]
     year_of_study: 2
     work_countries: [NL, DE, BE, FR]
+  - use: goals
   - use: rank
-    explore: 1
-    protect_top: 1
+  - use: rerank
 formats: [atom, ics]
 sources:
   - use: greenhouse
@@ -322,6 +323,7 @@ SAMPLE_DRAFT = {"title": "Reading list", "description": "Things worth reading ab
                               "keywords": {"A": ["market making"], "negative": ["sales"]}},
                 "kinds": ["internship", "competition"]}
 FIXED_TIME = "2026-11-06T08:00:00Z"
+PERIOD = re.compile(r"^\d{4}-W\d{2}[ab]?$")          # a digest period, which follows the real calendar
 TIME = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z")
 
 
@@ -361,7 +363,7 @@ def sample_client():
 def shorten(value: Any, depth: int = 0) -> Any:
     """Make a response readable: long text cut, long lists and wide objects abbreviated."""
     if isinstance(value, str):
-        value = TIME.sub(FIXED_TIME, value)
+        value = PERIOD.sub("2026-W45", TIME.sub(FIXED_TIME, value))
         return value if len(value) <= 110 else value[:107] + "..."
     if isinstance(value, list):
         n = 1 if value and isinstance(value[0], dict) else 3     # one example object is enough
@@ -452,6 +454,9 @@ def examples(client: Any, store: Any) -> dict[str, list[Example]]:
         "POST /feeds/{feed}/items/{item_id}/label": [Example("Mark an item as applied (in this feed only)", "POST", f"{feed}/items/{item_id}/label", body={"label": "applied"})],
         "GET /feeds/{feed}/explain/{item_id}": [Example("Why an item is in the feed", "GET", f"{feed}/explain/{item_id}")]
                                                 + ([Example("Why an item is not", "GET", f"{feed}/explain/{dropped[0][0]}")] if dropped else []),
+        "GET /feeds/{feed}/digest": [Example("This week's suggestions of one feed", "GET", f"{feed}/digest")],
+        "GET /digest": [Example("This week's suggestions of one person, across their feeds", "GET", "/digest?profile=student")],
+        "POST /digest/{digest_id}/done": [Example("Finish a digest without answering every item", "POST", "/digest/1/done")],
         "GET /feeds/{feed}/definition": [Example("A feed as written, ready to edit", "GET", f"{feed}/definition")],
         "POST /feeds/preview": [Example("Try a draft on the corpus before saving it", "POST", "/feeds/preview", body={
             "name": "reading-list", "feed": {"title": "Reading list", "interests": {"topics": ["finance.quant"]}}})],

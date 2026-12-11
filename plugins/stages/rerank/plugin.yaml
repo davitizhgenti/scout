@@ -1,0 +1,12 @@
+kind: stage
+scope: feed
+name: rerank
+title: Compose the list
+description: >
+  Turn scores into a list worth reading, the way social feeds do in their last step, but aimed at your goals. Each
+  further item from the same organisation or source counts a little less; each next place goes to the best trade of
+  score, novelty and balance across your goals (weighted as in your profile). Then a few places go to stretch picks
+  (outside your goals) and exploration picks (Thompson sampling over topics, so the ranker keeps learning), each
+  labelled. Writes every open item's position, and the slot of the ones that make the digest.
+reads: [score, serves, org, source, kind, topics, status, title]
+writes: [position, slot, explore, why]

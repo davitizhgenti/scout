@@ -5,7 +5,7 @@ import pytest
 
 from scout.testing import TODAY, make_item
 from scout.core.sourcedb import SourceDB
-from scout.core.store import MIGRATIONS, FeedItemRow, FeedQuery, Store, fts_query
+from scout.core.store import SCHEMA_VERSION, FeedItemRow, FeedQuery, Store, fts_query
 
 T0 = datetime(2026, 10, 24, 6, 0, tzinfo=timezone.utc)
 
@@ -19,53 +19,42 @@ def saved(store: Store, *items):
     return items
 
 
-def test_migrations_are_idempotent(tmp_path):
+def test_opening_twice_changes_nothing(tmp_path):
     path = tmp_path / "x.db"
     Store(path).close()
     s = Store(path)
-    assert s._query("PRAGMA user_version")[0][0] == len(MIGRATIONS)
+    assert s._query("PRAGMA user_version")[0][0] == SCHEMA_VERSION and not s.rebuilt
     assert s._query("PRAGMA journal_mode")[0][0] == "wal"
 
 
-def test_migration_2_clears_derived_data_but_keeps_labels_and_vectors(tmp_path):
+def test_a_database_from_before_the_baseline_is_rebuilt_keeping_what_cannot_be_derived(tmp_path):
     import sqlite3
-    from scout.core.store import MIGRATIONS
-    path = tmp_path / "old.db"
-    db = sqlite3.connect(path)                  # a genuine schema-version-1 database
-    db.executescript(MIGRATIONS[0])
-    db.execute("PRAGMA user_version = 1")
+    path = tmp_path / "data" / "scout.db"
+    path.parent.mkdir()
+    db = sqlite3.connect(path)                  # an old schema: per-person columns on items, labels without feeds
     db.executescript("""
-        INSERT INTO items (id, url, title, source) VALUES ('a', 'https://x', 'T', 's');
-        INSERT INTO raw (source, fetched_at, seen_at, hash, payload) VALUES ('s', 'now', 'now', 'h', '{}');
-        INSERT INTO labels (item_id, label, at) VALUES ('a', 'up', '2026-01-01T00:00:00Z');
-        INSERT INTO vectors (item_id, model, vec) VALUES ('a', 'm', x'00');
+        CREATE TABLE items (id TEXT PRIMARY KEY, url TEXT, title TEXT, source TEXT, score REAL);
+        INSERT INTO items VALUES ('a', 'https://x', 'T', 's', 0.5);
+        CREATE TABLE labels (id INTEGER PRIMARY KEY, item_id TEXT, label TEXT, at TEXT);
+        INSERT INTO labels (item_id, label, at) VALUES ('a', 'applied', '2026-01-01T00:00:00Z');
+        CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT);
+        INSERT INTO meta VALUES ('admin_token_hash', '"h"'), ('rev', '7');
+        CREATE TABLE feeds (name TEXT PRIMARY KEY, token_hash TEXT, created TEXT);
+        INSERT INTO feeds VALUES ('me', 'th', '2026-01-01T00:00:00Z');
+        PRAGMA user_version = 5;
     """)
     db.commit(); db.close()
+    source = SourceDB(path.parent / "sources" / "s.db", "s")
+    source.add("s", "k", "https://x", {"title": "T"}, T0, 1, frozenset())
+    source.mark_processed([e.id for e in source.pending(10)])
+    source.close()
     s = Store(path)
-    assert s.count_items() == 0 and s._query("SELECT count(*) FROM raw")[0][0] == 0
-    assert [lab.label for lab in s.labels()] == ["up"] and s.vector_ids("m") == {"a"}
-
-
-def test_migration_3_rekeys_records_and_schedules_a_rebuild(tmp_path):
-    import sqlite3
-    from scout.core.store import MIGRATIONS
-    path = tmp_path / "v2.db"
-    db = sqlite3.connect(path)
-    for script in MIGRATIONS[:2]:
-        db.executescript(script)
-    db.execute("PRAGMA user_version = 2")
-    db.executescript("""
-        INSERT INTO raw (source, feed, schema_version, fetched_at, seen_at, hash, payload, processed)
-            VALUES ('s', 'f', 1, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z', 'h', '{}', 1);
-        INSERT INTO items (id, url, title, source) VALUES ('a', 'https://x', 'T', 's');
-        INSERT INTO sightings (item_id, source, url, seen_at) VALUES ('a', 's', 'https://x', '2026-01-01T00:00:00Z');
-        INSERT INTO source_records VALUES ('s', 'https://x', 'f', '{}', 1, 'now', 'now');
-    """)
-    db.commit(); db.close()
-    s = Store(path)
-    assert s.count_items() == 0 and s._query("SELECT count(*) FROM sightings")[0][0] == 0
-    assert [r["id"] for r in s.legacy_raw()] == [1]           # the raw log survives, for the pipeline to split by source
-    assert "key" in [c[1] for c in s._query("PRAGMA table_info(source_records)")]
+    assert s.rebuilt and s._query("PRAGMA user_version")[0][0] == SCHEMA_VERSION
+    assert s.count_items() == 0 and "score" not in [c[1] for c in s._query("PRAGMA table_info(items)")]
+    assert [(lab.item_id, lab.label, lab.feed) for lab in s.labels()] == [("a", "applied", "")]
+    assert s.get_meta("admin_token_hash") == "h" and s.get_meta("rev") is None
+    assert s.feed_for_token_hash("th") == "me"
+    assert len(s.source_db("s").pending(10)) == 1               # what the source fetched comes back on the next process
 
 
 def test_sightings_remember_their_record_key(store):
@@ -94,11 +83,11 @@ def test_save_keeps_status_and_earliest_first_seen(store):
 
 def test_round_trip_preserves_fields(store):
     item = make_item(days=10, level=["bachelor"], eligibility={"year_min": 2}, tags=["quant"],
-                     remote=False, score=0.5, why={"relevance": 0.1}, explore=True)
+                     remote=False)
     item.simhash = 2 ** 63 + 5
     saved(store, item)
     got = store.get_item(item.id)
-    for field in ("deadline", "level", "eligibility", "tags", "remote", "score", "why", "explore", "simhash"):
+    for field in ("deadline", "level", "eligibility", "tags", "remote", "simhash"):
         assert getattr(got, field) == getattr(item, field), field
 
 

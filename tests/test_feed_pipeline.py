@@ -15,8 +15,9 @@ stages:
   - use: match
   - use: eligibility
     countries: [NL, DE]
+  - use: goals
   - use: rank
-    explore: 0
+  - use: rerank
 formats: [atom, ics]
 """
 
@@ -82,11 +83,12 @@ class TestEachFeedDecidesForItself:
     def test_the_match_gate_is_explained_in_the_score(self, pipeline):
         pipeline.process_feeds()
         item = next(i for i in pipeline.store.feed_view("quant", FeedQuery(limit=50, today=TODAY)) if i.title == "Quant Trader")
-        assert item.why["match"] == "topic finance.quant" and item.why["topic"] > 0
+        assert item.why["match"] == "topic finance.quant" and item.why["rules"]["topic"] > 0
 
     def test_the_corpus_stays_free_of_personal_state(self, pipeline):
         pipeline.process_feeds()
-        assert pipeline.store._query("SELECT count(*) FROM items WHERE score IS NOT NULL")[0][0] == 0
+        columns = {c[1] for c in pipeline.store._query("PRAGMA table_info(items)")}
+        assert not columns & {"score", "why", "explore", "status", "serves", "position", "slot"}
 
 
 class TestFeedsDoNotLeak:

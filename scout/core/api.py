@@ -16,6 +16,7 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 
+from scout.core import digest as digestlib
 from scout.core import registry
 from scout.core.catalog import Catalog
 from scout.core.domains import DomainTree
@@ -25,7 +26,7 @@ from scout.core.item import Item, record_key, to_iso, utcnow
 from scout.core.pipeline import Config, feed_registry, load_formats
 from scout.core.plugin import Format
 from scout.core.preview import DraftError, preview, validate
-from scout.core.schemas import (Alive, CorpusItemDetail, CorpusResponse, DomainsResponse, Explanation,
+from scout.core.schemas import (Alive, CorpusItemDetail, CorpusResponse, DigestResponse, DomainsResponse, Explanation,
                               FeedDefinitionView, FeedDetail, FeedsResponse, HealthResponse, IngestResult,
                               ItemDetail, ItemsResponse, LabelResult, OpportunitiesResponse, OpportunityLabelResult,
                               PluginsResponse, PreviewResult, ProfileView, ProfilesResponse, RecordsResponse,
@@ -57,7 +58,8 @@ def item_summary(item: Item, sources: list[str]) -> dict[str, Any]:
         "eligibility": {"verdict": item.eligibility.get("verdict"),
                         "reasons": item.eligibility.get("reasons", [])},
         "why": {k: v for k, v in item.why.items() if k != "features"},
-        "explore": item.explore, "sources": sources or [item.source],
+        "explore": item.explore, "serves": item.serves, "position": item.position, "slot": item.slot,
+        "sources": sources or [item.source],
         "status": item.status, "first_seen": to_iso(item.first_seen),
     }
 
@@ -96,13 +98,6 @@ class View:
 
     def count(self, q: FeedQuery) -> int:
         return self.store.count_feed_view(self.feed, q)
-
-    def ranked(self, q: FeedQuery) -> list[Item]:
-        """Score order, with places reserved for items the ranker flagged as explore."""
-        explore = self.list(FeedQuery(**{**q.__dict__, "explore": True}))
-        main = self.list(FeedQuery(**{**q.__dict__, "explore": False}))
-        reserved = explore[: q.limit]
-        return main[: q.limit - len(reserved)] + reserved
 
     def get(self, item_id: str) -> Item:
         item = self.store.get_feed_item(self.feed, item_id)
@@ -313,7 +308,7 @@ def _feed_routes(app: FastAPI, access: Access, store: Store, catalog: Catalog, f
         due_within: int | None = Query(None, ge=0, description="Only items whose deadline is within this many days"),
         since: datetime | None = Query(None, description="Only items first seen after this time, e.g. 2026-11-06T06:00:00Z"),
         q: str | None = Query(None, description="Full-text search over title, organisation and description"),
-        sort: Literal["score", "deadline", "newest"] = Query("score", description="score: best first, with the explore places reserved on the first page; deadline: soonest first; newest: most recently first seen"),
+        sort: Literal["digest", "score", "deadline", "newest"] = Query("digest", description="digest: the feed's composed order (balanced across your goals, with stretch and explore places); score: best score first; deadline: soonest first; newest: most recently first seen"),
         limit: int = Query(50, ge=1, le=500, description="Page size"),
         offset: int = Query(0, ge=0, description="Items to skip"),
         format: str = Query("json", description="json, or a configured format: ics (calendar subscription) or atom (feed reader)"),
@@ -322,7 +317,7 @@ def _feed_routes(app: FastAPI, access: Access, store: Store, catalog: Catalog, f
         and a feed reader to `?format=atom&token=...`. Expired and dismissed items are hidden unless you filter by status."""
         query = FeedQuery(kinds=kind, topics=topic, tags=tag, not_tags=not_tag, source=source, status=status, everything=everything,
                           min_score=min_score, due_within=due_within, since=since, q=q, sort=sort, limit=limit, offset=offset)
-        found = view.ranked(query) if sort == "score" and offset == 0 else view.list(query)
+        found = view.list(query)
         if format != "json":
             renderer = formats.get(format)
             if renderer is None:
@@ -355,6 +350,42 @@ def _feed_routes(app: FastAPI, access: Access, store: Store, catalog: Catalog, f
         if found is None:
             raise HTTPException(404, f"no item {item_id!r}")
         return found
+
+    # -- digests -------------------------------------------------------------------------------------------
+
+    def digest_body(d: digestlib.Digest) -> dict[str, Any]:
+        sources = store.sources_for(e.item.id for e in d.entries)
+        return {"id": d.id, "scope": d.scope, "period": d.period, "created": d.created, "done": d.done,
+                "remaining": d.remaining,
+                "items": [{**item_summary(e.item, sources.get(e.item.id, [])), "feed": e.feed, "label": e.label}
+                          for e in d.entries]}
+
+    @app.get("/feeds/{feed}/digest", tags=["digest"], response_model=DigestResponse, responses={**DENIED, **NOT_FOUND})
+    def feed_digest(view: View = Depends(scope)) -> dict[str, Any]:
+        """This period's digest of one feed: a fixed set of suggestions that stays the same until the next period
+        (as often as the profile's `digest.cadence` says). Answer each item with a label and the digest is done."""
+        feed = access.feeds.get(view.feed)
+        spec = feed.context().digest
+        return digest_body(digestlib.issue(store, f"feed:{view.feed}", [view.feed], spec))
+
+    @app.get("/digest", tags=["digest"], response_model=DigestResponse, responses={**DENIED, **NOT_FOUND},
+             dependencies=[Depends(admin)])
+    def profile_digest(profile: str = Query(description="A profile name: its digest combines every feed that uses it")) -> dict[str, Any]:
+        """This period's digest of one person: the top of every feed that uses the profile, interleaved, each item once."""
+        feeds = access.feeds
+        if profile not in feeds.profiles:
+            raise HTTPException(404, f"no profile {profile!r}")
+        names = [f.name for f in feeds if f.profile_name == profile]
+        return digest_body(digestlib.issue(store, f"profile:{profile}", names, feeds.profiles[profile].digest.spec()))
+
+    @app.post("/digest/{digest_id}/done", tags=["digest"], response_model=DigestResponse,
+              responses={**DENIED, **NOT_FOUND}, dependencies=[Depends(admin)])
+    def digest_done(digest_id: int = Path(description="The digest's id")) -> dict[str, Any]:
+        """Mark a digest finished even if some items have no answer; they count as passed over."""
+        if store.digest(digest_id) is None:
+            raise HTTPException(404, f"no digest {digest_id}")
+        store.mark_digest_done(digest_id)
+        return digest_body(digestlib.load(store, digest_id))
 
     # -- every feed on one page -----------------------------------------------------------------------
 
@@ -452,6 +483,8 @@ def _feed_routes(app: FastAPI, access: Access, store: Store, catalog: Catalog, f
 TAGS = [
     {"name": "feeds", "description": "A feed is one person's or interest's view of the opportunities: its ranked items (JSON, calendar or Atom), "
                                       "the full record of one item, and why an item is in or out. Send the feed's token as `Authorization: Bearer`."},
+    {"name": "digest", "description": "A finite issue of suggestions per day or week, as the profile asks: the same items all period, "
+                                       "balanced across your goals with a few stretch and exploration picks. Answer each one and it is done."},
     {"name": "corpus", "description": "What the engine knows regardless of who it suits: every opportunity with no verdict, score or status, and the topic vocabulary."},
     {"name": "sources", "description": "What each source provides, how it is doing, and the native records it fetched."},
     {"name": "plugins", "description": "The reusable parts: connectors, stages and formats."},

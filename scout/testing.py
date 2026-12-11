@@ -120,9 +120,9 @@ stages:
   - use: eligibility
     citizenship: EU
     countries: [NL, CH, DE, GB]
+  - use: goals
   - use: rank
-    explore: 1
-    protect_top: 1
+  - use: rerank
 formats: [atom, ics]
 jobs:
   process: 15m

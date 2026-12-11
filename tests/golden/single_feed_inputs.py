@@ -57,16 +57,17 @@ def pipeline_yaml() -> str:
 def freeze_clock(monkeypatch) -> None:
     from scout.core import registry
     registry.discover()
-    for kind, name in (("stage", "eligibility"), ("stage", "rank"), ("stage", "extract"), ("source", "curated_file")):
+    for kind, name in (("stage", "eligibility"), ("stage", "rank"), ("stage", "rerank"), ("stage", "extract"),
+                       ("source", "curated_file")):
         monkeypatch.setattr(registry.get(kind, name), "today", staticmethod(lambda: FROZEN))
 
 
 def normalise(items: list[dict]) -> list[dict]:
     """The comparable shape of a feed: what a person sees, in the order they see it."""
     keep = ("id", "title", "org", "kind", "country", "remote", "deadline", "starts", "level", "verdict", "reasons",
-            "tags", "score", "explore", "status", "sources")
+            "tags", "score", "explore", "serves", "position", "slot", "status", "sources")
     rows = [{k: i.get(k) for k in keep} for i in items]
     for r in rows:
         r["tags"] = sorted(r["tags"] or [])
         r["sources"] = sorted(r["sources"] or [])
-    return sorted(rows, key=lambda r: (-(r["score"] or 0), r["id"]))
+    return sorted(rows, key=lambda r: (r["position"] is None, r["position"] or 0, -(r["score"] or 0), r["id"]))

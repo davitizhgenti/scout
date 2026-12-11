@@ -20,136 +20,93 @@ from scout.core import vocab
 from scout.core.item import STATUSES, Item, make_id, parse_date, parse_datetime, record_key, to_iso, utcnow
 from scout.core.sourcedb import SourceDB, SourceRecord
 
-MIGRATIONS: list[str] = [
-    # 1: initial schema
-    """
-    CREATE TABLE raw (
-        id INTEGER PRIMARY KEY,
-        source TEXT NOT NULL,
-        fetched_at TEXT NOT NULL,
-        seen_at TEXT NOT NULL,
-        hash TEXT NOT NULL UNIQUE,
-        payload TEXT NOT NULL,
-        processed INTEGER NOT NULL DEFAULT 0
-    );
-    CREATE INDEX raw_pending ON raw(processed, id);
+# The schema. Version 6 is the baseline: a database from before it (versions 1-5) is rebuilt on open, keeping what
+# cannot be re-derived (labels, feed tokens, meta); items come back from the sources' own databases on the next
+# `process`. Later changes are appended to MIGRATIONS and applied in order.
+BASELINE_VERSION = 6
+BASELINE = """
+CREATE TABLE items (
+    id TEXT PRIMARY KEY,
+    url TEXT NOT NULL, title TEXT NOT NULL, source TEXT NOT NULL,
+    org TEXT, kind TEXT, description TEXT NOT NULL DEFAULT '',
+    location TEXT, country TEXT, remote INTEGER,
+    deadline TEXT, starts TEXT,
+    level TEXT NOT NULL DEFAULT '[]', eligibility TEXT NOT NULL DEFAULT '{}',
+    tags TEXT NOT NULL DEFAULT '[]', topics TEXT NOT NULL DEFAULT '[]', simhash TEXT,
+    first_seen TEXT, last_seen TEXT, rev INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX items_deadline ON items(deadline);
+CREATE INDEX items_first_seen ON items(first_seen);
+CREATE INDEX items_rev ON items(rev);
+CREATE VIRTUAL TABLE items_fts USING fts5(id UNINDEXED, title, org, description);
 
-    CREATE TABLE items (
-        id TEXT PRIMARY KEY,
-        url TEXT NOT NULL, title TEXT NOT NULL, source TEXT NOT NULL,
-        org TEXT, kind TEXT, description TEXT NOT NULL DEFAULT '',
-        location TEXT, country TEXT, remote INTEGER,
-        deadline TEXT, starts TEXT,
-        level TEXT NOT NULL DEFAULT '[]', eligibility TEXT NOT NULL DEFAULT '{}',
-        tags TEXT NOT NULL DEFAULT '[]', simhash TEXT,
-        score REAL, why TEXT NOT NULL DEFAULT '{}', explore INTEGER NOT NULL DEFAULT 0,
-        status TEXT NOT NULL DEFAULT 'new',
-        first_seen TEXT, last_seen TEXT
-    );
-    CREATE INDEX items_score ON items(score);
-    CREATE INDEX items_deadline ON items(deadline);
-    CREATE INDEX items_first_seen ON items(first_seen);
+CREATE TABLE sightings (
+    item_id TEXT NOT NULL, source TEXT NOT NULL, url TEXT NOT NULL, seen_at TEXT NOT NULL,
+    record_key TEXT NOT NULL DEFAULT '',
+    PRIMARY KEY (item_id, source, url)
+);
+CREATE TABLE labels (
+    id INTEGER PRIMARY KEY, item_id TEXT NOT NULL, label TEXT NOT NULL, at TEXT NOT NULL,
+    feed TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX labels_feed ON labels(feed, item_id, id);
+CREATE TABLE vectors (
+    item_id TEXT NOT NULL, model TEXT NOT NULL, vec BLOB NOT NULL,
+    PRIMARY KEY (item_id, model)
+);
+CREATE TABLE runs (
+    id INTEGER PRIMARY KEY, job TEXT NOT NULL, started TEXT NOT NULL, finished TEXT,
+    ok INTEGER, count INTEGER, new INTEGER, error TEXT
+);
+CREATE INDEX runs_job ON runs(job, id);
+CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 
-    CREATE TABLE sightings (
-        item_id TEXT NOT NULL, source TEXT NOT NULL, url TEXT NOT NULL, seen_at TEXT NOT NULL,
-        PRIMARY KEY (item_id, source, url)
-    );
-    CREATE TABLE labels (
-        id INTEGER PRIMARY KEY, item_id TEXT NOT NULL, label TEXT NOT NULL, at TEXT NOT NULL
-    );
-    CREATE INDEX labels_item ON labels(item_id, id);
-    CREATE TABLE vectors (
-        item_id TEXT NOT NULL, model TEXT NOT NULL, vec BLOB NOT NULL,
-        PRIMARY KEY (item_id, model)
-    );
-    CREATE TABLE runs (
-        id INTEGER PRIMARY KEY, job TEXT NOT NULL, started TEXT NOT NULL, finished TEXT,
-        ok INTEGER, count INTEGER, new INTEGER, error TEXT
-    );
-    CREATE INDEX runs_job ON runs(job, id);
-    CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-    CREATE VIRTUAL TABLE items_fts USING fts5(id UNINDEXED, title, org, description);
-    """,
-    # 2: the raw log holds each source's NATIVE record; the latest one per posting is queryable.
-    # Everything derived from the old (already mapped) raw rows is cleared: re-collect to refill.
-    # Labels and vectors are kept (item IDs are unchanged).
-    """
-    DELETE FROM raw;
-    DELETE FROM items;
-    DELETE FROM items_fts;
-    DELETE FROM sightings;
-    ALTER TABLE raw ADD COLUMN feed TEXT NOT NULL DEFAULT '';
-    ALTER TABLE raw ADD COLUMN schema_version INTEGER NOT NULL DEFAULT 1;
-    CREATE TABLE source_records (
-        item_source TEXT NOT NULL, url TEXT NOT NULL, feed TEXT NOT NULL,
-        record TEXT NOT NULL, schema_version INTEGER NOT NULL DEFAULT 1,
-        first_seen TEXT NOT NULL, last_seen TEXT NOT NULL,
-        PRIMARY KEY (item_source, url)
-    );
-    CREATE INDEX source_records_feed ON source_records(feed, last_seen);
-    """,
-    # 3: native records are keyed by `key` (URL, or the title for URL-less entries) instead of the URL
-    # alone, which made hand-written entries without a URL overwrite each other. Sightings carry the
-    # key of their record. Items are rebuilt from the raw log; records are refilled by the next collect.
-    """
-    DELETE FROM items;
-    DELETE FROM items_fts;
-    DELETE FROM sightings;
-    UPDATE raw SET processed = 0;
-    DROP TABLE source_records;
-    CREATE TABLE source_records (
-        item_source TEXT NOT NULL, key TEXT NOT NULL, url TEXT NOT NULL, feed TEXT NOT NULL,
-        record TEXT NOT NULL, schema_version INTEGER NOT NULL DEFAULT 1,
-        first_seen TEXT NOT NULL, last_seen TEXT NOT NULL,
-        PRIMARY KEY (item_source, key)
-    );
-    CREATE INDEX source_records_feed ON source_records(feed, last_seen);
-    ALTER TABLE sightings ADD COLUMN record_key TEXT NOT NULL DEFAULT '';
-    """,
-    # 4: feeds. The shared corpus (items) gains topics and a revision counter; everything personal
-    # (verdict, score, status, labels) gets a home per feed. Additive: the old per-person columns
-    # stay until the pipeline and API have switched over, and labels written so far have feed ''.
-    """
-    ALTER TABLE items ADD COLUMN topics TEXT NOT NULL DEFAULT '[]';
-    ALTER TABLE items ADD COLUMN rev INTEGER NOT NULL DEFAULT 0;
-    UPDATE items SET rev = rowid;
-    CREATE INDEX items_rev ON items(rev);
-    ALTER TABLE labels ADD COLUMN feed TEXT NOT NULL DEFAULT '';
-    CREATE INDEX labels_feed ON labels(feed, item_id, id);
-    CREATE TABLE feeds (
-        name TEXT PRIMARY KEY, title TEXT NOT NULL DEFAULT '',
-        definition TEXT NOT NULL DEFAULT '{}', definition_hash TEXT NOT NULL DEFAULT '',
-        token_hash TEXT, cursor INTEGER NOT NULL DEFAULT 0, processed_hash TEXT NOT NULL DEFAULT '',
-        created TEXT NOT NULL, updated TEXT NOT NULL
-    );
-    CREATE UNIQUE INDEX feeds_token ON feeds(token_hash) WHERE token_hash IS NOT NULL;
-    CREATE TABLE feed_items (
-        feed TEXT NOT NULL, item_id TEXT NOT NULL,
-        verdict TEXT, reasons TEXT NOT NULL DEFAULT '[]', tags TEXT NOT NULL DEFAULT '[]',
-        score REAL, why TEXT NOT NULL DEFAULT '{}', explore INTEGER NOT NULL DEFAULT 0,
-        status TEXT NOT NULL DEFAULT 'new', first_matched TEXT NOT NULL, updated TEXT NOT NULL,
-        PRIMARY KEY (feed, item_id)
-    );
-    CREATE INDEX feed_items_score ON feed_items(feed, score);
-    CREATE INDEX feed_items_item ON feed_items(item_id);
-    """,
-    # 5: feeds and profiles made in the web page. Files in config/feeds stay the versionable source; these are the
-    # ones edited in the page. Additive.
-    """
-    CREATE TABLE feed_defs (
-        kind TEXT NOT NULL CHECK (kind IN ('feed', 'profile')), name TEXT NOT NULL,
-        body TEXT NOT NULL, updated TEXT NOT NULL,
-        PRIMARY KEY (kind, name)
-    );
-    """,
-]
+CREATE TABLE feeds (
+    name TEXT PRIMARY KEY, title TEXT NOT NULL DEFAULT '',
+    definition TEXT NOT NULL DEFAULT '{}', definition_hash TEXT NOT NULL DEFAULT '',
+    token_hash TEXT, cursor INTEGER NOT NULL DEFAULT 0, processed_hash TEXT NOT NULL DEFAULT '',
+    created TEXT NOT NULL, updated TEXT NOT NULL
+);
+CREATE UNIQUE INDEX feeds_token ON feeds(token_hash) WHERE token_hash IS NOT NULL;
+CREATE TABLE feed_items (
+    feed TEXT NOT NULL, item_id TEXT NOT NULL,
+    verdict TEXT, reasons TEXT NOT NULL DEFAULT '[]', tags TEXT NOT NULL DEFAULT '[]',
+    score REAL, why TEXT NOT NULL DEFAULT '{}', explore INTEGER NOT NULL DEFAULT 0,
+    serves TEXT NOT NULL DEFAULT '[]', position INTEGER, slot TEXT,
+    status TEXT NOT NULL DEFAULT 'new', first_matched TEXT NOT NULL, updated TEXT NOT NULL,
+    PRIMARY KEY (feed, item_id)
+);
+CREATE INDEX feed_items_score ON feed_items(feed, score);
+CREATE INDEX feed_items_position ON feed_items(feed, position);
+CREATE INDEX feed_items_item ON feed_items(item_id);
+CREATE TABLE feed_defs (
+    kind TEXT NOT NULL CHECK (kind IN ('feed', 'profile')), name TEXT NOT NULL,
+    body TEXT NOT NULL, updated TEXT NOT NULL,
+    PRIMARY KEY (kind, name)
+);
+
+CREATE TABLE digests (
+    id INTEGER PRIMARY KEY, scope TEXT NOT NULL, period TEXT NOT NULL,
+    created TEXT NOT NULL, done_at TEXT,
+    UNIQUE (scope, period)
+);
+CREATE TABLE impressions (
+    digest_id INTEGER NOT NULL, feed TEXT NOT NULL, item_id TEXT NOT NULL,
+    position INTEGER NOT NULL, slot TEXT, propensity REAL, score REAL, shown_at TEXT NOT NULL,
+    PRIMARY KEY (digest_id, item_id)
+);
+CREATE INDEX impressions_feed ON impressions(feed, item_id);
+"""
+MIGRATIONS: list[str] = []          # changes after the baseline: MIGRATIONS[0] takes version 6 to 7, and so on
+SCHEMA_VERSION = BASELINE_VERSION + len(MIGRATIONS)
+_KEPT_ON_REBUILD = ("labels", "meta")          # tables copied whole across a rebuild of a pre-baseline database
 
 STATUS_LABELS = frozenset(STATUSES)      # labels that set an item's status in a feed ("new" puts it back: undo)
 
 _ITEM_COLUMNS = ("id", "url", "title", "source", "org", "kind", "description", "location",
                  "country", "remote", "deadline", "starts", "level", "eligibility", "tags", "topics",
-                 "simhash", "score", "why", "explore", "status", "first_seen", "last_seen")
-_JSON_COLUMNS = ("level", "eligibility", "tags", "topics", "why")
+                 "simhash", "first_seen", "last_seen")
+_JSON_COLUMNS = ("level", "eligibility", "tags", "topics")
 DROPPED = "dropped"                 # feed_items.verdict of an item a feed's stages rejected (kept so it can be explained)
 
 
@@ -164,7 +121,7 @@ class FeedQuery:
     since: datetime | None = None
     status: str | None = None
     q: str | None = None
-    sort: str = "score"             # score | deadline | newest
+    sort: str = "score"             # score | deadline | newest | digest (the composed order)
     limit: int = 50
     offset: int = 0
     source: str | None = None       # an Item.source ("greenhouse:imc") or its plugin prefix ("greenhouse")
@@ -226,10 +183,19 @@ class FeedItemRow:
     score: float | None = None
     why: dict[str, Any] = field(default_factory=dict)
     explore: bool = False
+    serves: list[str] = field(default_factory=list)
+    position: int | None = None
+    slot: str | None = None
 
     @property
     def dropped(self) -> bool:
         return self.verdict == DROPPED
+
+    def decided(self, item: Item) -> FeedItemRow:
+        """This row with the scoring and list decisions the feed's stages made about `item`."""
+        self.score, self.why, self.explore = item.score, item.why, item.explore
+        self.serves, self.position, self.slot = item.serves, item.position, item.slot
+        return self
 
 
 class Store:
@@ -239,7 +205,6 @@ class Store:
         self.path = str(path)
         if self.path != ":memory:":
             Path(self.path).parent.mkdir(parents=True, exist_ok=True)
-            _adopt_old_name(Path(self.path))
         self._db = sqlite3.connect(self.path, check_same_thread=False, isolation_level=None)
         self._db.row_factory = sqlite3.Row
         self._lock = threading.RLock()
@@ -248,17 +213,29 @@ class Store:
             self._db.execute("PRAGMA journal_mode = WAL")
         self._db.execute("PRAGMA synchronous = NORMAL")
         self._sources: dict[str, SourceDB] = {}
+        self.rebuilt = False          # True when a database from before the baseline schema was rebuilt on open
         self._migrate()
+        if self.rebuilt:
+            for source in self.source_dbs().values():     # items come back from what the sources fetched
+                source.reset()
 
     # -- plumbing ---------------------------------------------------------
 
     def _migrate(self) -> None:
-        with self._tx():
-            version = self._db.execute("PRAGMA user_version").fetchone()[0]
-            for number, script in enumerate(MIGRATIONS[version:], start=version + 1):
+        with self._tx() as db:
+            version = db.execute("PRAGMA user_version").fetchone()[0]
+            if version < BASELINE_VERSION:
+                kept = _rebuild(db) if version else {}
+                for statement in _split_sql(BASELINE):
+                    db.execute(statement)
+                _restore(db, kept)
+                version = BASELINE_VERSION
+                db.execute(f"PRAGMA user_version = {version}")
+                self.rebuilt = bool(kept)
+            for number, script in enumerate(MIGRATIONS[version - BASELINE_VERSION:], start=version + 1):
                 for statement in _split_sql(script):
-                    self._db.execute(statement)
-                self._db.execute(f"PRAGMA user_version = {number}")
+                    db.execute(statement)
+                db.execute(f"PRAGMA user_version = {number}")
 
     class _Tx:
         def __init__(self, store: Store):
@@ -347,19 +324,6 @@ class Store:
                        {"at": at, "id": item.id, "source": item.source, "url": item.url})
             db.execute("UPDATE sightings SET seen_at = max(seen_at, ?) WHERE source = ? AND url = ?",
                        (at, item.source, item.url))
-
-    # -- the shared raw log of earlier versions, split into the sources' databases once --------------
-
-    def legacy_raw(self) -> list[sqlite3.Row]:
-        """Rows of the raw log that every source used to share (empty once split, or in a new database)."""
-        if not self._query("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'raw'"):
-            return []
-        return self._query("SELECT * FROM raw ORDER BY id")
-
-    def drop_legacy_raw(self) -> None:
-        with self._tx() as db:
-            db.execute("DROP TABLE IF EXISTS raw")
-            db.execute("DROP TABLE IF EXISTS source_records")
 
     def reset_items(self) -> None:
         """Forget derived state so `items` can be rebuilt from the sources' databases.
@@ -497,6 +461,17 @@ class Store:
             return []
         return [r[0] for r in self._query("SELECT id FROM items_fts WHERE items_fts MATCH ? ORDER BY rank", (match,))]
 
+    def bm25(self, text: str, ids: Iterable[str]) -> dict[str, float]:
+        """BM25 relevance of each of these items to free text (any word may match; titles count double), from the
+        full-text index. Higher is better; items matching no word are left out."""
+        terms = list(dict.fromkeys(t.lower() for t in re.findall(r"\w{2,}", text)))[:64]
+        wanted = set(ids)
+        if not terms or not wanted:
+            return {}
+        rows = self._query("SELECT id, bm25(items_fts, 0.0, 2.0, 1.0, 1.0) FROM items_fts WHERE items_fts MATCH ?",
+                           (" OR ".join(f'"{t}"' for t in terms),))
+        return {r[0]: -float(r[1]) for r in rows if r[0] in wanted}
+
     # -- sightings --------------------------------------------------------
 
     def sightings(self, item_id: str) -> list[dict[str, Any]]:
@@ -541,6 +516,13 @@ class Store:
     def latest_labels(self, feed: str = "") -> dict[str, Label]:
         """The most recent label per item, in one feed."""
         return {lab.item_id: lab for lab in self.labels(feed=feed)}
+
+    def shown_unlabelled(self, feed: str, before: datetime) -> list[str]:
+        """Items a digest of this feed showed before `before` that got no label in the feed since: a quiet no."""
+        return [r[0] for r in self._query(
+            "SELECT DISTINCT i.item_id FROM impressions i WHERE i.feed = ? AND i.shown_at < ?"
+            " AND NOT EXISTS (SELECT 1 FROM labels l WHERE l.feed = i.feed AND l.item_id = i.item_id AND l.at >= i.shown_at)",
+            (feed, to_iso(before)))]
 
     # -- feeds ------------------------------------------------------------
 
@@ -623,11 +605,13 @@ class Store:
                                       (feed, r.item_id)).fetchone()
                 status = existing["status"] if existing else (self._status_from_labels(db, r.item_id, feed) or "new")
                 db.execute(
-                    "INSERT OR REPLACE INTO feed_items (feed, item_id, verdict, reasons, tags, score, why, explore, status,"
-                    " first_matched, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    "INSERT OR REPLACE INTO feed_items (feed, item_id, verdict, reasons, tags, score, why, explore,"
+                    " serves, position, slot, status, first_matched, updated)"
+                    " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     (feed, r.item_id, r.verdict, json.dumps(r.reasons, ensure_ascii=False),
                      json.dumps(r.tags, ensure_ascii=False), r.score, json.dumps(r.why, ensure_ascii=False, default=str),
-                     int(r.explore), status, existing["first_matched"] if existing else at, at))
+                     int(r.explore), json.dumps(r.serves), r.position, r.slot, status,
+                     existing["first_matched"] if existing else at, at))
                 count += 1
         return count
 
@@ -636,7 +620,8 @@ class Store:
             db.execute("DELETE FROM feed_items WHERE feed = ?", (feed,))
 
     _VIEW = ("SELECT items.*, fi.verdict AS fi_verdict, fi.reasons AS fi_reasons, fi.tags AS fi_tags, fi.score AS fi_score,"
-             " fi.why AS fi_why, fi.explore AS fi_explore, fi.status AS fi_status FROM feed_items fi"
+             " fi.why AS fi_why, fi.explore AS fi_explore, fi.serves AS fi_serves, fi.position AS fi_position,"
+             " fi.slot AS fi_slot, fi.status AS fi_status FROM feed_items fi"
              " JOIN items ON items.id = fi.item_id WHERE fi.feed = ?")
 
     def get_feed_item(self, feed: str, item_id: str, include_dropped: bool = False) -> Item | None:
@@ -650,7 +635,7 @@ class Store:
             return None
         r = rows[0]
         return FeedItemRow(r["item_id"], r["verdict"], json.loads(r["reasons"]), json.loads(r["tags"]), r["score"],
-                           json.loads(r["why"]), bool(r["explore"]))
+                           json.loads(r["why"]), bool(r["explore"]), json.loads(r["serves"]), r["position"], r["slot"])
 
     def active_feed_items(self, feed: str, today: date | None = None) -> list[Item]:
         """Every item the feed keeps that you have not dismissed and that has not expired: the pool the ranker re-scores."""
@@ -768,7 +753,8 @@ class Store:
         """The feed's ranked items: corpus facts plus this feed's verdict, tags, score, status."""
         where, args = self._view_where(q)
         order = {"deadline": "items.deadline IS NULL, items.deadline, fi.score DESC",
-                 "newest": "items.first_seen DESC, fi.score DESC"}.get(
+                 "newest": "items.first_seen DESC, fi.score DESC",
+                 "digest": "fi.position IS NULL, fi.position, fi.score DESC"}.get(
                      q.sort, "fi.score IS NULL, fi.score DESC, items.first_seen DESC")
         sql = f"{self._VIEW} AND {where} ORDER BY {order} LIMIT ? OFFSET ?"
         return [_row_to_view(r) for r in self._query(sql, [feed, *args, q.limit, q.offset])]
@@ -777,6 +763,44 @@ class Store:
         where, args = self._view_where(q)
         return self._query(f"SELECT count(*) FROM feed_items fi JOIN items ON items.id = fi.item_id"
                            f" WHERE fi.feed = ? AND {where}", [feed, *args])[0][0]
+
+    # -- digests ----------------------------------------------------------
+
+    def create_digest(self, scope: str, period: str, at: datetime | None = None) -> int:
+        """A new digest issue for `scope` (a feed or a profile) in `period`; the existing one if already made."""
+        with self._tx() as db:
+            db.execute("INSERT OR IGNORE INTO digests (scope, period, created) VALUES (?, ?, ?)",
+                       (scope, period, to_iso(at or utcnow())))
+            return db.execute("SELECT id FROM digests WHERE scope = ? AND period = ?", (scope, period)).fetchone()[0]
+
+    def digest(self, digest_id: int) -> dict[str, Any] | None:
+        rows = self._query("SELECT * FROM digests WHERE id = ?", (digest_id,))
+        return dict(rows[0]) if rows else None
+
+    def find_digest(self, scope: str, period: str) -> dict[str, Any] | None:
+        rows = self._query("SELECT * FROM digests WHERE scope = ? AND period = ?", (scope, period))
+        return dict(rows[0]) if rows else None
+
+    def mark_digest_done(self, digest_id: int, at: datetime | None = None) -> None:
+        with self._tx() as db:
+            db.execute("UPDATE digests SET done_at = coalesce(done_at, ?) WHERE id = ?", (to_iso(at or utcnow()), digest_id))
+
+    def log_impressions(self, digest_id: int, rows: Iterable[tuple[str, str, int, str | None, float | None, float | None]],
+                        at: datetime | None = None) -> None:
+        """What a digest shows: (feed, item, position, slot, propensity, score) each, logged once."""
+        when = to_iso(at or utcnow())
+        with self._tx() as db:
+            db.executemany("INSERT OR IGNORE INTO impressions (digest_id, feed, item_id, position, slot, propensity, score,"
+                           " shown_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", [(digest_id, *r, when) for r in rows])
+
+    def impressions(self, digest_id: int) -> list[dict[str, Any]]:
+        return [dict(r) for r in self._query("SELECT * FROM impressions WHERE digest_id = ? ORDER BY position", (digest_id,))]
+
+    def labelled_since(self, feed: str, item_id: str, since: str) -> str | None:
+        """The latest label of an item in a feed given at or after `since` (an ISO time), if any."""
+        rows = self._query("SELECT label FROM labels WHERE feed = ? AND item_id = ? AND at >= ? ORDER BY id DESC LIMIT 1",
+                           (feed, item_id, since))
+        return rows[0][0] if rows else None
 
     # -- vectors ----------------------------------------------------------
 
@@ -850,13 +874,29 @@ class Store:
 
 # -- helpers ----------------------------------------------------------------
 
-def _adopt_old_name(path: Path) -> None:
-    """Before the project was called scout its database was opp.db: take it over under the new name."""
-    old = path.with_name("opp.db")
-    if path.name == "scout.db" and not path.exists() and old.exists():
-        for suffix in ("", "-wal", "-shm"):
-            if Path(f"{old}{suffix}").exists():
-                Path(f"{old}{suffix}").rename(f"{path}{suffix}")
+def _rebuild(db: sqlite3.Connection) -> dict[str, Any]:
+    """Read what a pre-baseline database holds that cannot be re-derived, then drop every table."""
+    tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+    kept: dict[str, Any] = {}
+    if "labels" in tables:
+        cols = {r[1] for r in db.execute("PRAGMA table_info(labels)")}
+        feed = "feed" if "feed" in cols else "''"
+        kept["labels"] = db.execute(f"SELECT item_id, label, at, {feed} FROM labels ORDER BY id").fetchall()
+    if "meta" in tables:
+        kept["meta"] = db.execute("SELECT key, value FROM meta WHERE key NOT IN ('rev')").fetchall()
+    if "feeds" in tables:
+        kept["feeds"] = db.execute("SELECT name, token_hash, created FROM feeds WHERE token_hash IS NOT NULL").fetchall()
+    for (name,) in db.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"
+                              " AND name NOT LIKE 'items_fts_%'").fetchall():
+        db.execute(f'DROP TABLE IF EXISTS "{name}"')
+    return kept
+
+
+def _restore(db: sqlite3.Connection, kept: dict[str, Any]) -> None:
+    db.executemany("INSERT INTO labels (item_id, label, at, feed) VALUES (?, ?, ?, ?)", kept.get("labels", []))
+    db.executemany("INSERT INTO meta (key, value) VALUES (?, ?)", kept.get("meta", []))
+    db.executemany("INSERT INTO feeds (name, token_hash, created, updated) VALUES (?, ?, ?, ?)",
+                   [(n, t, c, c) for n, t, c in kept.get("feeds", [])])
 
 
 def fts_query(text: str) -> str:
@@ -875,8 +915,9 @@ def _row_to_view(row: sqlite3.Row) -> Item:
     d = dict(row)
     verdict, reasons = d.pop("fi_verdict"), json.loads(d.pop("fi_reasons"))
     feed_tags = json.loads(d.pop("fi_tags"))
-    d["score"], d["why"] = d.pop("fi_score"), d.pop("fi_why")
-    d["explore"], d["status"] = d.pop("fi_explore"), d.pop("fi_status")
+    d["score"], d["why"] = d.pop("fi_score"), json.loads(d.pop("fi_why") or "{}")
+    d["explore"], d["status"] = bool(d.pop("fi_explore")), d.pop("fi_status")
+    d["serves"], d["position"], d["slot"] = json.loads(d.pop("fi_serves")), d.pop("fi_position"), d.pop("fi_slot")
     item = _row_to_item_dict(d)
     item.tags = list(dict.fromkeys([*item.tags, *feed_tags]))
     if verdict and verdict != DROPPED:
@@ -909,7 +950,6 @@ def _item_to_row(item: Item) -> dict[str, Any]:
     for c in _JSON_COLUMNS:
         row[c] = json.dumps(row[c], ensure_ascii=False, default=str)
     row["remote"] = None if item.remote is None else int(item.remote)
-    row["explore"] = int(item.explore)
     row["simhash"] = None if item.simhash is None else f"{item.simhash:016x}"
     return row
 
@@ -922,7 +962,6 @@ def _row_to_item_dict(d: dict[str, Any]) -> Item:
     for c in _JSON_COLUMNS:
         d[c] = json.loads(d[c]) if d[c] else ({} if c in ("eligibility", "why") else [])
     d["remote"] = None if d["remote"] is None else bool(d["remote"])
-    d["explore"] = bool(d["explore"])
     d["simhash"] = None if d["simhash"] is None else int(d["simhash"], 16)
     d["deadline"] = parse_date(d["deadline"])
     d["starts"] = parse_date(d["starts"])

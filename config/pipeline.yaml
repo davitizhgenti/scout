@@ -64,9 +64,10 @@ stages:
       AL, BA, ME, MK, RS, XK,
       GE, MD, UA]
     allow_remote: true
+  - use: goals                     # per feed: which of the profile's goals each item serves
   - use: rank
-    model: auto                    # rules until a learned model is promoted
-    explore: 3
+    model: auto                    # rules until the learned heads are promoted
+  - use: rerank                    # per feed: diversity, goal balance, stretch and exploration places
 
 formats: [atom, ics]
 

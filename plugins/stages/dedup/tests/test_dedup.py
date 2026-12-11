@@ -60,13 +60,10 @@ def test_simhash_match_across_urls_prefers_official_fields(dedup, ctx):
 
 def test_matches_items_already_in_the_store(dedup, ctx, store):
     existing = seen(make_item("Jane Street Estimathon", url="https://js.com/e", org="Jane Street"))
-    existing.status = "saved"
     store.save_items([existing])
-    store.add_label(existing.id, "saved")
     incoming = seen(make_item("Jane Street Estimathon", url="https://agg.com/e", source="rss:x", org="Jane Street"))
     out = dedup.run([incoming], ctx)
     assert [i.id for i in out] == [existing.id]
-    assert out[0].status == "saved"
 
 
 def test_distinct_items_are_kept(dedup, ctx):

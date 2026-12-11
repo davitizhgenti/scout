@@ -32,9 +32,9 @@ def store(tmp_path: Path) -> Store:
 
 @pytest.fixture
 def make_ctx(store: Store, web: FakeWeb, tmp_path: Path) -> Callable[..., Context]:
-    def build(profile: str = "", base: Path | None = None) -> Context:
+    def build(profile: str = "", base: Path | None = None, feed=None) -> Context:
         return Context(http=make_http(web), store=store, device="cpu", log=logging.getLogger("test"),
-                       base=base or tmp_path, data_dir=tmp_path / "data", profile=profile)
+                       base=base or tmp_path, data_dir=tmp_path / "data", profile=profile, feed=feed)
     return build
 
 

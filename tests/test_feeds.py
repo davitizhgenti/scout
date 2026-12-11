@@ -225,7 +225,7 @@ class TestTheShippedSetup:
         assert {f.name for f in feeds} >= {"quant-internships", "study-abroad"}
         for feed in feeds:
             stages, fingerprint = pipeline.feed_plan(feed)
-            assert [s.use for s, _ in stages] == ["match", "eligibility", "rank"], feed.name
+            assert [s.use for s, _ in stages] == ["match", "eligibility", "goals", "rank", "rerank"], feed.name
 
     def test_the_profile_carries_the_personal_facts_not_the_pipeline(self, shipped):
         config, pipeline, feeds = shipped

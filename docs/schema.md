@@ -25,6 +25,9 @@ What `/corpus/items` and `/feeds/{feed}/items` return for every opportunity, wha
 | score | number \| null | 0-1 ranking score; null before ranking |
 | why | object | score components, matched terms and every ranking feature |
 | explore | boolean | an uncertain pick reserved so your labels teach the ranker something new |
+| serves | list[string] |  |
+| position | integer \| null |  |
+| slot | string \| null |  |
 | status | string | new \| saved \| applied \| dismissed, set by labelling |
 | first_seen | date-time \| null | when the engine first saw it (UTC) |
 | last_seen | date-time \| null | when a source last reported it (UTC) |
@@ -52,6 +55,27 @@ What `/corpus/items` and `/feeds/{feed}/items` return for every opportunity, wha
 | saved |  |
 | applied |  |
 | dismissed |  |
+| interview |  |
+| accepted |  |
+| won |  |
+| rejected |  |
+
+## Outcomes
+
+| Value | Meaning |
+|---|---|
+| interview | you were invited to interview (sets status) |
+| accepted | you got it: offer or admission (sets status) |
+| won | you won it (sets status) |
+| rejected | you applied and it did not work out (sets status) |
+
+## Slots
+
+| Value | Meaning |
+|---|---|
+| core | one of the best matches for your goals |
+| stretch | outside your goals, worth a look: an adjacent field or a bigger reach |
+| explore | an uncertain pick the ranker is testing, to learn what you like |
 
 ## Levels
 
@@ -73,6 +97,10 @@ What `/corpus/items` and `/feeds/{feed}/items` return for every opportunity, wha
 | saved | keep for later (sets status) |
 | applied | you applied (sets status) |
 | dismissed | hide it (sets status) |
+| interview | you were invited to interview (sets status) |
+| accepted | you got it: offer or admission (sets status) |
+| won | you won it (sets status) |
+| rejected | you applied and it did not work out (sets status) |
 | new | put it back as if untouched (undo; sets status) |
 
 ## Verdicts
@@ -154,9 +182,11 @@ Processing steps in `plugins/stages/`; they share Item fields, never code.
 | [eligibility](reference/stages/eligibility.md) | Eligibility | deadline, source, title, level, eligibility, country, remote, kind, tags | tags, eligibility |
 | [embed](reference/stages/embed.md) | Embed (ML) | id, title, org, description | - |
 | [extract](reference/stages/extract.md) | Extract dates, levels and eligibility | title, description, deadline, starts, level, eligibility | deadline, starts, level, eligibility |
+| [goals](reference/stages/goals.md) | Goals served | kind, topics, title, org, description | serves |
 | [match](reference/stages/match.md) | Match interests | title, org, description, kind, source, topics | - |
 | [normalize](reference/stages/normalize.md) | Normalize | url, title, description, org, kind, deadline, starts, level, tags, location, country, remote, sightings | id, url, title, description, org, kind, deadline, starts, level, tags, location, country, remote, eligibility, sightings |
 | [rank](reference/stages/rank.md) | Rank | id, title, org, description, kind, deadline, country, remote, source, sightings, tags, status, eligibility | score, why, explore |
+| [rerank](reference/stages/rerank.md) | Compose the list | score, serves, org, source, kind, topics, status, title | position, slot, explore, why |
 | [topics](reference/stages/topics.md) | Topics | title, org, description, tags, topics | topics |
 
 ## Formats

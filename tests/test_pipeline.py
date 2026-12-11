@@ -159,25 +159,6 @@ class TestEachSourceHasItsOwnDatabase:
         db = store.source_db("greenhouse")
         assert db.count() == 2 and db._query("SELECT board FROM records")[0][0] == "janestreet"   # its own columns
 
-    def test_a_shared_raw_log_from_before_is_split_by_source(self, tmp_path, fake_sources):
-        import sqlite3
-        from scout.core.store import MIGRATIONS
-        path = tmp_path / "data" / "scout.db"
-        path.parent.mkdir(parents=True)
-        db = sqlite3.connect(path)                                 # a database from before per-source files
-        for script in MIGRATIONS:
-            db.executescript(script)
-        db.execute(f"PRAGMA user_version = {len(MIGRATIONS)}")
-        db.execute("INSERT INTO raw (source, feed, schema_version, fetched_at, seen_at, hash, payload, processed)"
-                   " VALUES ('recurring', 'recurring', 1, '2026-01-01T00:00:00Z', '2026-01-02T00:00:00Z', 'h1', ?, 0)",
-                   ('{"title": "Old programme", "kind": "scholarship"}',))
-        db.commit(); db.close()
-        store = Store(path)
-        pipeline = Pipeline(Config.load(write_project(tmp_path), data_dir=tmp_path / "data"), store,
-                            http=make_http(fake_sources), device="cpu")
-        assert store.legacy_raw() == [] and store.source_db("recurring").count() == 1
-        assert pipeline.process() == 1 and store.count_items() == 1
-
     def test_an_unplugged_source_leaves_the_rest_working(self, tmp_path, fake_sources, store):
         config = Config.load(write_project(tmp_path), data_dir=tmp_path / "data")
         Pipeline(config, store, http=make_http(fake_sources), device="cpu").collect("greenhouse")
@@ -186,19 +167,3 @@ class TestEachSourceHasItsOwnDatabase:
         pipeline.collect("recurring")
         assert pipeline.process() > 0
         assert {i.source.split(":")[0] for i in store.all_items()} == {"recurring"}
-
-
-class TestTheRenameFromOpp:
-    def test_old_environment_names_still_work(self, tmp_path, monkeypatch, caplog):
-        monkeypatch.setenv("OPP_CONTACT", "old@example.org")
-        monkeypatch.delenv("SCOUT_CONTACT", raising=False)
-        assert load(tmp_path, PIPELINE_YAML.replace("contact: test@example.com\n", "")).contact == "old@example.org"
-        assert "OPP_CONTACT is the old name" in caplog.text
-        monkeypatch.setenv("SCOUT_CONTACT", "new@example.org")
-        assert load(tmp_path, PIPELINE_YAML.replace("contact: test@example.com\n", "")).contact == "new@example.org"
-
-    def test_an_opp_database_is_taken_over_as_scout_db(self, tmp_path):
-        old = Store(tmp_path / "opp.db")
-        old.set_meta("k", 1)
-        old.close()
-        assert Store(tmp_path / "scout.db").get_meta("k") == 1 and not (tmp_path / "opp.db").exists()

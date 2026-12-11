@@ -1,5 +1,6 @@
-"""The regression oracle: today's single-person setup, expressed as one profile plus one feed, must produce
-exactly the feed recorded in tests/golden/single_feed.json (verdicts, reasons, scores, order)."""
+"""The regression oracle: the shipped profile plus one broad feed over recorded sources must produce exactly the feed
+recorded in tests/golden/single_feed.json: verdicts, reasons, goals served, scores, and the composed order with its
+slots. Regenerate it (REGENERATE_GOLDEN=1) only for an intended change, and read the diff."""
 
 import json
 import os
@@ -58,15 +59,17 @@ def view(store, feed="everything"):
                        "reasons": i.eligibility.get("reasons", [])} for i in items])
 
 
-def test_one_feed_reproduces_the_single_person_engine(built):
+def test_one_feed_reproduces_the_recorded_feed(built):
     _, store = built
+    if os.environ.get("REGENERATE_GOLDEN"):
+        GOLDEN.write_text(json.dumps(view(store), indent=1, ensure_ascii=False, sort_keys=True) + "\n")
     assert view(store) == json.loads(GOLDEN.read_text())
 
 
 def test_the_corpus_carries_no_personal_state(built):
     _, store = built
-    rows = store._query("SELECT count(*) FROM items WHERE score IS NOT NULL")
-    assert rows[0][0] == 0
+    columns = {c[1] for c in store._query("PRAGMA table_info(items)")}
+    assert not columns & {"score", "why", "explore", "status", "serves", "position", "slot"}
     assert all("verdict" not in i.eligibility for i in store.items_since(0))
 
 

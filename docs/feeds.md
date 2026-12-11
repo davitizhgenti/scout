@@ -38,12 +38,26 @@ off. [Defining your interests](interests.md) is the full guide; [The web page](p
 
 ## A profile
 
-A profile gives the **eligibility** stage its facts about a person. It holds exactly the stage's parameters (see
-[Eligibility](eligibility.md)); anything else is rejected.
+A profile describes one person: what they are working towards (**goals**), how they want suggestions delivered
+(**digest**), and the facts the **eligibility** stage judges them by (see [Eligibility](eligibility.md)). Anything else is
+rejected. Keep your real profile in `personal/profiles/` (gitignored); it replaces the shared file of the same name.
 
 ```yaml
-# config/profiles/me.yaml
+# personal/profiles/me.yaml
 title: Georgian citizen studying in Bulgaria
+goals:
+  - id: quant-internship
+    title: A quant trading internship for summer 2027
+    kinds: [internship, competition]
+    topics: [finance.quant]
+    keywords: [market making]
+    weight: 2                  # twice the share of the digest of a weight-1 goal
+    target_date: 2027-06-01
+  - id: funded-masters
+    title: A fully funded master's abroad from autumn 2028
+    kinds: [scholarship, summer_school, research, exchange]
+    target_date: 2028-09-01
+digest: {size: 12, cadence: weekly, stretch: 1, explore: 2}
 eligibility:
   citizenship: GE
   study_country: BG
@@ -53,7 +67,19 @@ eligibility:
   exchanges: [erasmus, isep, bilateral]
 ```
 
-A feed **without** a profile skips eligibility: it shows what matches its interests with no verdict.
+### Goals
+
+An item **serves** a goal when it is of one of the goal's `kinds` (any, if none are listed) and is about one of its
+`topics` or names one of its `keywords`; a goal with neither is served by every item of its kinds. Each digest is
+balanced across your goals by `weight`, and a few places go to items serving none of them (stretch). See
+[Ranking](ranking.md).
+
+### Digest
+
+`size` suggestions per issue, a new issue each `cadence` (daily, twice_weekly or weekly), of which `stretch` places go to
+items outside your goals and `explore` places to picks the ranker is testing.
+
+A feed **without** a profile skips eligibility and has no goals: it shows what matches its interests with no verdict.
 
 ## A feed
 

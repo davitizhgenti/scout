@@ -90,13 +90,15 @@ stages:
     work_countries: [GE]
     drop_no_sponsorship: false
     exchanges: [erasmus, isep, bilateral]
+  - use: goals
   - use: rank
-    explore: 3
+  - use: rerank
 ```
 
 Removing a stage line removes the stage completely. Parameters: [normalize](reference/stages/normalize.md),
 [embed](reference/stages/embed.md), [dedup](reference/stages/dedup.md), [extract](reference/stages/extract.md),
-[classify](reference/stages/classify.md), [eligibility](reference/stages/eligibility.md), [rank](reference/stages/rank.md).
+[classify](reference/stages/classify.md), [eligibility](reference/stages/eligibility.md), [goals](reference/stages/goals.md),
+[rank](reference/stages/rank.md), [rerank](reference/stages/rerank.md).
 The eligibility profile is explained in [Eligibility](eligibility.md).
 
 !!! note "Country codes"

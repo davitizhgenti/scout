@@ -16,15 +16,16 @@ import json
 import re
 import secrets
 from dataclasses import dataclass, field, replace
+from datetime import date
 from pathlib import Path
 from typing import Any, Literal
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from scout.core.domains import DomainTree, covers
 from scout.core.item import KINDS
-from scout.core.plugin import FeedContext
+from scout.core.plugin import DigestSpec, FeedContext, GoalSpec
 
 NAME = re.compile(r"^[a-z][a-z0-9_-]*$")
 TIERS = ("A", "B", "C", "negative")
@@ -57,13 +58,67 @@ class SourceFilter(BaseModel):
     exclude: list[str] = Field([], description="Never these configured sources")
 
 
+class Goal(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: str = Field(description="A short name: lowercase letters, digits, - and _")
+    title: str = Field("", description="The goal in your own words")
+    kinds: list[str] = Field([], description="Kinds of opportunity that serve it; empty = any")
+    topics: list[str] = Field([], description="Topic ids from config/domains.yaml that serve it")
+    keywords: list[str] = Field([], description="Words that mark an opportunity as serving it")
+    weight: float = Field(1.0, gt=0, description="How much it matters next to your other goals: its share of each digest")
+    target_date: date | None = Field(None, description="When you want to have reached it; plans work back from it")
+    playbook: str | None = Field(None, description="The playbook (config/playbooks) that plans it")
+
+    @field_validator("id")
+    @classmethod
+    def _name(cls, v: str) -> str:
+        if not NAME.match(v):
+            raise ValueError("lowercase letters, digits, - and _, starting with a letter")
+        return v
+
+    @field_validator("kinds")
+    @classmethod
+    def _kinds(cls, v: list[str]) -> list[str]:
+        unknown = sorted(set(v) - set(KINDS))
+        if unknown:
+            raise ValueError(f"unknown kinds {unknown}; use {', '.join(KINDS)}")
+        return v
+
+    def spec(self) -> GoalSpec:
+        return GoalSpec(self.id, self.title or self.id, tuple(self.kinds), tuple(self.topics), tuple(self.keywords),
+                        self.weight, self.target_date, self.playbook)
+
+
+class DigestPrefs(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    size: int = Field(12, ge=1, le=50, description="Opportunities per digest")
+    cadence: Literal["daily", "twice_weekly", "weekly"] = Field("weekly", description="How often a new digest starts")
+    stretch: int = Field(1, ge=0, description="Places for opportunities outside your goals: adjacent fields and bigger reaches")
+    explore: int = Field(2, ge=0, description="Places for picks the ranker is testing, so it learns what you like")
+
+    def spec(self) -> DigestSpec:
+        return DigestSpec(self.size, self.cadence, self.stretch, self.explore)
+
+
 class ProfileDefinition(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     title: str = Field("", description="Who this profile describes")
     description: str = ""
+    goals: list[Goal] = Field([], description="What you are working towards; each digest is balanced across them by weight")
+    digest: DigestPrefs = Field(default_factory=DigestPrefs, description="How suggestions are delivered")
     eligibility: dict[str, Any] = Field({}, description="Parameters of the eligibility stage: citizenship, study_country, year_of_study, work_countries ...")
     stages: dict[str, dict[str, Any]] = Field({}, description="Parameters for any other feed stage, by stage name")
+
+    @field_validator("goals")
+    @classmethod
+    def _unique(cls, v: list[Goal]) -> list[Goal]:
+        ids = [g.id for g in v]
+        if len(ids) != len(set(ids)):
+            raise ValueError(f"goal ids must be unique: {sorted({i for i in ids if ids.count(i) > 1})}")
+        return v
 
 
 class FeedDefinition(BaseModel):
@@ -76,7 +131,7 @@ class FeedDefinition(BaseModel):
     kinds: list[str] = Field([], description="Only these kinds (job, internship, competition, scholarship, exchange, summer_school, research, event); empty = any")
     sources: SourceFilter = Field(default_factory=SourceFilter, description="Which sources it reads from; empty = all")
     eligibility: dict[str, Any] = Field({}, description="Overrides for the profile's eligibility parameters, for this feed only")
-    ranking: dict[str, Any] = Field({}, description="Parameters of the rank stage: explore, weights, min_labels ...")
+    ranking: dict[str, Any] = Field({}, description="Parameters of the rank stage: weights, value_weights, min_labels ...")
     matching: dict[str, Any] = Field({}, description="Parameters of the match stage: similarity threshold, whether to require a topic hit")
     stages: dict[str, dict[str, Any]] = Field({}, description="Parameters for any other feed stage, by stage name")
 
@@ -115,7 +170,9 @@ class ResolvedFeed:
         return FeedContext(
             name=self.name, title=self.title, description=self.description, topics=tuple(i.topics),
             keywords={t: tuple(i.keywords.get(t, [])) for t in TIERS if i.keywords.get(t)}, orgs=tuple(i.orgs),
-            kinds=tuple(self.definition.kinds), source_names=self.allowed_sources, has_profile=self.profile is not None)
+            kinds=tuple(self.definition.kinds), source_names=self.allowed_sources, has_profile=self.profile is not None,
+            goals=tuple(g.spec() for g in self.profile.goals) if self.profile else (),
+            digest=self.profile.digest.spec() if self.profile else DigestSpec())
 
     def fingerprint(self, effective_stage_params: dict[str, dict[str, Any]]) -> str:
         """A hash of everything that decides what this feed shows. When it changes, the feed is reprocessed."""
@@ -237,7 +294,9 @@ def _resolve(name: str, d: FeedDefinition, profiles: dict[str, ProfileDefinition
     if unknown_kinds:
         raise FeedError(f"unknown kinds {sorted(unknown_kinds)}; use {', '.join(KINDS)}")
     if tree is not None:
-        unknown = [t for t in [*d.interests.topics, *d.sources.domains] if not any(covers(t, k) for k in tree.topics)]
+        goal_topics = [t for g in (profiles[d.profile].goals if d.profile else []) for t in g.topics]
+        unknown = [t for t in [*d.interests.topics, *d.sources.domains, *goal_topics]
+                   if not any(covers(t, k) for k in tree.topics)]
         if unknown:
             raise FeedError(f"unknown topics {unknown}; `scout domains` lists them")
     configured = set(source_domains)
