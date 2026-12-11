@@ -1,33 +1,33 @@
 # The page
 
-Three screens, made to be opened, answered and closed: **Digest**, **Paths** and **Profile**. They are plain HTML from the server
-(`scout serve`), with [htmx](https://htmx.org) for the buttons; they work on a phone or a laptop and can be installed as
-an app (on a phone, Share → Add to Home Screen; on a laptop, the install button in the address bar).
+Three screens: **Suggestions**, **Paths** and **Profile**. They are plain HTML from the server (`scout serve`), with
+[htmx](https://htmx.org) for the buttons, one stylesheet and a small script. One design adapts to every device (a phone, a
+tablet, a desktop) and installs as an app (phone: Share → Add to Home Screen; desktop: the install button in the address
+bar). The rules it is built to are in [Design](design.md).
 
-## Digest
+## Suggestions
 
-The suggestions of this period (a day, half a week or a week, as your profile says), usually twelve. Each card shows the
-organisation, the kind and where, then one line saying why it is there:
+A live table of what Scout thinks is worth your time, best first for your goals, kept current while it runs: new rows are
+announced ("3 new since you opened this. Show"), never inserted under your cursor. It is a table because the job is choosing
+under deadlines, not browsing.
 
-> **Quantitative Trader Intern**
-> IMC · internship · NL
-> For A quant trading internship for summer 2027 · needs a visa or permit · 12 days left · mentions 'market making'
-> [Save] [Applied] [Good pick] [Not for me]
+- **Columns:** the suggestion (and its organisation), kind, the goal it serves, whether you can apply, when it closes, its score.
+- **Filters:** search, open / saved / applied / interview / hidden, kind, goal, can I apply, closes within, and the order
+  (best for you, score, deadline, newest).
+- **A row opens its detail:** the one-line reason it is here, the eligibility reasons, the description, where it was found, and
+  the buttons: *Save*, *Applied*, *Good pick*, *Not for me* (and for what you are tracking, *Interview*, *Got it*, *Won*,
+  *Rejected*). Every answer can be undone.
+- **It ends.** Fifty rows at a time ("Show 50 more"); below a score floor the list says *You are caught up* and offers *Show
+  everything*. A row marked **stretch** is outside your goals on purpose; one marked **exploring** is a pick the ranker is testing.
+- **Keys** (an extra, never required): `j` `k` move, `s` save, `a` applied, `x` not for me, `u` undo, `Enter` opens the
+  posting, `/` searches, `?` lists them.
 
-- **Save** keeps it; Scout reminds you before its deadline (see [notifiers](configuration.md#notifiers)).
-- **Applied** is what Scout learns from most.
-- **Good pick** and **Not for me** teach the ranker; *Not for me* hides the item.
-- Every answer can be undone.
+How the page adapts: wide (1100px and up) shows the list and the detail side by side; medium slides the detail over the list;
+narrow turns each row into two lines and the detail into its own view with a *List* button. Tap targets are 44px, nothing
+needs hover, nothing scrolls sideways.
 
-A card marked **stretch** is outside your goals on purpose (an adjacent field or a bigger reach); one marked **exploring**
-is a pick the ranker is testing. When every card has an answer, the digest says **Done** and shows nothing else until the
-next period. *I have seen enough* finishes it early; the cards you skipped count as passed over.
-
-**Tracking**, folded under the digest, lists what you saved or applied to, with buttons for what came of it: *Interview*,
-*Got it*, *Won*, *Rejected*. Outcomes teach the ranker the most.
-
-Once a month the digest asks one question: did Scout help you make progress? The answers are kept as a plain record of
-whether it is worth your time.
+What the page shows is logged (once per item per half day) as what you were shown; items you never answered teach the ranker
+as a quiet no. Once a month a banner asks one question: did Scout help you make progress?
 
 ## Paths
 
@@ -41,8 +41,8 @@ path is replanned around it and the screen says why. See [Paths](plans.md).
   suggestion (lower is better), and saved items whose deadline passed. Then, per goal, your weight next to the share of what
   you actually saved or applied to.
 - **Goals**: add, change or remove them: a short name, your words, the kinds of opportunity that serve it, topics and
-  words, a weight and a date. Each digest is balanced across them by weight.
-- **Delivery**: how many suggestions per digest, how often, and how many stretch and exploration places.
+  words, a weight and a date. The list is balanced across them by weight.
+- **Delivery**: how many featured places the list has, how often the API's digest starts, and how many stretch and exploration places.
 
 Changes are checked like `scout check` checks a file, then saved to `personal/profiles/<name>.yaml` (gitignored); the
 worker picks them up within a minute. Comments in that file are not kept when the page saves it. Feeds themselves are

@@ -31,7 +31,7 @@
 
 <section>
   <h2>Goals</h2>
-  <p class="quiet">Each digest is balanced across these by weight. A goal is served by opportunities of its kinds that
+  <p class="quiet">The list is balanced across these by weight. A goal is served by opportunities of its kinds that
   are about its topics or name its words.</p>
   {% for g in goals %}
   <details class="goal">
@@ -51,8 +51,8 @@
 <section>
   <h2>Delivery</h2>
   <form class="grid" hx-post="/ui/profile/{{ profile }}/digest">
-    <label>Suggestions per digest <input type="number" name="size" min="1" max="50" value="{{ definition.digest.size }}"></label>
-    <label>A new digest
+    <label>Featured places <input type="number" name="size" min="1" max="50" value="{{ definition.digest.size }}"></label>
+    <label>The API digest starts
       <select name="cadence">{% for c, t in [("daily", "every day"), ("twice_weekly", "twice a week"), ("weekly", "every week")] %}
         <option value="{{ c }}" {% if definition.digest.cadence == c %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></label>
     <label>Stretch places <input type="number" name="stretch" min="0" max="10" value="{{ definition.digest.stretch }}"></label>

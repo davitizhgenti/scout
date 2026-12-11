@@ -1,0 +1,9 @@
+<tr class="row{% if item.status != 'new' %} answered{% endif %}" id="row-{{ feed }}-{{ item.id }}" tabindex="0" data-feed="{{ feed }}" data-item="{{ item.id }}"
+    hx-get="/suggestions/{{ feed }}/{{ item.id }}" hx-target="#detail" hx-swap="innerHTML" hx-trigger="click">
+  <td class="title"><span class="name">{{ item.title }}</span><span class="sub">{{ item.org or "" }}{% if item.country %}{{ " · " if item.org }}{{ item.country }}{% endif %}{% if item.slot == "stretch" %} · stretch{% elif item.slot == "explore" %} · exploring{% endif %}{% if item.status != 'new' %} · {{ item.status }}{% endif %}</span></td>
+  <td class="kind">{{ (item.kind or "").replace("_", " ") }}</td>
+  <td class="goal">{% for g in item.serves %}{{ titles.get(g, g) }}{% if not loop.last %}, {% endif %}{% endfor %}</td>
+  <td class="verdict v-{{ item.eligibility.get('verdict') or 'none' }}">{{ {"eligible": "yes", "check_eligibility": "check first", "needs_visa": "needs a visa"}.get(item.eligibility.get('verdict'), "") }}</td>
+  <td class="num">{% if item.deadline %}{{ item.deadline.strftime("%-d %b") }}{% endif %}</td>
+  <td class="num">{% if item.score is not none %}{{ "%.2f"|format(item.score) }}{% endif %}</td>
+</tr>

@@ -12,6 +12,7 @@ which, with no CORS, stops other sites from posting on your behalf. Profiles are
 from __future__ import annotations
 
 import json
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
@@ -21,14 +22,12 @@ from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Resp
 from fastapi.templating import Jinja2Templates
 from pydantic import ValidationError
 
-from scout.core import digest as digestlib
-from scout.core import metrics, plans
+from scout.core import metrics, plans, stream
 from scout.core.pipeline import PluginSpec, instantiate
 from scout.core.feeds import FeedSet, Personal, ProfileDefinition
-from scout.core.item import KINDS, Item
-from scout.core.plugin import DigestSpec
+from scout.core.item import KINDS, parse_datetime, to_iso, utcnow
 from scout.core.preview import DraftError, validate
-from scout.core.store import FeedQuery, Store
+from scout.core.store import Store
 from scout.web.why import why_line
 
 HERE = Path(__file__).resolve().parent
@@ -84,64 +83,90 @@ def router(access, store: Store, config) -> APIRouter:
     def goal_titles(feeds: FeedSet, profile: str | None) -> dict[str, str]:
         return {g.id: g.title or g.id for g in feeds.profiles[profile].goals} if profile else {}
 
-    def card(request: Request, feed: str, item: Item, titles: dict[str, str], label: str | None,
-             tracking: bool) -> HTMLResponse:
-        return render(request, "_card.html", feed=feed, item=item, why=why_line(item, titles), label=label,
-                      actions=OUTCOME_LABELS if tracking else DIGEST_LABELS, tracking=tracking)
+    # -- the suggestions list ---------------------------------------------------------------------
 
-    # -- pages --------------------------------------------------------------------------------------
+    def context(feeds: FeedSet, profile: str | None) -> dict[str, Any]:
+        goals = feeds.profiles[profile].goals if profile else []
+        return {"titles": {g.id: g.title or g.id for g in goals}, "goals": goals, "kinds": KINDS}
 
-    @r.get("/")
+    def row_context(request: Request, profile: str | None, names: list[str], filters: stream.Filters, offset: int,
+                    now: datetime) -> dict[str, Any]:
+        found = stream.page(store, names, filters, offset)
+        stream.log_shown(store, found.rows, now)
+        titles = context(access.feeds, profile)["titles"]
+        return {"rows": found.rows, "more": found.more, "floor_hid": found.floor_hid, "offset": offset,
+                "next": offset + stream.PAGE, "filters": filters, "titles": titles, "first": offset == 0,
+                "since": to_iso(now), "profile": profile}
+
+    @r.get("/", include_in_schema=False)
+    @r.get("/digest", include_in_schema=False)
     def home() -> RedirectResponse:
-        return RedirectResponse("/digest", status_code=303)
+        return RedirectResponse("/suggestions", status_code=303)
 
     @r.get("/login")
     def login(token: str = "") -> Response:
         found = access.tokens.resolve(token)
         if found is None or found.kind != "admin":
             raise HTTPException(401, "that is not the operator token (`scout feed token --admin`)")
-        response = RedirectResponse("/digest", status_code=303)
+        response = RedirectResponse("/suggestions", status_code=303)
         response.set_cookie(COOKIE, token, httponly=True, samesite="strict", max_age=400 * 86400,
                             secure=False, path="/")
         return response
 
-    @r.get("/digest", response_class=HTMLResponse)
-    def digest_page(request: Request, profile: str | None = None) -> HTMLResponse:
+    @r.get("/suggestions", response_class=HTMLResponse)
+    def suggestions_page(request: Request, profile: str | None = None) -> HTMLResponse:
         if not allowed(request):
             return render(request, "login.html")
         feeds = access.feeds
         name, names = person(feeds, profile)
-        spec = feeds.profiles[name].digest.spec() if name else DigestSpec()
-        issue = digestlib.issue(store, f"profile:{name}" if name else "all", names, spec)
-        titles = goal_titles(feeds, name)
-        tracking = [(f, i) for f in names for status in TRACKED
-                    for i in store.feed_view(f, FeedQuery(status=status, sort="deadline", limit=50))]
-        seen: set[str] = set()
-        tracking = [(f, i) for f, i in tracking if not (i.id in seen or seen.add(i.id))]
-        return render(request, "digest.html", profile=name, issue=issue, titles=titles, why=why_line,
-                      tracking=tracking, labels=DIGEST_LABELS, outcomes=OUTCOME_LABELS,
-                      checkin=metrics.checkin_due(store, f"profile:{name}") if name else False, question=CHECKIN)
+        filters = stream.Filters.from_query(request.query_params)
+        rows = row_context(request, name, names, filters, 0, utcnow())
+        return render(request, "suggestions.html", status_filters=stream.STATUS_FILTERS, sorts=stream.SORTS,
+                      checkin=metrics.checkin_due(store, f"profile:{name}") if name else False,
+                      question=CHECKIN, **{**context(feeds, name), **rows})
 
-    @r.post("/ui/label/{feed}/{item_id}/{label}")
-    def label(request: Request, feed: str, item_id: str, label: str, tracking: bool = False) -> HTMLResponse:
-        guard(request, change=True)
+    @r.get("/suggestions/rows", response_class=HTMLResponse)
+    def suggestion_rows(request: Request, offset: int = 0, profile: str | None = None) -> HTMLResponse:
+        guard(request)
+        name, names = person(access.feeds, profile)
+        filters = stream.Filters.from_query(request.query_params)
+        return render(request, "_rows.html", **row_context(request, name, names, filters, max(offset, 0), utcnow()))
+
+    @r.get("/suggestions/new", response_class=HTMLResponse)
+    def suggestions_new(request: Request, since: str, profile: str | None = None) -> HTMLResponse:
+        guard(request)
+        name, names = person(access.feeds, profile)
+        when = parse_datetime(since) or utcnow()
+        return render(request, "_fresh.html", count=store.count_new_since(names, when), since=since, profile=name)
+
+    @r.get("/suggestions/{feed}/{item_id}", response_class=HTMLResponse)
+    def suggestion_detail(request: Request, feed: str, item_id: str) -> HTMLResponse:
+        guard(request)
+        return render(request, "_detail.html", **detail(feed, item_id))
+
+    def detail(feed: str, item_id: str) -> dict[str, Any]:
         feeds = access.feeds
         resolved = feeds.get(feed)
-        if resolved is None or store.get_feed_item(feed, item_id) is None:
+        item = store.get_feed_item(feed, item_id) if resolved else None
+        if item is None:
+            raise HTTPException(404, "no such item in that feed")
+        titles = context(feeds, resolved.profile_name)["titles"]
+        return {"feed": feed, "item": item, "why": why_line(item, titles), "labels": DIGEST_LABELS,
+                "outcomes": OUTCOME_LABELS, "tracked": item.status in TRACKED,
+                "sources": store.sources_for([item.id]).get(item.id, [item.source]), "titles": titles,
+                "text": (item.description or "").strip()[:1500]}
+
+    @r.post("/ui/label/{feed}/{item_id}/{label}")
+    def label(request: Request, feed: str, item_id: str, label: str) -> HTMLResponse:
+        guard(request, change=True)
+        if store.get_feed_item(feed, item_id) is None:
             raise HTTPException(404, "no such item in that feed")
         try:
             store.add_label(item_id, label, feed=feed)
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from None
-        item = store.get_feed_item(feed, item_id)
-        shown = None if label == "new" else label
-        return card(request, feed, item, goal_titles(feeds, resolved.profile_name), shown, tracking)
-
-    @r.post("/ui/digest/{digest_id}/done")
-    def done(request: Request, digest_id: int) -> Response:
-        guard(request, change=True)
-        store.mark_digest_done(digest_id)
-        return Response(headers={"HX-Redirect": "/digest"})
+        d = detail(feed, item_id)
+        return render(request, "_label_result.html", **d)
 
     @r.post("/ui/checkin")
     def checkin(request: Request, profile: str = Form(), answer: str = Form()) -> HTMLResponse:

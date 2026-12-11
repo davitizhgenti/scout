@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Suggestions · Scout{% endblock %}
+{% block main %}
+<div class="shell" id="shell">
+  <section class="list" aria-label="Suggestions">
+    {% if checkin and profile %}
+    <form class="note" hx-post="/ui/checkin" hx-swap="outerHTML">
+      <input type="hidden" name="profile" value="{{ profile }}">
+      <span>{{ question }}</span>
+      <button name="answer" value="yes">Yes</button>
+      <button name="answer" value="somewhat">Somewhat</button>
+      <button name="answer" value="no">No</button>
+    </form>
+    {% endif %}
+    <details class="filter-wrap" id="filter-wrap">
+      <summary>Filters</summary>
+      <form id="filters" class="filters" hx-get="/suggestions/rows" hx-target="#rows" hx-swap="innerHTML"
+            hx-trigger="change, input delay:300ms from:#q" hx-push-url="false">
+        {% if profile %}<input type="hidden" name="profile" value="{{ profile }}">{% endif %}
+        <label class="wide-field">Search <input id="q" name="q" type="search" value="{{ filters.q }}" placeholder="title, organisation, words" autocomplete="off"></label>
+        <label>Show
+          <select name="status">{% for value, text in status_filters.items() %}<option value="{{ value }}" {% if filters.status == value %}selected{% endif %}>{{ text }}</option>{% endfor %}</select></label>
+        <label>Kind
+          <select name="kind"><option value="">any</option>{% for k in kinds %}<option value="{{ k }}" {% if filters.kind == k %}selected{% endif %}>{{ k.replace("_", " ") }}</option>{% endfor %}</select></label>
+        {% if goals %}<label>Goal
+          <select name="goal"><option value="">any</option>{% for g in goals %}<option value="{{ g.id }}" {% if filters.goal == g.id %}selected{% endif %}>{{ g.title or g.id }}</option>{% endfor %}</select></label>{% endif %}
+        <label>Can I apply
+          <select name="verdict">{% for v, t in [("", "any"), ("eligible", "yes"), ("check_eligibility", "check first"), ("needs_visa", "needs a visa")] %}<option value="{{ v }}" {% if filters.verdict == v %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></label>
+        <label>Closes within
+          <select name="due">{% for d, t in [(0, "any time"), (7, "7 days"), (30, "30 days"), (90, "90 days")] %}<option value="{{ d }}" {% if filters.due == d %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></label>
+        <label>Order
+          <select name="sort">{% for s in sorts %}<option value="{{ s }}" {% if filters.sort == s %}selected{% endif %}>{{ {"digest": "best for you", "score": "score", "deadline": "deadline", "newest": "newest"}[s] }}</option>{% endfor %}</select></label>
+        {% if filters.everything %}<input type="hidden" name="everything" value="1">{% endif %}
+      </form>
+    </details>
+    <div id="fresh" hx-get="/suggestions/new?since={{ since }}{% if profile %}&profile={{ profile }}{% endif %}" hx-trigger="every 30s" hx-swap="outerHTML"></div>
+    <table class="rows">
+      <thead><tr><th>Suggestion</th><th>Kind</th><th>Goal</th><th>You can apply</th><th class="num">Closes</th><th class="num">Score</th></tr></thead>
+      <tbody id="rows">{% include "_rows.html" %}</tbody>
+    </table>
+  </section>
+  <aside id="detail" class="detail" aria-label="Details">
+    <p class="quiet empty">Choose a suggestion to see why it is here.<br><span class="small">Keys: j k move · s save · a applied · x not for me · u undo · / search · ? help</span></p>
+  </aside>
+</div>
+<dialog id="help"><h2>Keys</h2>
+  <dl><dt>j / k</dt><dd>next / previous suggestion</dd><dt>s</dt><dd>save</dd><dt>a</dt><dd>I applied</dd>
+  <dt>x</dt><dd>not for me</dd><dt>u</dt><dd>undo</dd><dt>Enter</dt><dd>open the posting</dd><dt>/</dt><dd>search</dd></dl>
+  <button data-close-help>Close</button></dialog>
+{% endblock %}

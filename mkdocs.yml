@@ -43,6 +43,7 @@ nav:
       - Eligibility: eligibility.md
       - Ranking, the list and the digest: ranking.md
       - Paths: plans.md
+      - Design: design.md
       - Configuration: configuration.md
       - Writing plugins: plugins.md
       - Operations: operations.md

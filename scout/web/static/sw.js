@@ -1,4 +1,4 @@
-// Scout's service worker: the shell from the cache, the digest from the network (the last copy when offline).
+// Scout's service worker: the shell from the cache, the pages from the network (the last copy when offline).
 const CACHE = "scout-v1";
 const SHELL = ["/static/app.css", "/static/app.js", "/static/htmx-2.0.11.min.js", "/static/icon.svg"];
 
@@ -19,7 +19,7 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== location.origin) return;
   if (url.pathname.startsWith("/static/")) {
     event.respondWith(caches.match(request).then((hit) => hit || fetch(request)));
-  } else if (url.pathname === "/digest" || url.pathname === "/profile") {
+  } else if (url.pathname === "/suggestions" || url.pathname === "/profile") {
     event.respondWith(fetch(request).then((response) => {
       const copy = response.clone();
       caches.open(CACHE).then((cache) => cache.put(request, copy));

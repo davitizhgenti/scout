@@ -37,7 +37,7 @@ def summary(store: Store, scope: str, feeds: list[str], goals: tuple[GoalSpec, .
             outcomes[row["label"]] += 1
     applications = {f"{days}d": sum(at >= now - timedelta(days=days) for at in applied.values()) for days in (30, 90, 365)}
     waits = [(parse_datetime(answered) - parse_datetime(shown)).total_seconds() / 60
-             for shown, answered in store.first_answers(scope)]
+             for shown, answered in store.first_answers(feeds)]
     mix, gap = _goal_mix([r for r in year if parse_datetime(r["at"]) >= now - timedelta(days=90)], goals)
     return {"applications": applications, "outcomes": outcomes,
             "triage_minutes": round(median(waits), 1) if waits else None,

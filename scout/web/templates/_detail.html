@@ -1,0 +1,16 @@
+<article class="pane" id="pane-{{ feed }}-{{ item.id }}">
+  <p><button class="back" data-close aria-label="Back to the list">← List</button></p>
+  <h2>{% if item.url | safe_url %}<a href="{{ item.url | safe_url }}" target="_blank" rel="noopener noreferrer">{{ item.title }}</a>{% else %}{{ item.title }}{% endif %}</h2>
+  <p class="meta">{{ item.org or "" }}{% if item.kind %}{{ " · " if item.org }}{{ item.kind.replace("_", " ") }}{% endif %}{% if item.location %} · {{ item.location }}{% endif %}{% if item.remote %} · remote{% endif %}{% if item.deadline %} · closes {{ item.deadline.strftime("%-d %b %Y") }}{% endif %}</p>
+  {% if why %}<p class="why">{{ why }}</p>{% endif %}
+  {% if item.eligibility.get("reasons") %}<ul class="reasons">{% for reason in item.eligibility["reasons"] %}<li>{{ reason }}</li>{% endfor %}</ul>{% endif %}
+  <div class="actions">
+    {% for value, text in (outcomes if tracked else labels) %}
+    <button hx-post="/ui/label/{{ feed }}/{{ item.id }}/{{ value }}" hx-target="#row-{{ feed }}-{{ item.id }}" hx-swap="outerHTML"
+            data-key="{{ {'saved': 's', 'applied': 'a', 'dismissed': 'x'}.get(value, '') }}">{{ text }}</button>
+    {% endfor %}
+    {% if item.status != "new" %}<button class="link" hx-post="/ui/label/{{ feed }}/{{ item.id }}/new" hx-target="#row-{{ feed }}-{{ item.id }}" hx-swap="outerHTML" data-key="u">Undo ({{ item.status }})</button>{% endif %}
+  </div>
+  {% if text %}<p class="text">{{ text }}{% if item.description|length > 1500 %}…{% endif %}</p>{% endif %}
+  <p class="small quiet">Seen in {{ sources | join(", ") }}</p>
+</article>

@@ -1325,74 +1325,8 @@ curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/profiles/student/d
   "period": "2026-W45",
   "created": "2026-11-06T08:00:00Z",
   "done": false,
-  "remaining": 6,
-  "items": [
-    {
-      "id": "f33c95d59113",
-      "title": "Firm Scholarship",
-      "org": "ETH Zurich",
-      "kind": "scholarship",
-      "url": "https://ethz.ch/esop",
-      "deadline": "2099-11-30",
-      "starts": null,
-      "location": null,
-      "country": "CH",
-      "remote": null,
-      "level": [
-        "bachelor"
-      ],
-      "tags": [
-        "eligible"
-      ],
-      "topics": [],
-      "score": 0.446,
-      "eligibility": {
-        "verdict": "eligible",
-        "reasons": [
-          "no restrictions found"
-        ]
-      },
-      "why": {
-        "value": {
-          "apply": 0.4444,
-          "save": 0.1778,
-          "dismiss": -0.4444,
-          "urgency": 0.015,
-          "eligibility": 0.1
-        },
-        "rules": {
-          "relevance": 0.0,
-          "taxonomy": 0.0,
-          "goal": 0.2,
-          "kind": 0.1,
-          "trust": 0.1,
-          "fit": 0.4444
-        },
-        "scorer": "rules",
-        "terms": [],
-        "org_prior": null,
-        "match": "shares words with the feed's description ()",
-        "list": {
-          "adjusted": 0.446,
-          "slot": "core"
-        }
-      },
-      "explore": false,
-      "serves": [
-        "study"
-      ],
-      "position": 1,
-      "slot": "core",
-      "sources": [
-        "recurring"
-      ],
-      "status": "new",
-      "first_seen": "2026-11-06T08:00:00Z",
-      "feed": "study-abroad",
-      "label": null
-    },
-    "... 5 more"
-  ]
+  "remaining": 0,
+  "items": []
 }
 ```
 

@@ -6,7 +6,7 @@ and rank them. Each feed is served through its own token on **one local API**.
 
 It does not use chatbots or LLMs, and it is built against the attention economy: it borrows the machinery of social feeds
 (predicted actions, a composed list, a little exploration) but aims it at what you apply to, and delivers a short
-[digest](page.md) that ends. It interrupts you only for a deadline on something you saved. Calendars, feed readers and
+[list](page.md) that ends. It interrupts you only for a deadline on something you saved. Calendars, feed readers and
 scripts are clients of the same API; `/sources/{name}/records` shows the raw data each source fetched.
 
 ## What it does, end to end
@@ -23,7 +23,7 @@ scripts are clients of the same API; `/sources/{name}/records` shows the raw dat
 5. **Ranks** what is left, per feed, by how likely you are to apply, balanced across your [goals](feeds.md#goals), with an
    explained score; it learns from what you save, apply to and win. See [Ranking](ranking.md).
 6. **Plans** paths towards each goal that has a [playbook](plans.md): a real opportunity per step, in deadline order.
-7. **Delivers** a weekly digest on a [page](page.md) you can install on your phone, and each feed as JSON, an iCalendar
+7. **Shows** a live, filterable [list](page.md) that adapts to any device and installs as an app, and each feed as JSON, an iCalendar
    subscription or an Atom feed.
 
 ## Where to read next

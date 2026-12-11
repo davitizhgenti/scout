@@ -117,6 +117,21 @@ MIGRATIONS: list[str] = [          # changes after the baseline: MIGRATIONS[0] t
     );
     CREATE INDEX plans_goal ON plans(profile, goal, status);
     """,
+    # 9: the page is a continuous list, so an impression no longer belongs to a digest: every time an item is shown in
+    # a feed is a row of its own (digest_id is kept for the API's digest only)
+    """
+    CREATE TABLE impressions_new (
+        digest_id INTEGER, feed TEXT NOT NULL, item_id TEXT NOT NULL, position INTEGER NOT NULL, slot TEXT,
+        propensity REAL, score REAL, shown_at TEXT NOT NULL,
+        PRIMARY KEY (feed, item_id, shown_at)
+    );
+    INSERT OR IGNORE INTO impressions_new SELECT digest_id, feed, item_id, position, slot, propensity, score, shown_at
+        FROM impressions;
+    DROP TABLE impressions;
+    ALTER TABLE impressions_new RENAME TO impressions;
+    CREATE INDEX impressions_feed ON impressions(feed, item_id);
+    CREATE INDEX impressions_digest ON impressions(digest_id);
+    """,
 ]
 SCHEMA_VERSION = BASELINE_VERSION + len(MIGRATIONS)
 _KEPT_ON_REBUILD = ("labels", "meta")          # tables copied whole across a rebuild of a pre-baseline database
@@ -790,8 +805,30 @@ class Store:
             db.executemany("INSERT OR IGNORE INTO impressions (digest_id, feed, item_id, position, slot, propensity, score,"
                            " shown_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", [(digest_id, *r, when) for r in rows])
 
+    def log_shown(self, rows: Iterable[tuple[str, str, int, str | None, float | None, float | None]],
+                  at: datetime | None = None, quiet_for: timedelta = timedelta(hours=12)) -> int:
+        """The page showed these items: (feed, item, position, slot, propensity, score) each. An item already logged for the
+        feed within `quiet_for` is not logged again, so reloading the page does not count as seeing it afresh."""
+        now = at or utcnow()
+        when, cutoff = to_iso(now), to_iso(now - quiet_for)
+        logged = 0
+        with self._tx() as db:
+            for feed, item_id, position, slot, propensity, score in rows:
+                if db.execute("SELECT 1 FROM impressions WHERE feed = ? AND item_id = ? AND shown_at >= ? LIMIT 1",
+                              (feed, item_id, cutoff)).fetchone():
+                    continue
+                db.execute("INSERT OR IGNORE INTO impressions (digest_id, feed, item_id, position, slot, propensity, score,"
+                           " shown_at) VALUES (NULL, ?, ?, ?, ?, ?, ?, ?)",
+                           (feed, item_id, position, slot, propensity, score, when))
+                logged += 1
+        return logged
+
     def impressions(self, digest_id: int) -> list[dict[str, Any]]:
         return [dict(r) for r in self._query("SELECT * FROM impressions WHERE digest_id = ? ORDER BY position", (digest_id,))]
+
+    def count_new_since(self, feeds: list[str], since: datetime) -> int:
+        """Open items these feeds kept that the corpus first saw after `since`: what "N new" counts."""
+        return sum(self.count_feed_view(f, FeedQuery(status="new", since=since)) for f in feeds)
 
     def labelled_since(self, feed: str, item_id: str, since: str) -> str | None:
         """The latest label of an item in a feed given at or after `since` (an ISO time), if any."""
@@ -813,12 +850,15 @@ class Store:
             f" LEFT JOIN items ON items.id = l.item_id WHERE l.feed IN ({marks}) AND l.at >= ? ORDER BY l.id",
             [*feeds, to_iso(since)])]
 
-    def first_answers(self, scope: str) -> list[tuple[str, str]]:
-        """(shown_at, first label at) for every item of this scope's digests that got an answer."""
+    def first_answers(self, feeds: list[str]) -> list[tuple[str, str]]:
+        """(shown_at, first label at) for every item shown in these feeds that got an answer."""
+        if not feeds:
+            return []
+        marks = ", ".join("?" * len(feeds))
         return [(r[0], r[1]) for r in self._query(
-            "SELECT i.shown_at, min(l.at) FROM impressions i JOIN digests d ON d.id = i.digest_id"
-            " JOIN labels l ON l.feed = i.feed AND l.item_id = i.item_id AND l.at >= i.shown_at"
-            " WHERE d.scope = ? GROUP BY i.digest_id, i.item_id", (scope,))]
+            f"SELECT i.shown_at, min(l.at) FROM impressions i"
+            f" JOIN labels l ON l.feed = i.feed AND l.item_id = i.item_id AND l.at >= i.shown_at"
+            f" WHERE i.feed IN ({marks}) GROUP BY i.feed, i.item_id, i.shown_at", feeds)]
 
     def saved_past_deadline(self, feeds: list[str], today: date) -> int:
         """Items you saved and never applied to whose deadline has passed."""

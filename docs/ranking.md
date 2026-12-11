@@ -1,9 +1,9 @@
-# Ranking, the list and the digest
+# Ranking, the list and the suggestions
 
 Social feeds work in three steps: predict what you will do with each item, combine those predictions into one score,
 and compose the final list with a few rules (no wall of one author, a little exploration). Scout does the same, with
 the objective changed from **attention** to **your plans**: it predicts whether you will apply, rather than whether you will
-click, and delivers a finite digest that ends rather than an endless feed.
+click, and shows a live list that ends ("you are caught up") rather than an endless feed.
 
 Everything here is **per feed**. Each feed scores the items it kept against its own interests, its own labels and its
 own learned heads, so labelling an item in one feed changes nothing in another. Every number is **explained** in `why`.
@@ -11,7 +11,7 @@ Override any parameter for one feed under `ranking:` in its file; the parameters
 [rank](reference/stages/rank.md) and [rerank](reference/stages/rerank.md) references.
 
 ```
-match → eligibility → goals → rank (score) → rerank (list) → digest (issue)
+match → eligibility → goals → rank (score) → rerank (list) → the page (suggestions)
 ```
 
 ## Goals
@@ -94,15 +94,19 @@ The `rerank` stage turns scores into a list worth reading. It only orders; it ne
    winning arms each send their best untried item. `why.list.propensity` records how likely the pick was, for later
    correction. Sampling is seeded by feed and day, so a day's list is stable.
 
-Each open item gets a `position`; the first `digest.size` places get a `slot`: `core`, `stretch` or `explore`.
-`GET /feeds/<feed>/items` lists in this order by default (`sort=digest`).
+Each open item gets a `position`; the first `digest.size` places (the *featured* places) get a `slot`: `core`, `stretch` or
+`explore`. The page and `GET /feeds/<feed>/items` list in this order by default (`sort=digest`).
 
-## The digest
+## The suggestions and the digest
 
-A digest freezes the top of the list once per period: daily, twice a week or weekly (`digest.cadence` in the profile).
-`GET /feeds/<feed>/digest` gives one feed's; `GET /profiles/<name>/digest` interleaves every feed of a person, each item
-once. The page's Digest screen shows the person's. The same items stay all period; answer each one (any label) and it is **done**. Every item shown is logged as an
-impression with its position, slot and propensity, which is how passed-over items reach the learned heads.
+The page's **Suggestions** list reads each feed's composed order continuously, interleaving the feeds of one person, each item
+once, fifty rows a time. It ends at a score floor (0.3): below it nothing is worth interrupting for, and *Show everything*
+lifts it. Every item the page shows is logged as an impression (once per item per half day) with its position, slot and the odds
+an exploration pick was chosen with; items you never answered reach the learned heads as a quiet no.
+
+The API still offers a **digest**: `GET /feeds/<feed>/digest` and `GET /profiles/<name>/digest` freeze the top of the list once per
+period (daily, twice a week or weekly, `digest.cadence`) for scripts, calendars and mail; the same items stay all period. See the
+[API](api.md).
 
 ## What to measure
 

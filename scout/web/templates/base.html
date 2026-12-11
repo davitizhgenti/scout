@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="htmx-config" content='{"includeIndicatorStyles": false, "allowEval": false, "allowScriptTags": false}'>
-<meta name="theme-color" content="#1f2a24">
+<meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1c1d20" media="(prefers-color-scheme: dark)">
 <title>{% block title %}Scout{% endblock %}</title>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
@@ -16,9 +17,9 @@
 <body>
 <header>
   <p id="problem" role="alert" hidden></p>
-  <a class="brand" href="/digest">Scout</a>
+  <a class="brand" href="/suggestions">Scout</a>
   <nav>
-    <a href="/digest{% if profile %}?profile={{ profile }}{% endif %}" {% if request.url.path == "/digest" %}aria-current="page"{% endif %}>Digest</a>
+    <a href="/suggestions{% if profile %}?profile={{ profile }}{% endif %}" {% if request.url.path == "/suggestions" %}aria-current="page"{% endif %}>Suggestions</a>
     <a href="/paths{% if profile %}?profile={{ profile }}{% endif %}" {% if request.url.path == "/paths" %}aria-current="page"{% endif %}>Paths</a>
     <a href="/profile{% if profile %}?profile={{ profile }}{% endif %}" {% if request.url.path == "/profile" %}aria-current="page"{% endif %}>Profile</a>
   </nav>

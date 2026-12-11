@@ -1,0 +1,5 @@
+{% if count %}
+<div id="fresh" class="fresh"><button hx-get="/suggestions/rows{% if profile %}?profile={{ profile }}{% endif %}" hx-include="#filters" hx-target="#rows" hx-swap="innerHTML">{{ count }} new since you opened this. Show</button></div>
+{% else %}
+<div id="fresh" hx-get="/suggestions/new?since={{ since }}{% if profile %}&profile={{ profile }}{% endif %}" hx-trigger="every 30s" hx-swap="outerHTML"></div>
+{% endif %}
