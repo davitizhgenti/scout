@@ -26,7 +26,7 @@ log = logging.getLogger("scout.registry")
 # folder of plugins_dir, loaded in this order (connectors first: sources build on them).
 PLUGIN_KINDS = {"source": ("sources", "source"), "connector": ("connectors", "source"),
                 "stage": ("stages", "stage"), "format": ("formats", "format")}
-KINDS = ("source", "stage", "format")                                    # what the registry holds
+KINDS = tuple(dict.fromkeys(registered for _, registered in PLUGIN_KINDS.values()))   # what the registry holds
 PLUGIN_SUBDIRS = tuple(folder for kind, (folder, _) in PLUGIN_KINDS.items() if kind != "source")
 SUBDIR_KIND = {folder: kind for kind, (folder, _) in PLUGIN_KINDS.items()}
 REGISTRY_KIND = {kind: registered for kind, (_, registered) in PLUGIN_KINDS.items()}
@@ -54,6 +54,13 @@ def _register(kind: str, name: str) -> Callable[[T], T]:
         _registry[kind][name] = cls
         return cls
     return decorator
+
+
+def register(kind: str, name: str) -> Callable[[T], T]:
+    """The decorator for any plugin kind in PLUGIN_KINDS; `source`, `stage`, ... below are its named forms."""
+    if kind not in KINDS:
+        raise ValueError(f"unknown plugin kind {kind!r} (known: {', '.join(KINDS)})")
+    return _register(kind, name)
 
 
 def source(name: str) -> Callable[[T], T]:

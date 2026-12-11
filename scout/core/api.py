@@ -501,7 +501,7 @@ def create_app(config: Config, store: Store) -> FastAPI:
 
     @app.get("/plugins", tags=["plugins"], response_model=PluginsResponse, response_model_exclude_none=True, responses=DENIED,
              dependencies=[Depends(principal)])
-    def plugins(kind: Literal["connectors", "stages", "formats"] | None = Query(None, description="Only this group")) -> dict[str, Any]:
+    def plugins(kind: Literal[registry.PLUGIN_SUBDIRS] | None = Query(None, description="Only this group")) -> dict[str, Any]:
         """The reusable parts: connectors (how data is read), stages (processing) and formats
         (feed renderers), with their manifests, parameters, users and whether they are enabled."""
         return catalog.plugins(kind)

@@ -12,10 +12,10 @@ from pathlib import Path
 
 import pytest
 
-from scout.testing import REPO
+from scout.core.registry import PLUGIN_KINDS
+from scout.testing import PLUGINS, SOURCES, REPO
 
-PLUGIN_ROOTS = {"sources": REPO / "sources", "connectors": REPO / "plugins" / "connectors",
-                "stages": REPO / "plugins" / "stages", "formats": REPO / "plugins" / "formats"}
+PLUGIN_ROOTS = {folder: SOURCES if kind == "source" else PLUGINS / folder for kind, (folder, _) in PLUGIN_KINDS.items()}
 OTHER_PLUGINS = ("scout_plugins", "scout_sources")
 
 

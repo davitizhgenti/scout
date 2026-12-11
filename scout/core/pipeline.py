@@ -81,6 +81,10 @@ class Config:
     formats: list[PluginSpec] = field(default_factory=list)
     jobs: dict[str, str] = field(default_factory=dict)
 
+    def plugin_specs(self, kind: str) -> list[PluginSpec] | None:
+        """The configured entries of a registry kind (stage -> stages ...), or None if it has no list."""
+        return getattr(self, f"{kind}s", None) if kind != "source" else self.sources
+
     @classmethod
     def load(cls, path: str | Path | None = None, data_dir: str | Path | None = None) -> Config:
         path = Path(path or env("CONFIG", "config/pipeline.yaml")).resolve()

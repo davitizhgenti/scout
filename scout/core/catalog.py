@@ -140,8 +140,9 @@ class Catalog:
     def plugins(self, kind: str | None = None) -> dict[str, list[dict[str, Any]]]:
         """Every reusable plugin with its manifest and parameters; connectors also list their users."""
         out: dict[str, list[dict[str, Any]]] = {}
-        groups = {"connectors": ("source", self.plugin_names("connector")),
-                  "stages": ("stage", registry.names("stage")), "formats": ("format", registry.names("format"))}
+        groups = {folder: (registry.REGISTRY_KIND[k], self.plugin_names("connector") if k == "connector"
+                           else registry.names(registry.REGISTRY_KIND[k]))
+                  for k, (folder, _) in registry.PLUGIN_KINDS.items() if k != "source"}
         for group, (registry_kind, names) in groups.items():
             if kind and kind != group:
                 continue
@@ -155,10 +156,9 @@ class Catalog:
                 if group == "connectors":
                     entry["used_by"] = users_of(name)
                     entry["configured"] = [s.name for s in self.instances(name)]
-                if group == "stages":
-                    entry["enabled"] = any(registry.canonical("stage", s.use) == name for s in self.config.stages)
-                if group == "formats":
-                    entry["enabled"] = any(registry.canonical("format", s.use) == name for s in self.config.formats)
+                specs = self.config.plugin_specs(registry_kind) if registry_kind != "source" else None
+                if specs is not None:
+                    entry["enabled"] = any(registry.canonical(registry_kind, s.use) == name for s in specs)
                 entries.append(entry)
             out[group] = entries
         return out

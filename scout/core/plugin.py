@@ -169,7 +169,7 @@ class FixtureRecipe(BaseModel):
 class PluginManifest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    kind: Literal["source", "connector", "stage", "format"]
+    kind: str                            # one of MODELS; each kind's model narrows it to its own value
     name: str                            # must equal the folder name and the registered plugin name
     title: str
     description: str = ""

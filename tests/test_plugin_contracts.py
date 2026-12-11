@@ -20,12 +20,12 @@ from scout.core.plugin import Context, FeedContext, Format, Source, Stage
 from scout.core.store import Store
 from scout.testing import PLUGINS, REPO, SOURCES, FakeSolver, FakeWeb, make_http, make_item
 
-FOLDER_KINDS = [(SOURCES, "source"), (PLUGINS / "connectors", "connector"), (PLUGINS / "stages", "stage"),
-                (PLUGINS / "formats", "format")]
+FOLDER_KINDS = [(SOURCES if kind == "source" else PLUGINS / folder, kind)
+                for kind, (folder, _) in registry.PLUGIN_KINDS.items()]
 FOLDERS = [pytest.param(folder, kind, id=f"{kind}:{folder.name}")
            for root, kind in FOLDER_KINDS if root.is_dir()
            for folder in sorted(p for p in root.iterdir() if (p / "plugin.py").is_file())]
-REGISTRY_KIND = {"source": "source", "connector": "source", "stage": "stage", "format": "format"}
+REGISTRY_KIND = registry.REGISTRY_KIND
 RECORD_KINDS = ("source", "connector")
 
 
