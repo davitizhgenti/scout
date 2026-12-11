@@ -167,3 +167,34 @@ ol.path .step { font-size: var(--t12); color: var(--muted); text-transform: uppe
 @media (prefers-reduced-motion: reduce) {
   * { transition-duration: 1ms !important; }
 }
+
+/* tabs */
+.tabs { display: flex; gap: var(--s1); margin-bottom: var(--s2); border-bottom: 1px solid var(--line); }
+.tabs a { display: inline-flex; align-items: center; gap: var(--s2); min-height: var(--tap); padding: 0 var(--s3); color: var(--muted); text-decoration: none; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tabs a:hover { color: var(--text); }
+.tabs a[aria-current="page"] { color: var(--text); border-bottom-color: var(--accent); }
+.tabs .count { color: var(--muted); font-size: var(--t12); }
+td.soon { color: var(--bad); }
+.sub { display: block; color: var(--muted); font-size: var(--t12); }
+td.closed-head { padding: var(--s4) var(--s3) var(--s1); color: var(--muted); }
+#closed-head ~ tr.row { color: var(--muted); }
+
+/* train: one card at a time; the card moves only while you drag it, and leaves in 180ms */
+.train { max-width: 36rem; margin: 0 auto; display: grid; gap: var(--s3); justify-items: stretch; }
+.train .intro { text-align: center; }
+.deck { position: relative; min-height: 22rem; }
+.tcard { position: absolute; inset: 0; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r3);
+  padding: var(--s5); overflow: auto; touch-action: pan-y; user-select: none; transition: transform var(--base), opacity var(--base); }
+.tcard:not(:first-child) { visibility: hidden; }
+.tcard.dragging { transition: none; cursor: grabbing; }
+.tcard.gone { opacity: 0; }
+.tcard h2 { font: 300 var(--t28)/1.2 var(--font); margin: var(--s2) 0 var(--s3); }
+.tcard .meta { color: var(--muted); }
+.tcard .why { border-left: 2px solid var(--accent); padding-left: var(--s3); }
+.tcard .text { color: var(--muted); }
+.tcard.leaning-yes { border-color: var(--ok); }
+.tcard.leaning-no { border-color: var(--bad); }
+.train-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s2); }
+.train-actions button { min-height: var(--tap); }
+.train .keys, .train .end { text-align: center; }
+@media (max-width: 699px) { .deck { min-height: 26rem; } }

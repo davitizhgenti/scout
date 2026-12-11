@@ -20,6 +20,7 @@
   <a class="brand" href="/suggestions">Scout</a>
   <nav>
     <a href="/suggestions{% if profile %}?profile={{ profile }}{% endif %}" {% if request.url.path == "/suggestions" %}aria-current="page"{% endif %}>Suggestions</a>
+    <a href="/train{% if profile %}?profile={{ profile }}{% endif %}" {% if request.url.path == "/train" %}aria-current="page"{% endif %}>Train</a>
     <a href="/paths{% if profile %}?profile={{ profile }}{% endif %}" {% if request.url.path == "/paths" %}aria-current="page"{% endif %}>Paths</a>
     <a href="/profile{% if profile %}?profile={{ profile }}{% endif %}" {% if request.url.path == "/profile" %}aria-current="page"{% endif %}>Profile</a>
   </nav>

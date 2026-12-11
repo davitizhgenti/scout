@@ -56,7 +56,7 @@ def test_radius_motion_and_type_come_from_tokens():
             assert re.fullmatch(token, value.strip()), f"{prop}: {value}"
     assert "transition: all" not in CSS
     for duration in re.findall(r"transition(?:-duration)?:\s*([^;]+);", rest):
-        assert re.search(r"var\(--(fast|base)\)|1ms", duration), duration
+        assert re.search(r"var\(--(fast|base)\)|1ms|^none$", duration.strip()), duration
     assert "prefers-reduced-motion: reduce" in CSS and "animation" not in rest
 
 

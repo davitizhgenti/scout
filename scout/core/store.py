@@ -155,6 +155,8 @@ class FeedQuery:
     due_within: int | None = None
     since: datetime | None = None
     status: str | None = None
+    statuses: list[str] = field(default_factory=list)   # any of these (instead of one); expired items are left out unless `everything`
+    closed: bool | None = None      # True: only items whose deadline has passed; False: only open ones; None: either (with statuses)
     q: str | None = None
     sort: str = "score"             # score | deadline | newest | digest (the composed order)
     limit: int = 50
@@ -714,7 +716,16 @@ class Store:
     def _view_where(self, q: FeedQuery) -> tuple[str, list[Any]]:
         today = q.today or date.today()
         where, args = [f"fi.verdict IS NOT '{DROPPED}'"], []
-        if q.status:
+        if q.statuses:
+            where.append(f"fi.status IN ({', '.join('?' * len(q.statuses))})")
+            args += q.statuses
+            if q.closed is True:
+                where.append("items.deadline IS NOT NULL AND items.deadline < ?")
+                args.append(today.isoformat())
+            elif q.closed is False or not q.everything:
+                where.append("(items.deadline IS NULL OR items.deadline >= ?)")
+                args.append(today.isoformat())
+        elif q.status:
             where.append("fi.status = ?")
             args.append(q.status)
         elif not q.everything:
@@ -825,6 +836,18 @@ class Store:
 
     def impressions(self, digest_id: int) -> list[dict[str, Any]]:
         return [dict(r) for r in self._query("SELECT * FROM impressions WHERE digest_id = ? ORDER BY position", (digest_id,))]
+
+    def recently_shown(self, feeds: list[str], since: datetime, slot: str | None = None) -> set[str]:
+        """Item ids these feeds showed (optionally in one slot) since `since`."""
+        if not feeds:
+            return set()
+        marks = ", ".join("?" * len(feeds))
+        sql = f"SELECT DISTINCT item_id FROM impressions WHERE feed IN ({marks}) AND shown_at >= ?"
+        args: list[Any] = [*feeds, to_iso(since)]
+        if slot:
+            sql += " AND slot = ?"
+            args.append(slot)
+        return {r[0] for r in self._query(sql, args)}
 
     def count_new_since(self, feeds: list[str], since: datetime) -> int:
         """Open items these feeds kept that the corpus first saw after `since`: what "N new" counts."""

@@ -6,10 +6,10 @@
   {% if item.eligibility.get("reasons") %}<ul class="reasons">{% for reason in item.eligibility["reasons"] %}<li>{{ reason }}</li>{% endfor %}</ul>{% endif %}
   <div class="actions">
     {% for value, text in (outcomes if tracked else labels) %}
-    <button hx-post="/ui/label/{{ feed }}/{{ item.id }}/{{ value }}" hx-target="#row-{{ feed }}-{{ item.id }}" hx-swap="outerHTML"
+    <button hx-post="/ui/label/{{ feed }}/{{ item.id }}/{{ value }}?view={{ filters.view }}" hx-target="#row-{{ feed }}-{{ item.id }}" hx-swap="outerHTML"
             data-key="{{ {'saved': 's', 'applied': 'a', 'dismissed': 'x'}.get(value, '') }}">{{ text }}</button>
     {% endfor %}
-    {% if item.status != "new" %}<button class="link" hx-post="/ui/label/{{ feed }}/{{ item.id }}/new" hx-target="#row-{{ feed }}-{{ item.id }}" hx-swap="outerHTML" data-key="u">Undo ({{ item.status }})</button>{% endif %}
+    {% if item.status != "new" %}<button class="link" hx-post="/ui/label/{{ feed }}/{{ item.id }}/new?view={{ filters.view }}" hx-target="#row-{{ feed }}-{{ item.id }}" hx-swap="outerHTML" data-key="u">Undo ({{ item.status }})</button>{% endif %}
   </div>
   {% if text %}<p class="text">{{ text }}{% if item.description|length > 1500 %}…{% endif %}</p>{% endif %}
   <p class="small quiet">Seen in {{ sources | join(", ") }}</p>

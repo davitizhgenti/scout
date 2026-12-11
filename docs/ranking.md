@@ -108,6 +108,13 @@ The API still offers a **digest**: `GET /feeds/<feed>/digest` and `GET /profiles
 period (daily, twice a week or weekly, `digest.cadence`) for scripts, calendars and mail; the same items stay all period. See the
 [API](api.md).
 
+## Training the ranker by swiping
+
+The **Train** screen asks about the items the ranker is least sure about (uncertainty: its learned probability near 0.5, or,
+before it has learned, a mid-range rules fit), round-robin across your goals with one card in four from outside them. Answers
+are ordinary labels: *Interested* is `saved`, *Not interested* is `dismissed`, skipping is no label. Cards are logged as
+impressions with the slot `train` and not asked again for a week.
+
 ## What to measure
 
 The number that matters is **applications sent and opportunities won**, against your goals, not time spent. Scout records

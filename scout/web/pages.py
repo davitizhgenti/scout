@@ -12,7 +12,7 @@ which, with no CORS, stops other sites from posting on your behalf. Profiles are
 from __future__ import annotations
 
 import json
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
@@ -22,7 +22,7 @@ from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Resp
 from fastapi.templating import Jinja2Templates
 from pydantic import ValidationError
 
-from scout.core import metrics, plans, stream
+from scout.core import metrics, plans, stream, train
 from scout.core.pipeline import PluginSpec, instantiate
 from scout.core.feeds import FeedSet, Personal, ProfileDefinition
 from scout.core.item import KINDS, parse_datetime, to_iso, utcnow
@@ -42,6 +42,7 @@ TRACKED = ("saved", "applied", "interview")
 CHECKIN = "Did Scout help you make progress this month?"
 
 templates = Jinja2Templates(directory=str(HERE / "templates"))
+templates.env.globals["today"] = date.today
 templates.env.filters["safe_url"] = lambda url: url if urlsplit(url or "").scheme in ("http", "https") else ""
 
 
@@ -94,7 +95,7 @@ def router(access, store: Store, config) -> APIRouter:
         found = stream.page(store, names, filters, offset)
         stream.log_shown(store, found.rows, now)
         titles = context(access.feeds, profile)["titles"]
-        return {"rows": found.rows, "more": found.more, "floor_hid": found.floor_hid, "offset": offset,
+        return {"rows": found.rows, "closed": found.closed, "more": found.more, "floor_hid": found.floor_hid, "offset": offset,
                 "next": offset + stream.PAGE, "filters": filters, "titles": titles, "first": offset == 0,
                 "since": to_iso(now), "profile": profile}
 
@@ -122,6 +123,7 @@ def router(access, store: Store, config) -> APIRouter:
         filters = stream.Filters.from_query(request.query_params)
         rows = row_context(request, name, names, filters, 0, utcnow())
         return render(request, "suggestions.html", status_filters=stream.STATUS_FILTERS, sorts=stream.SORTS,
+                      views=stream.VIEWS, counts=stream.counts(store, names),
                       checkin=metrics.checkin_due(store, f"profile:{name}") if name else False,
                       question=CHECKIN, **{**context(feeds, name), **rows})
 
@@ -139,12 +141,37 @@ def router(access, store: Store, config) -> APIRouter:
         when = parse_datetime(since) or utcnow()
         return render(request, "_fresh.html", count=store.count_new_since(names, when), since=since, profile=name)
 
-    @r.get("/suggestions/{feed}/{item_id}", response_class=HTMLResponse)
-    def suggestion_detail(request: Request, feed: str, item_id: str) -> HTMLResponse:
-        guard(request)
-        return render(request, "_detail.html", **detail(feed, item_id))
+    @r.get("/train", response_class=HTMLResponse)
+    def train_page(request: Request, profile: str | None = None) -> HTMLResponse:
+        if not allowed(request):
+            return render(request, "login.html")
+        feeds = access.feeds
+        name, names = person(feeds, profile)
+        return render(request, "train.html", profile=name, **train_context(feeds, name, names))
 
-    def detail(feed: str, item_id: str) -> dict[str, Any]:
+    @r.get("/train/cards", response_class=HTMLResponse)
+    def train_cards(request: Request, profile: str | None = None) -> HTMLResponse:
+        guard(request)
+        feeds = access.feeds
+        name, names = person(feeds, profile)
+        return render(request, "_train_cards.html", profile=name, **train_context(feeds, name, names))
+
+    def train_context(feeds: FeedSet, name: str | None, names: list[str]) -> dict[str, Any]:
+        goals = tuple(g.spec() for g in feeds.profiles[name].goals) if name else ()
+        cards = train.next_cards(store, names, goals, seed=name or "all")
+        store.log_shown([(c.feed, c.item.id, 0, train.SLOT, None, c.item.score) for c in cards], utcnow(),
+                        quiet_for=timedelta(0))
+        titles = context(feeds, name)["titles"]
+        return {"cards": [{"feed": c.feed, "item": c.item, "why": (lambda w: w[:1].upper() + w[1:])(why_line(c.item, titles)),
+                           "text": " ".join((c.item.description or "").split())[:400],
+                           "goal": titles.get(c.goal) if c.goal else None} for c in cards]}
+
+    @r.get("/suggestions/{feed}/{item_id}", response_class=HTMLResponse)
+    def suggestion_detail(request: Request, feed: str, item_id: str, view: str = "suggested") -> HTMLResponse:
+        guard(request)
+        return render(request, "_detail.html", **detail(feed, item_id, view))
+
+    def detail(feed: str, item_id: str, view: str = "suggested") -> dict[str, Any]:
         feeds = access.feeds
         resolved = feeds.get(feed)
         item = store.get_feed_item(feed, item_id) if resolved else None
@@ -152,12 +179,13 @@ def router(access, store: Store, config) -> APIRouter:
             raise HTTPException(404, "no such item in that feed")
         titles = context(feeds, resolved.profile_name)["titles"]
         return {"feed": feed, "item": item, "why": why_line(item, titles), "labels": DIGEST_LABELS,
+                "filters": stream.Filters(view=view if view in stream.VIEWS else "suggested"),
                 "outcomes": OUTCOME_LABELS, "tracked": item.status in TRACKED,
                 "sources": store.sources_for([item.id]).get(item.id, [item.source]), "titles": titles,
                 "text": (item.description or "").strip()[:1500]}
 
     @r.post("/ui/label/{feed}/{item_id}/{label}")
-    def label(request: Request, feed: str, item_id: str, label: str) -> HTMLResponse:
+    def label(request: Request, feed: str, item_id: str, label: str, view: str = "suggested") -> HTMLResponse:
         guard(request, change=True)
         if store.get_feed_item(feed, item_id) is None:
             raise HTTPException(404, "no such item in that feed")
@@ -165,7 +193,7 @@ def router(access, store: Store, config) -> APIRouter:
             store.add_label(item_id, label, feed=feed)
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from None
-        d = detail(feed, item_id)
+        d = detail(feed, item_id, view)
         return render(request, "_label_result.html", **d)
 
     @r.post("/ui/checkin")

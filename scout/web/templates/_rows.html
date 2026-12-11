@@ -3,7 +3,11 @@
 {% if more %}
 <tr id="more"><td colspan="6"><button class="more" hx-get="/suggestions/rows?offset={{ next }}{% if profile %}&profile={{ profile }}{% endif %}" hx-include="#filters" hx-target="#more" hx-swap="outerHTML">Show {{ 50 }} more</button></td></tr>
 {% elif rows %}
-<tr id="more"><td colspan="6" class="end">You are caught up.{% if floor_hid %} Lower-scoring suggestions are hidden. <button class="link" hx-get="/suggestions/rows?everything=1{% if profile %}&profile={{ profile }}{% endif %}" hx-include="#filters" hx-target="#rows" hx-swap="innerHTML">Show everything</button>{% endif %}</td></tr>
+<tr id="more"><td colspan="6" class="end">{{ "You are caught up." if filters.view == "suggested" else "That is all of them." }}{% if floor_hid %} Lower-scoring suggestions are hidden. <button class="link" hx-get="/suggestions/rows?everything=1{% if profile %}&profile={{ profile }}{% endif %}" hx-include="#filters" hx-target="#rows" hx-swap="innerHTML">Show everything</button>{% endif %}</td></tr>
 {% else %}
 <tr id="more"><td colspan="6" class="end">Nothing here yet. Scout is still collecting, or the filters are too narrow.{% if floor_hid %} <button class="link" hx-get="/suggestions/rows?everything=1{% if profile %}&profile={{ profile }}{% endif %}" hx-include="#filters" hx-target="#rows" hx-swap="innerHTML">Show everything</button>{% endif %}</td></tr>
+{% endif %}
+{% if closed %}
+<tr id="closed-head"><td colspan="6" class="closed-head">Closed ({{ closed | length }}): the deadline has passed</td></tr>
+{% for feed, item in closed %}{% include "_row.html" %}{% endfor %}
 {% endif %}

@@ -4,7 +4,7 @@ Scout finds opportunities (quant internships, competitions, scholarships, exchan
 jobs) from many sources, cleans and merges them once, then lets any number of **feeds** (one per person and interest)
 filter, check eligibility and rank them. It borrows the machinery of social feeds (predicted actions, a composed list,
 a little exploration) but aims it at **what you apply to** rather than what holds your attention, balanced across the
-goals in your profile, and shows a live, filterable list that ends ("you are caught up"). It is self-hosted, uses no LLMs, and runs as one
+goals in your profile, and shows live lists (suggested, all, saved) that end ("you are caught up"), plus a swipe deck to train it. It is self-hosted, uses no LLMs, and runs as one
 process with one page and API, on any machine; your phone installs the page as an app.
 
 ```

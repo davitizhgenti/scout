@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Train · Scout{% endblock %}
+{% block main %}
+<section class="train" id="train" data-profile="{{ profile or '' }}">
+  <p class="quiet small intro">Tell Scout what interests you. Interested goes to Saved; not interested hides it; skip says nothing.</p>
+  <div class="deck" id="deck">{% include "_train_cards.html" %}</div>
+  <div class="train-actions" id="train-actions">
+    <button data-act="no" aria-label="Not interested">Not interested</button>
+    <button data-act="skip" aria-label="Skip">Skip</button>
+    <button data-act="yes" class="primary" aria-label="Interested">Interested</button>
+  </div>
+  <p class="quiet small keys">Swipe right or left, or use the arrow keys; space skips.</p>
+  <p class="quiet end" id="deck-end" hidden>Nothing left worth asking about for now. New suggestions will appear as Scout collects more.</p>
+</section>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% for c in cards %}
+<article class="tcard" data-feed="{{ c.feed }}" data-item="{{ c.item.id }}">
+  <p class="meta">{{ c.item.org or "" }}{% if c.item.kind %}{{ " · " if c.item.org }}{{ c.item.kind.replace("_", " ") }}{% endif %}{% if c.item.country %} · {{ c.item.country }}{% endif %}{% if c.item.remote %} · remote{% endif %}</p>
+  <h2>{{ c.item.title }}</h2>
+  <p class="why">{% if c.goal %}Asked for: {{ c.goal }}. {% else %}Outside your goals. {% endif %}{{ c.why }}</p>
+  {% if c.text %}<p class="text">{{ c.text }}{% if c.item.description|length > 400 %}…{% endif %}</p>{% endif %}
+  {% if c.item.url | safe_url %}<p><a href="{{ c.item.url | safe_url }}" target="_blank" rel="noopener noreferrer">Open the posting</a></p>{% endif %}
+</article>
+{% endfor %}
+{% if not cards %}<template data-end></template>{% endif %}

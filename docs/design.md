@@ -13,6 +13,10 @@ templates against it.
   shortcuts are an extra, never required.
 - **Decide, don't scroll.** A table with filters, because the job is choosing under deadlines. The list is continuous (new
   rows are announced, never inserted under your cursor) and ends: below a score floor it says "You are caught up".
+- **One deliberate exception to "it ends": Train.** It is an endless swipe deck because the person asked for one and because
+  fast answers are what teach the ranker. It stays honest: it is a separate screen you open yourself, it has no counters,
+  streaks, badges or sounds, it never interrupts, and it reports "Nothing left worth asking about" when it runs out. The
+  Suggestions lists, which are what Scout shows by default, still end.
 - **Calm.** Nothing moves that you did not move, except a change of state: 120ms colour changes, a 180ms slide. Reduced motion
   is honoured. Nothing blinks, nothing badges, nothing counts unread.
 - **Plain words.** Real content in real words; the reason for each suggestion in one line.

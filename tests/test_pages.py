@@ -199,3 +199,39 @@ def test_the_paths_screen_shows_each_goals_paths_and_follows_one(setup):
     r = client.post("/ui/paths/me/intern/follow", headers=HX, data={"steps": steps})
     assert r.headers["HX-Redirect"] == "/paths?profile=me"
     assert "Stop following this path" in client.get("/paths").text
+
+
+def test_the_three_lists_are_tabs_and_saved_shows_what_you_track(setup):
+    client, _, store, items = setup
+    page = client.get("/suggestions").text
+    assert all(f'view={v}' in page for v in ("suggested", "all", "saved")) and 'aria-current="page">Suggested' in page
+    assert "Role 0" not in client.get("/suggestions/rows", params={"view": "saved"}).text
+    client.post(f"/ui/label/me/{items[0].id}/saved?view=suggested", headers=HX)
+    saved = client.get("/suggestions/rows", params={"view": "saved"}).text
+    assert "Role 0" in saved and "saved" in saved and "in 10 d" in saved
+    assert "Role 0" in client.get("/suggestions/rows", params={"view": "all"}).text
+    assert 'aria-current="page">Saved' in client.get("/suggestions", params={"view": "saved"}).text
+
+
+def test_train_asks_about_one_suggestion_at_a_time_and_an_answer_goes_to_saved_or_hides(setup):
+    client, _, store, items = setup
+    page = client.get("/train")
+    assert page.status_code == 200 and "Interested" in page.text and "Not interested" in page.text
+    assert page.text.count('class="tcard"') >= 1 and "<script>alert(1)</script>" not in page.text
+    shown = store._query("SELECT count(*) FROM impressions WHERE slot = 'train'")[0][0]
+    assert shown == page.text.count('class="tcard"')                       # what it served is logged
+    client.post(f"/ui/label/me/{items[1].id}/saved", headers=HX)           # swipe right
+    client.post(f"/ui/label/me/{items[2].id}/dismissed", headers=HX)       # swipe left
+    assert "Role 1" in client.get("/suggestions/rows", params={"view": "saved"}).text
+    assert "Role 2" not in client.get("/suggestions/rows", params={"view": "all"}).text
+
+
+def test_train_serves_more_until_nothing_is_left(setup):
+    client, *_ = setup
+    first = client.get("/train/cards").text
+    assert 'class="tcard"' in first
+    for _ in range(5):
+        client.get("/train/cards")
+    last = client.get("/train/cards").text
+    assert 'class="tcard"' not in last and "data-end" in last
+

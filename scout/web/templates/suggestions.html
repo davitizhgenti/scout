@@ -12,14 +12,18 @@
       <button name="answer" value="no">No</button>
     </form>
     {% endif %}
+    <nav class="tabs" aria-label="Lists">
+      {% for key, text in views.items() %}<a href="/suggestions?view={{ key }}{% if profile %}&profile={{ profile }}{% endif %}" {% if filters.view == key %}aria-current="page"{% endif %}>{{ text }}{% if key in counts %} <span class="count">{{ counts[key] }}</span>{% endif %}</a>{% endfor %}
+    </nav>
     <details class="filter-wrap" id="filter-wrap">
       <summary>Filters</summary>
       <form id="filters" class="filters" hx-get="/suggestions/rows" hx-target="#rows" hx-swap="innerHTML"
             hx-trigger="change, input delay:300ms from:#q" hx-push-url="false">
+        <input type="hidden" name="view" value="{{ filters.view }}">
         {% if profile %}<input type="hidden" name="profile" value="{{ profile }}">{% endif %}
         <label class="wide-field">Search <input id="q" name="q" type="search" value="{{ filters.q }}" placeholder="title, organisation, words" autocomplete="off"></label>
-        <label>Show
-          <select name="status">{% for value, text in status_filters.items() %}<option value="{{ value }}" {% if filters.status == value %}selected{% endif %}>{{ text }}</option>{% endfor %}</select></label>
+        {% if filters.view == "suggested" %}<label>Show
+          <select name="status">{% for value, text in status_filters.items() %}<option value="{{ value }}" {% if filters.status == value %}selected{% endif %}>{{ text }}</option>{% endfor %}</select></label>{% endif %}
         <label>Kind
           <select name="kind"><option value="">any</option>{% for k in kinds %}<option value="{{ k }}" {% if filters.kind == k %}selected{% endif %}>{{ k.replace("_", " ") }}</option>{% endfor %}</select></label>
         {% if goals %}<label>Goal
@@ -35,7 +39,7 @@
     </details>
     <div id="fresh" hx-get="/suggestions/new?since={{ since }}{% if profile %}&profile={{ profile }}{% endif %}" hx-trigger="every 30s" hx-swap="outerHTML"></div>
     <table class="rows">
-      <thead><tr><th>Suggestion</th><th>Kind</th><th>Goal</th><th>You can apply</th><th class="num">Closes</th><th class="num">Score</th></tr></thead>
+      <thead><tr><th>Suggestion</th><th>Kind</th><th>Goal</th><th>You can apply</th><th class="num">Closes</th><th class="num">{{ "Status" if filters.view != "suggested" else "Score" }}</th></tr></thead>
       <tbody id="rows">{% include "_rows.html" %}</tbody>
     </table>
   </section>
