@@ -19,7 +19,6 @@ dependencies = [
     "dateparser>=1.2",
     "selectolax>=0.3.27",
     "imap-tools>=1.6",
-    "rank-bm25>=0.2.2",
     "numpy>=1.26",
 ]
 
@@ -32,9 +31,8 @@ ml = [
     "gliner>=0.2.13",
     "sentencepiece>=0.2",    # GLiNER's DeBERTa tokenizer
     "protobuf>=4.25",
-    "scikit-learn>=1.4",
 ]
-dev = ["pytest>=8", "scikit-learn>=1.4", "websocket-client>=1.7"]   # websocket-client: drives a real browser in tests/test_page_browser.py
+dev = ["pytest>=8", "websocket-client>=1.7"]   # websocket-client: drives a real browser in tests/test_page_browser.py
 docs = ["mkdocs>=1.6", "mkdocs-material>=9.5"]    # build the documentation site: mkdocs serve
 
 [project.scripts]
