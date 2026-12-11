@@ -19,32 +19,26 @@ deploy/hostd/install.sh --contact you@example.org --gpu
 `--contact` is sent in the User-Agent of every request so a website owner can reach you instead of blocking you; it is kept as
 the hostd secret `scout-contact`, never in a file. The script:
 
-1. builds the images (`localhost/scout:web`, `:worker`, and `:hostd` for the status page);
+1. builds the image (`localhost/scout`: small by default, with the machine-learning stages with `--ml` or `--gpu`), and
+   `localhost/scout:hostd` for the status page;
 2. writes the compose project hostd runs, `~/.config/hostd/apps/scout/compose.yaml`: the project's `compose.yaml` with
    its build context made absolute, plus the GPU and the status service if chosen;
 3. writes one app file, `~/.config/hostd/apps/scout.toml`, health-checked on `/healthz`;
 4. starts the app.
 
-Options: `--port N` (default 8480), `--gpu`, `--no-status`, `--no-build`, `--no-start`. Run it again to update after a
+Options: `--port N` (default 8480), `--ml`, `--gpu`, `--no-status`, `--no-build`, `--no-start`. Run it again to update after a
 `git pull`; your configuration and databases are in volumes and are not touched. `deploy/hostd/uninstall.sh` removes the app
 and keeps the volumes and images.
 
-**Upgrading from before the rename.** The app used to be called `opportunity`. The installer retires that app, reuses its
-contact secret, and copies its volumes (`hostd-opportunity_config`, `_data`, `_models`) to the new app's the first time, so
-your configuration, databases and models come along; the old volumes are kept until you remove them with
-`podman volume rm`. The worker renames the old `opp.db` to `scout.db` and splits its shared raw log into one database per
-source on its first start. Variables named `OPP_*` keep working as `SCOUT_*`, and tokens already issued stay valid.
-
 | Container | Does |
 |---|---|
-| `web` | the [page](page.md) and the [API](api.md) on port 8480; no login |
-| `worker` | fetches each source on its timer, processes every 15 minutes, trains weekly, backs up nightly |
-| `solver` | FlareSolverr, for the SIROP search only; not published |
+| `scout` | the [page](page.md) and the [API](api.md) on port 8480, and the worker: each source on its interval, processing every 15 minutes, training weekly, backups nightly, deadline reminders hourly |
+| `solver` | FlareSolverr, for the SIROP search only (the `solver` profile); not published |
 | `status` | the page hostd's menu shows for the service (what is running, what runs next), on `127.0.0.1:8481`; it only reads the database |
 
 **The GPU needs one root step that hostd does not do.** Rootless Podman reaches the card through NVIDIA's CDI spec:
 `sudo nvidia-ctk cdi generate --output=/etc/cdi/nvidia.yaml` (from the `nvidia-container-toolkit` package), repeated after a
-driver update. Without it the worker cannot use the card. The worker image carries the CUDA 12.6 build of PyTorch, the last
+driver update. Without it scout cannot use the card. The `--gpu` image carries the CUDA 12.6 build of PyTorch, the last
 that supports a Pascal card such as the GTX 1050 Ti; any NVIDIA driver from the last few years is enough
 (`sudo hostd-admin add nvidia` installs one).
 
@@ -52,11 +46,11 @@ that supports a Pascal card such as the GTX 1050 Ti; any NVIDIA driver from the 
 
 | To | Do |
 |---|---|
-| See what runs | the service's page in hostd's menu, `hostctl ps`, and the *Status* tab of the web page |
-| Read the logs | `podman logs hostd-opportunity_worker_1` (and `_web_1`, `_solver_1`) |
+| See what runs | the service's page in hostd's menu, and `hostctl ps` |
+| Read the logs | `podman logs hostd-scout_scout_1` |
 | Restart | `hostctl restart scout` |
-| Change interests | the web page |
-| Change sources, stages or schedules | edit `pipeline.yaml` in the `config` volume (`podman volume inspect hostd-opportunity_config` shows where), then `hostctl restart scout` |
+| Change goals and delivery | the page's Profile screen |
+| Change sources, stages or schedules | edit `pipeline.yaml` in the `config` volume (`podman volume inspect hostd-scout_config` shows where), then `hostctl restart scout` |
 | Update | `git pull && deploy/hostd/install.sh` |
 | Remove | `deploy/hostd/uninstall.sh` (keeps the volumes and images) |
 

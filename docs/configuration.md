@@ -195,8 +195,10 @@ Put these in `.env` (copy `.env.example`); Docker Compose loads it, and for a lo
 
 | Variable | Used by | Meaning |
 |---|---|---|
-| `SCOUT_CONFIG` | CLI | Path to `pipeline.yaml` (default `config/pipeline.yaml`). |
-| `SCOUT_DATA` | CLI | Data directory (default `./data`; `/data` in Docker). |
+| `SCOUT_CONFIG` | CLI | Path to `pipeline.yaml`. Default: `config/pipeline.yaml` in the current folder (a checkout), else `config/pipeline.yaml` in `SCOUT_HOME`. |
+| `SCOUT_HOME` | CLI | Where `scout init` puts the configuration and where an installed scout looks for it. Default: `$XDG_DATA_HOME/scout` (`~/.local/share/scout`) on Linux, `~/Library/Application Support/scout` on macOS, `%APPDATA%\scout` on Windows. |
+| `XDG_DATA_HOME`, `APPDATA` | CLI | The platform's app-data folders, used for the default `SCOUT_HOME`. |
+| `SCOUT_DATA` | CLI | Data directory. Default: `data/` beside the config folder (`/data` in Docker). |
 | `SCOUT_CONTACT` | all fetching | Contact address for the User-Agent; overrides `contact:`. |
 | `SCOUT_AUTH` | the API | `tokens` or `none`; overrides `auth:`. A service manager sets it so the file stays the same everywhere. |
 | `SCOUT_SOLVER` | solver sources | FlareSolverr address; overrides `solver:`. |

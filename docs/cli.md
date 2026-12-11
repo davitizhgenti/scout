@@ -22,8 +22,11 @@ Exit codes: 0 success, 1 the command ran and reported a problem (failed check, u
 
 | Command | Does |
 |---|---|
-| [`run`](#scout-run) | start the worker (scheduler and jobs) |
-| [`serve`](#scout-serve) | start the feed API |
+| [`init`](#scout-init) | create a configuration to edit |
+| [`service`](#scout-service) | print a service definition that runs scout in the background |
+| [`fetch`](#scout-fetch) | do what is due, once |
+| [`run`](#scout-run) | start the worker: fetch passes forever |
+| [`serve`](#scout-serve) | start the page and the API |
 | [`collect`](#scout-collect) | run one source now |
 | [`process`](#scout-process) | process new raw records |
 | [`train`](#scout-train) | run every fit() now and report the promotion decision |
@@ -39,9 +42,45 @@ Exit codes: 0 success, 1 the command ran and reported a problem (failed check, u
 | [`new-source`](#scout-new-source) | scaffold a source folder built on a connector |
 | [`new-plugin`](#scout-new-plugin) | scaffold a stage, format or connector folder |
 
+### `scout init`
+
+Copies the default configuration (pipeline.yaml, the topic vocabulary, the template profile and feeds) to a folder you own, without overwriting anything, and starts your personal profile from the template. The folder is $SCOUT_HOME, else your platform's app-data folder (~/.local/share/scout on Linux).
+
+```text
+scout init [-h] [--dir DIR]
+```
+
+| Argument | Meaning |
+|---|---|
+| `--dir` | create it here instead |
+
+### `scout service`
+
+Prints a systemd user unit and timer (Linux) or a launchd agent (macOS) that run `scout fetch` every 15 minutes and `scout serve` all the time, with this installation's paths filled in. Save the output where the comments say.
+
+```text
+scout service [-h] {systemd,launchd}
+```
+
+| Argument | Meaning |
+|---|---|
+| `system` | systemd (Linux) or launchd (macOS) Choices: `systemd`, `launchd`. |
+
+### `scout fetch`
+
+One pass: every source whose interval has passed, then processing, then the train, backup and notify jobs if their time has come. What is due is judged from the run history, so this is what a systemd timer or cron calls (`scout service print`). A pass already running makes it skip.
+
+```text
+scout fetch [-h] [--all]
+```
+
+| Argument | Meaning |
+|---|---|
+| `--all` | fetch every source now, due or not |
+
 ### `scout run`
 
-Runs the worker: every source on its own timer, plus the process job (every 15 minutes by default), the weekly train job and the nightly backup. Sources never collected are fetched at start-up. Stops cleanly on Ctrl-C or SIGTERM. This is what the worker container runs.
+Repeats `scout fetch` passes, sleeping until the next job is due, and rebuilds a feed within 30 seconds of its definition changing. Stops cleanly on Ctrl-C or SIGTERM.
 
 ```text
 scout run [-h]
@@ -49,14 +88,15 @@ scout run [-h]
 
 ### `scout serve`
 
-Serves the API (see docs/api.md) with uvicorn. It binds to 127.0.0.1 by default; reach it from other devices over a VPN rather than opening a port.
+Serves the page and the API (see docs/api.md) with uvicorn. It binds to 127.0.0.1 by default; reach it from your other devices over a VPN such as Tailscale rather than opening a port.
 
 ```text
-scout serve [-h] [--host HOST] [--port PORT]
+scout serve [-h] [--worker] [--host HOST] [--port PORT]
 ```
 
 | Argument | Meaning |
 |---|---|
+| `--worker` | also run the worker in the same process: one command does everything |
 | `--host` | address to bind (default: $SCOUT_HOST, else 127.0.0.1) Default: `127.0.0.1`. |
 | `--port` | port (default: $SCOUT_PORT, else 8480) Default: `8480`. |
 

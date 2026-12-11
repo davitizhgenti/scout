@@ -1,12 +1,13 @@
-# The worker on an NVIDIA card, laid over compose.yaml:
+# The machine-learning stages on an NVIDIA card, laid over compose.yaml:
 #
 #   docker compose -f compose.yaml -f compose.gpu.yaml up -d --build
 #
 # The card is requested by its CDI name, which rootless Podman (and Docker 25+ with CDI enabled) understands. Make the spec once,
 # as root, and again after a driver update:  sudo nvidia-ctk cdi generate --output=/etc/cdi/nvidia.yaml
 services:
-  worker:
+  scout:
     build:
+      target: ml
       args:
         TORCH_INDEX: https://download.pytorch.org/whl/cu126   # the last PyTorch build for Pascal cards such as the GTX 1050 Ti
     devices:

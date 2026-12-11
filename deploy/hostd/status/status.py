@@ -64,7 +64,7 @@ def doing(job: str) -> str:
 
 
 def schedules(jobs: dict[str, str] | None) -> dict[str, str]:
-    """The three scheduled jobs and when they run: scout's defaults, as pipeline.yaml's `jobs:` changes them."""
+    """The scheduled jobs and when they run: scout's defaults, as pipeline.yaml's `jobs:` changes them."""
     from scout.core.scheduler import DEFAULT_JOBS
     return {**DEFAULT_JOBS, **{k: str(v) for k, v in (jobs or {}).items() if k in DEFAULT_JOBS}}
 
@@ -73,12 +73,12 @@ def next_scheduled(text: str, now: datetime, last_start: datetime | None) -> dat
     """When a scheduled job runs next: an interval after its last start, a daily or weekly time at that time."""
     from scout.core.scheduler import parse_schedule
     try:
-        trigger = parse_schedule(text)
-        if hasattr(trigger, "interval"):
-            return (last_start or now) + trigger.interval
-        return trigger.get_next_fire_time(None, now)
+        schedule = parse_schedule(text)
     except Exception:   # a schedule the worker would refuse to start with: nothing to promise
         return None
+    if schedule.interval is not None:
+        return (last_start or now) + schedule.interval
+    return schedule.next_at(last_start or now, now)      # never run: its next time slot
 
 
 def when(at: datetime | None, now: datetime) -> str:

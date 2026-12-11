@@ -265,3 +265,30 @@ class TestFeedCommands:
         assert self.run(args, capsys, "process", "--feed", "a")[0] == 0
         assert self.run(args, capsys, "process", "--feed", "ghost")[0] == 2
         assert self.run(args, capsys, "train", "--feed", "ghost")[0] == 2
+
+
+def test_fetch_does_what_is_due_once(args, capsys):
+    assert main([*args, "fetch"]) == 0
+    first = capsys.readouterr().out
+    assert "source:recurring" in first and "process" in first
+    assert main([*args, "fetch"]) == 0
+    assert "nothing was due" in capsys.readouterr().out
+    assert main([*args, "fetch", "--all"]) == 0
+    assert "source:recurring" in capsys.readouterr().out
+
+
+def test_init_makes_a_configuration_without_overwriting(tmp_path, capsys):
+    home = tmp_path / "home"
+    assert main(["init", "--dir", str(home)]) == 0
+    assert (home / "config" / "pipeline.yaml").exists() and (home / "personal" / "profiles" / "me.yaml").exists()
+    (home / "personal" / "profiles" / "me.yaml").write_text("title: mine\n")
+    assert main(["init", "--dir", str(home)]) == 0
+    assert (home / "personal" / "profiles" / "me.yaml").read_text() == "title: mine\n"
+
+
+@pytest.mark.parametrize("system, marker", [("systemd", "OnUnitActiveSec=15min"), ("launchd", "<integer>900</integer>")])
+def test_service_prints_units_with_this_installations_paths(system, marker, capsys, monkeypatch, tmp_path):
+    monkeypatch.setenv("SCOUT_HOME", str(tmp_path))
+    assert main(["service", system]) == 0
+    out = capsys.readouterr().out
+    assert marker in out and str(tmp_path) in out and "fetch" in out and "serve" in out

@@ -25,6 +25,7 @@ from scout.core.item import Item, record_key, utcnow
 from scout.core.plugin import CheckResult, Context, Format, Source, Stage
 from scout.core.sourcedb import LogEntry, SourceDB
 from scout.core import notify as notifylib
+from scout.core import paths
 from scout.core.store import DROPPED, FeedItemRow, Store
 
 log = logging.getLogger("scout.pipeline")
@@ -86,11 +87,11 @@ class Config:
 
     @classmethod
     def load(cls, path: str | Path | None = None, data_dir: str | Path | None = None) -> Config:
-        path = Path(path or env("CONFIG", "config/pipeline.yaml")).resolve()
+        path = Path(path or paths.default_config()).resolve()
         try:
             raw = yaml.safe_load(path.read_text()) or {}
         except FileNotFoundError:
-            raise ConfigError(f"config file not found: {path}") from None
+            raise ConfigError(f"config file not found: {path} (run `scout init` to create one)") from None
         except yaml.YAMLError as exc:
             raise ConfigError(f"{path}: invalid YAML: {exc}") from None
         return cls.from_dict(raw, path=path, data_dir=data_dir)
@@ -110,7 +111,10 @@ class Config:
             raise ConfigError(f"device must be auto, cuda or cpu, not {device!r}")
         def folder(name: str, key: str, default: str) -> Path:
             p = Path(env(name) or raw.get(key) or default)
-            return p if p.is_absolute() else path.parent.parent / p
+            p = p if p.is_absolute() else path.parent.parent / p
+            if not p.exists() and key in ("sources_dir", "plugins_dir") and paths.bundled(default):
+                return paths.bundled(default)              # an installed scout: the plugins inside the package
+            return p
 
         auth = str(env("AUTH") or raw.get("auth", "tokens"))
         if auth not in ("tokens", "none"):
@@ -132,7 +136,7 @@ class Config:
             device=device,
             contact=str(env("CONTACT") or raw.get("contact") or ""),
             solver=env("SOLVER") or raw.get("solver") or None,
-            data_dir=Path(data_dir or env("DATA", "data")),
+            data_dir=Path(data_dir or env("DATA") or path.parent.parent / "data"),
             sources=[_spec("source", e) for e in raw.get("sources") or []],
             stages=[_spec("stage", e) for e in raw.get("stages") or []],
             formats=[_spec("format", e) for e in raw.get("formats") or []],

@@ -6,6 +6,7 @@ import argparse
 import json
 import logging
 import sys
+from pathlib import Path
 
 from scout.core.pipeline import Config, ConfigError, Pipeline, env
 from scout.core.store import Store
@@ -26,13 +27,28 @@ def build_parser() -> argparse.ArgumentParser:
     def cmd(name: str, help: str, description: str) -> argparse.ArgumentParser:
         return sub.add_parser(name, help=help, description=description)
 
-    cmd("run", "start the worker (scheduler and jobs)",
-        "Runs the worker: every source on its own timer, plus the process job (every 15 minutes by default), "
-        "the weekly train job and the nightly backup. Sources never collected are fetched at start-up. "
-        "Stops cleanly on Ctrl-C or SIGTERM. This is what the worker container runs.")
-    serve = cmd("serve", "start the feed API",
-                "Serves the API (see docs/api.md) with uvicorn. It binds to 127.0.0.1 by default; reach it from "
-                "other devices over a VPN rather than opening a port.")
+    init = cmd("init", "create a configuration to edit",
+               "Copies the default configuration (pipeline.yaml, the topic vocabulary, the template profile and feeds) to "
+               "a folder you own, without overwriting anything, and starts your personal profile from the template. "
+               "The folder is $SCOUT_HOME, else your platform's app-data folder (~/.local/share/scout on Linux).")
+    init.add_argument("--dir", type=Path, help="create it here instead")
+    service = cmd("service", "print a service definition that runs scout in the background",
+                  "Prints a systemd user unit and timer (Linux) or a launchd agent (macOS) that run `scout fetch` every 15 "
+                  "minutes and `scout serve` all the time, with this installation's paths filled in. Save the output where "
+                  "the comments say.")
+    service.add_argument("system", choices=["systemd", "launchd"], help="systemd (Linux) or launchd (macOS)")
+    fetch = cmd("fetch", "do what is due, once",
+                "One pass: every source whose interval has passed, then processing, then the train, backup and notify jobs "
+                "if their time has come. What is due is judged from the run history, so this is what a systemd timer or "
+                "cron calls (`scout service print`). A pass already running makes it skip.")
+    fetch.add_argument("--all", action="store_true", help="fetch every source now, due or not")
+    cmd("run", "start the worker: fetch passes forever",
+        "Repeats `scout fetch` passes, sleeping until the next job is due, and rebuilds a feed within 30 seconds of its "
+        "definition changing. Stops cleanly on Ctrl-C or SIGTERM.")
+    serve = cmd("serve", "start the page and the API",
+                "Serves the page and the API (see docs/api.md) with uvicorn. It binds to 127.0.0.1 by default; reach it "
+                "from your other devices over a VPN such as Tailscale rather than opening a port.")
+    serve.add_argument("--worker", action="store_true", help="also run the worker in the same process: one command does everything")
     serve.add_argument("--host", default=env("HOST", "127.0.0.1"), help="address to bind (default: $SCOUT_HOST, else 127.0.0.1)")
     serve.add_argument("--port", type=int, default=int(env("PORT", "8480")), help="port (default: $SCOUT_PORT, else 8480)")
     collect = cmd("collect", "run one source now",
@@ -106,8 +122,10 @@ def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO,
                         format="%(asctime)s %(levelname)-7s %(name)s: %(message)s")
     if not args.verbose:   # per-request and per-job chatter
-        for noisy in ("httpx", "apscheduler"):
+        for noisy in ("httpx",):
             logging.getLogger(noisy).setLevel(logging.WARNING)
+    if args.command in WITHOUT_CONFIG:                  # these make or describe an installation: no config needed yet
+        return WITHOUT_CONFIG[args.command](args)
     try:
         config = Config.load(args.config, args.data)
         return COMMANDS[args.command](config, args)
@@ -116,8 +134,35 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
 
-def _pipeline(config: Config) -> Pipeline:
-    return Pipeline(config, Store(config.db_path))
+def _pipeline(config: Config, store: Store | None = None) -> Pipeline:
+    return Pipeline(config, store or Store(config.db_path))
+
+
+def cmd_init(args: argparse.Namespace) -> int:
+    from scout.core import paths
+    target, written = paths.init(args.dir)
+    print(f"scout lives in {target}" + "".join(f"\n  wrote {p.relative_to(target)}" for p in written))
+    print(f"""
+Next:
+  1. Edit {target / 'personal/profiles/me.yaml'}: who you are and your goals.
+  2. Put your contact address in {target / 'config/pipeline.yaml'} (`contact:`), or set SCOUT_CONTACT.
+  3. scout fetch          # collect and rank once
+  4. scout serve --worker # the page on http://127.0.0.1:8480/, kept up to date""" +
+          ("" if args.dir is None else f"\n(Set SCOUT_HOME={target} so scout finds this folder.)"))
+    return 0
+
+
+def cmd_service(args: argparse.Namespace) -> int:
+    from scout.core import paths, services
+    print(services.render(args.system, paths.home()))
+    return 0
+
+
+def cmd_fetch(config: Config, args: argparse.Namespace) -> int:
+    from scout.core.scheduler import Worker
+    ran = Worker(_pipeline(config)).run_due(every_source=args.all)
+    print("ran: " + (", ".join(ran) if ran else "nothing was due"))
+    return 0
 
 
 def cmd_run(config: Config, args: argparse.Namespace) -> int:
@@ -130,7 +175,11 @@ def cmd_serve(config: Config, args: argparse.Namespace) -> int:
     import uvicorn
 
     from scout.core.api import create_app
-    uvicorn.run(create_app(config, Store(config.db_path)), host=args.host, port=args.port)
+    store = Store(config.db_path)
+    if args.worker:
+        from scout.core.scheduler import Worker
+        Worker(_pipeline(config, store)).start_in_background()
+    uvicorn.run(create_app(config, store), host=args.host, port=args.port)
     return 0
 
 
@@ -411,8 +460,9 @@ def cmd_new_plugin(config: Config, args: argparse.Namespace) -> int:
     return _scaffolded(config, folder)
 
 
+WITHOUT_CONFIG = {"init": cmd_init, "service": cmd_service}
 COMMANDS = {"sources": cmd_sources, "plugins": cmd_plugins, "docs": cmd_docs, "new-source": cmd_new_source,
-            "new-plugin": cmd_new_plugin, "run": cmd_run, "serve": cmd_serve, "collect": cmd_collect, "notify": cmd_notify, "process": cmd_process,
+            "new-plugin": cmd_new_plugin, "fetch": cmd_fetch, "run": cmd_run, "serve": cmd_serve, "collect": cmd_collect, "notify": cmd_notify, "process": cmd_process,
             "train": cmd_train, "check": cmd_check, "backup": cmd_backup,
             "feeds": cmd_feeds, "feed": cmd_feed, "domains": cmd_domains}
 

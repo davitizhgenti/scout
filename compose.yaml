@@ -1,28 +1,42 @@
-# The whole service as one compose project: the page and API, the worker, and FlareSolverr.
+# Scout as one container: the page, the API and the worker in one process (`scout serve --worker`).
 # Works with `docker compose` and `podman compose` (hostd's compose runner; see deploy/hostd/install.sh).
 #
 #   cp .env.example .env                 # your contact address (and secrets for optional sources)
 #   docker compose up -d --build         # then browse to http://<machine>:8480/
-#   docker compose -f compose.yaml -f compose.gpu.yaml up -d --build      # the worker on an NVIDIA card
+#   docker compose --profile solver up -d --build                     # with FlareSolverr, for the SIROP search
+#   docker compose -f compose.yaml -f compose.gpu.yaml up -d --build  # the machine-learning stages on an NVIDIA card
 #
-# State lives in named volumes: config (seeded from the defaults on the first start, then yours to edit), data (the core
-# database, every source's database in data/sources/, backups) and models. The page has no login (`SCOUT_AUTH: none`):
-# keep the port on a private network.
+# Docker is optional: `uv tool install` and `scout serve --worker` do the same without it (see docs/getting-started.md).
+# State lives in named volumes: config (seeded from the defaults on the first start), personal (your profile and
+# feeds, as the page saves them), data (the databases and backups) and models.
 services:
-  web:
-    build: {context: ., target: core}
-    image: localhost/scout:web
-    command: ["scout", "serve", "--host", "0.0.0.0", "--port", "8480"]
+  scout:
+    build:
+      context: .
+      target: ${SCOUT_TARGET:-core}          # core: rules only, small; ml: with the machine-learning stages
+      args:
+        TORCH_INDEX: https://download.pytorch.org/whl/cpu
+    image: localhost/scout
+    command: ["scout", "serve", "--host", "0.0.0.0", "--port", "8480", "--worker"]
     restart: unless-stopped
     ports:
       - "${SCOUT_PORT:-8480}:8480"
     environment:
       SCOUT_AUTH: ${SCOUT_AUTH:-none}
       SCOUT_CONTACT: ${SCOUT_CONTACT:?set SCOUT_CONTACT (in .env) to a contact address}
+      SCOUT_SOLVER: ${SCOUT_SOLVER:-}        # http://solver:8191/v1 with --profile solver
+      NTFY_TOKEN: ${NTFY_TOKEN:-}            # only for a protected ntfy topic
+      IMAP_HOST: ${IMAP_HOST:-}              # only for the optional mailbox source
+      IMAP_USER: ${IMAP_USER:-}
+      IMAP_PASSWORD: ${IMAP_PASSWORD:-}
+      CLIST_USERNAME: ${CLIST_USERNAME:-}    # only for the optional clist source
+      CLIST_API_KEY: ${CLIST_API_KEY:-}
       TZ: ${TZ:-UTC}
     volumes:
       - config:/config
+      - personal:/personal
       - data:/data
+      - models:/models
     healthcheck:
       test: ["CMD", "python", "-c", "import sys, urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8480/healthz', timeout=4).status == 200 else 1)"]
       interval: 30s
@@ -30,34 +44,8 @@ services:
       retries: 3
       start_period: 40s
 
-  worker:
-    build:
-      context: .
-      target: ml
-      args:
-        TORCH_INDEX: https://download.pytorch.org/whl/cpu
-    image: localhost/scout:worker
-    command: ["scout", "run"]
-    restart: unless-stopped
-    depends_on:
-      - solver
-    environment:
-      SCOUT_AUTH: ${SCOUT_AUTH:-none}
-      SCOUT_CONTACT: ${SCOUT_CONTACT:?set SCOUT_CONTACT (in .env) to a contact address}
-      SCOUT_SOLVER: http://solver:8191/v1
-      HF_HOME: /models
-      TZ: ${TZ:-UTC}
-      IMAP_HOST: ${IMAP_HOST:-}              # only for the optional mailbox source
-      IMAP_USER: ${IMAP_USER:-}
-      IMAP_PASSWORD: ${IMAP_PASSWORD:-}
-      CLIST_USERNAME: ${CLIST_USERNAME:-}    # only for the optional clist source
-      CLIST_API_KEY: ${CLIST_API_KEY:-}
-    volumes:
-      - config:/config
-      - data:/data
-      - models:/models
-
   solver:                                    # FlareSolverr: only the SIROP search needs it; reached by name, never published
+    profiles: [solver]
     image: ghcr.io/flaresolverr/flaresolverr:latest
     restart: unless-stopped
     environment:
@@ -65,5 +53,6 @@ services:
 
 volumes:
   config:
+  personal:
   data:
   models:

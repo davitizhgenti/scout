@@ -2,35 +2,39 @@
 
 ## What runs
 
-| Process | Command | Needs | Does |
-|---|---|---|---|
-| **worker** | `scout run` | the data volume; the ML extra and a GPU are optional | fetches every source on its timer, processes new records every 15 minutes, trains weekly, backs up nightly |
-| **API** | `scout serve` | the data volume | serves the feed; writes only labels and pushed items |
+One process does everything: `scout serve --worker` serves the page and the API and, in a background thread, runs
+the worker. Or split them:
 
-They share one SQLite database in WAL mode, so the API can read while the worker writes. Run exactly one worker.
+| Command | Does |
+|---|---|
+| `scout fetch` | one pass: each source whose interval has passed, then processing, then training, the backup and reminders if their time has come. What is due comes from the run history, so a systemd timer or cron can call it (`scout service print systemd`). |
+| `scout run` | passes of `scout fetch` forever, sleeping until the next is due; rebuilds a feed within 30 seconds of its definition changing |
+| `scout serve` | the page and the API; writes only labels, profile edits and pushed items |
+| `scout serve --worker` | both in one process |
 
-It runs as one compose project, [`compose.yaml`](#docker-compose), with any compose tool; on a [hostd](hostd.md) machine,
-`deploy/hostd/install.sh` runs that same project as one hostd app.
+They share one SQLite database in WAL mode, so the page can read while the worker writes. A lock file
+(`data/fetch.lock`) keeps two passes from overlapping.
 
 ## Docker Compose
 
+Optional: the same single process in a container.
+
 ```bash
 cp .env.example .env                                              # your contact address and any secrets
-docker compose up -d --build                                      # the page and API on port 8480, the worker, FlareSolverr
-docker compose -f compose.yaml -f compose.gpu.yaml up -d --build  # the worker on an NVIDIA card
+docker compose up -d --build                                      # the page, the API and the worker on port 8480
+docker compose --profile solver up -d --build                     # plus FlareSolverr (set SCOUT_SOLVER=http://solver:8191/v1)
+docker compose -f compose.yaml -f compose.gpu.yaml up -d --build  # the machine-learning stages on an NVIDIA card
 ```
 
 | Service | Image | Notes |
 |---|---|---|
-| `web` | `core` target (no torch) | `scout serve` on port **8480** (`SCOUT_PORT` changes the published port); health-checked on `/healthz` |
-| `worker` | `ml` target (CPU PyTorch; CUDA 12.6 with `compose.gpu.yaml`) | `scout run`; `TZ` sets the job schedule's time zone; models are cached in the `models` volume |
-| `solver` | FlareSolverr | reachable from the worker at `http://solver:8191/v1`; never published |
+| `scout` | `core` target (no PyTorch) by default; `SCOUT_TARGET=ml` or `compose.gpu.yaml` for the `ml` target | `scout serve --worker` on port **8480** (`SCOUT_PORT` changes the published port); health-checked on `/healthz`; `TZ` sets the job schedule's time zone |
+| `solver` | FlareSolverr, only with `--profile solver` | reachable at `http://solver:8191/v1`; never published |
 
 Volumes: `config` (seeded from the project's defaults on the first start, then yours: edit it with
-`docker compose exec web sh`, or mount a folder over `/config` instead), `data` (the core database, every source's database in
-`sources/`, backups) and `models`. The images carry `plugins/` and `sources/`; rebuild (`docker compose build`) after changing
-them or the engine. The images contain the project's default configuration, including its example profile, so do not publish
-them to a public registry as they are.
+`docker compose exec scout sh`, or mount a folder over `/config` instead), `personal` (your profile and feeds, where the
+page saves), `data` (the core database, every source's database in `sources/`, backups) and `models`. The image carries
+`plugins/` and `sources/`; rebuild (`docker compose build`) after changing them or the engine.
 
 ### The GPU (GTX 1050 Ti)
 
@@ -44,8 +48,10 @@ them to a public registry as they are.
 
 ### Access
 
-The API binds to `127.0.0.1`. Reach it from other devices over Tailscale or WireGuard rather than opening a port. A private
-feed also means you never republish listings, which some job-board APIs forbid.
+`scout serve` binds to `127.0.0.1`. Reach it from your other devices over [Tailscale](https://tailscale.com) rather than
+opening a port: `tailscale serve --bg 8480` gives it an HTTPS address (`https://<machine>.ts.net`) that only your devices
+can open, and HTTPS is what lets a phone install the page as an app. Use Tailscale Funnel (public) only with
+`auth: tokens`. A private page also means you never republish listings, which some job-board APIs forbid.
 
 With feeds defined and `auth: tokens` (the default), every call but `/health` needs a bearer token, and a feed's token sees only
 that feed ([Access](feeds.md#access)). That separates readers who share one installation; it is not protection against the
@@ -54,12 +60,12 @@ internet, so keep the port off it.
 Tokens are issued from the command line and printed once; only a hash is stored:
 
 ```bash
-docker compose exec api scout feed token quant-internships     # a feed's token
-docker compose exec api scout feed token --admin               # the operator's: every feed, and /ingest
+scout feed token quant-internships     # a feed's token (in Docker: docker compose exec scout scout feed token ...)
+scout feed token --admin               # the operator's: the page (/login?token=...), every feed, and /ingest
 ```
 
-Feeds and profiles are easiest to change in the [web page](page.md); files in the `config` volume work too, and the worker
-picks them up on its next run.
+Goals and delivery are easiest to change on the page's Profile screen, which saves to `personal/`; files work too, and
+the worker picks a change up within a minute.
 
 ## FlareSolverr: Cloudflare-protected pages
 
@@ -111,14 +117,14 @@ The nightly job writes `data/backups/<date>/` (a consistent copy of the core dat
 `VACUUM INTO`) and keeps the newest 14. Copy one off the machine now and then. `scout backup` makes one on demand.
 
 To restore: stop the worker and API, replace `data/scout.db` and `data/sources/` with the backup's (delete any `-wal` and `-shm`
-files next to them), start them again. Only the **sources' databases and your labels** are irreplaceable: items, feeds and
-vectors are rebuilt by `scout process --all`.
+files next to them), start them again. Only the **sources' databases, your labels and `personal/`** are irreplaceable:
+items, feeds and vectors are rebuilt by `scout process --all`. Back up `personal/` with the rest (it is a folder of YAML).
 
 ## Upgrading and migrations
 
 The core database is versioned (`PRAGMA user_version`) and migrated automatically when it is opened, inside a transaction.
-A database from before each source had its own file kept one shared raw log; the worker splits it into `data/sources/` on its
-first start, keeping every record's identity and whether it was processed. A source's database follows its `schema.py` by
+A database from before the current baseline (version 6) is rebuilt instead: your labels, tokens and settings are kept, and
+the corpus and feeds come back from the sources' databases on the next `process`. A source's database follows its `schema.py` by
 itself: when the fields change, its `records` table is rebuilt from its log. A schema-version bump in a source (its
 `schema_version`) is recorded with every record.
 

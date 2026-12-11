@@ -1,6 +1,6 @@
 [build-system]
-requires = ["setuptools>=68"]
-build-backend = "setuptools.build_meta"
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
 
 [project]
 name = "scout"
@@ -12,7 +12,6 @@ dependencies = [
     "httpx>=0.27",
     "pydantic>=2.6",
     "pyyaml>=6.0",
-    "apscheduler>=3.10,<4",
     "fastapi>=0.110",
     "uvicorn>=0.29",
     "jinja2>=3.1",
@@ -40,11 +39,19 @@ docs = ["mkdocs>=1.6", "mkdocs-material>=9.5"]    # build the documentation site
 [project.scripts]
 scout = "scout.cli:main"
 
-[tool.setuptools.packages.find]
-include = ["scout*"]
+[tool.hatch.build.targets.wheel]
+packages = ["scout"]
+exclude = ["**/__pycache__", "**/*.pyc"]
 
-[tool.setuptools.package-data]
-"scout.web" = ["templates/*.html", "static/*"]
+# The plugins, sources and default configuration travel inside the wheel, so `uv tool install` gives a working scout;
+# `scout init` copies the configuration out to be edited. A checkout uses its own folders instead.
+[tool.hatch.build.targets.wheel.force-include]
+"plugins" = "scout/_bundled/plugins"
+"sources" = "scout/_bundled/sources"
+"config" = "scout/_bundled/config"
+
+[tool.hatch.build.targets.sdist]
+include = ["scout", "plugins", "sources", "config", "README.md", "constraints.txt"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "plugins", "sources"]

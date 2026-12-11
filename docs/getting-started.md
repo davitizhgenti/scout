@@ -9,6 +9,29 @@
 
 ## Install
 
+The quickest way, with [uv](https://docs.astral.sh/uv/) (it installs Python too):
+
+```bash
+uv tool install git+https://github.com/<you>/scout     # the plugins and default configuration come with it
+scout init                    # copies the configuration to ~/.local/share/scout (or $SCOUT_HOME) and starts your profile
+$EDITOR ~/.local/share/scout/personal/profiles/me.yaml   # who you are, your goals, how often you want suggestions
+scout fetch                   # collect from every source, then rank: a few minutes the first time
+scout serve --worker          # the page on http://127.0.0.1:8480/, kept up to date in the same process
+```
+
+To keep it running without a terminal, `scout service print systemd` (Linux) or `scout service print launchd` (macOS)
+prints the units with this installation's paths filled in: a timer that runs `scout fetch` every 15 minutes and a service
+for the page. Save them where the comments say.
+
+**On your phone.** Keep the page private and reach it from anywhere with [Tailscale](https://tailscale.com): install it on
+the machine and the phone, then `tailscale serve --bg 8480` on the machine. Open the `https://<machine>.ts.net` address
+it prints and add the page to the home screen (iPhone: Share → Add to Home Screen; Android: the install prompt). HTTPS is
+what lets a phone install it. For deadline reminders on the phone, see [notifiers](configuration.md#notifiers).
+
+### From a checkout
+
+To change the code, work from the repository instead:
+
 ```bash
 git clone <this repository> scout && cd scout
 python -m venv .venv
@@ -16,9 +39,10 @@ python -m venv .venv
 .venv/bin/pip install -e ".[ml]" -c constraints.txt    # optional: embeddings, SetFit, GLiNER (pins torch < 2.15)
 ```
 
-## First run
+## First run from a checkout
 
-All commands read `config/pipeline.yaml` and keep data in `./data` (see the [command reference](cli.md)).
+From the repository folder, commands read `config/pipeline.yaml` and keep data in `./data` (see the
+[command reference](cli.md)).
 
 ```bash
 .venv/bin/scout sources            # what exists, what needs a key
@@ -32,7 +56,7 @@ All commands read `config/pipeline.yaml` and keep data in `./data` (see the [com
 To fetch every source on a schedule instead of by hand, run the **worker**:
 
 ```bash
-.venv/bin/scout run                # sources on their own timers, processing every 15 minutes, weekly training, nightly backup
+.venv/bin/scout run                # passes of `scout fetch` forever: each source on its interval, processing, training, backups
 ```
 
 Then look at the result. Run the API in open mode (`SCOUT_AUTH=none`, for one person on a private machine) and open the
@@ -113,10 +137,13 @@ a private address.
 
 ## Run it in Docker
 
+Docker is optional. One container runs everything (`scout serve --worker`):
+
 ```bash
 cp .env.example .env                                       # contact address, secrets
-docker compose up -d --build                               # the page and API on port 8480, the worker, FlareSolverr
-docker compose -f compose.yaml -f compose.gpu.yaml up -d --build      # the worker on an NVIDIA card
+docker compose up -d --build                               # the page and API on port 8480, with the worker inside
+docker compose --profile solver up -d --build              # plus FlareSolverr (set SCOUT_SOLVER=http://solver:8191/v1)
+docker compose -f compose.yaml -f compose.gpu.yaml up -d --build      # the machine-learning stages on an NVIDIA card
 ```
 
 More in [Operations](operations.md).
@@ -124,7 +151,7 @@ More in [Operations](operations.md).
 ## Run the tests
 
 ```bash
-.venv/bin/pytest                                  # about 600 tests, offline, a few seconds
+.venv/bin/pytest                                  # about 900 tests, offline, about a minute
 SCOUT_ML_TESTS=1 .venv/bin/pytest tests/test_ml.py  # real models; needs the ml extra and downloads them
 ```
 

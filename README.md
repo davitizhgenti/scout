@@ -2,7 +2,10 @@
 
 Scout finds opportunities (quant internships, competitions, scholarships, exchanges, research programmes, summer schools,
 jobs) from many sources, cleans and merges them once, then lets any number of **feeds** (one per person and interest)
-filter, check eligibility and rank them. It is self-hosted, uses no LLMs, and serves one local page and API.
+filter, check eligibility and rank them. It borrows the machinery of social feeds (predicted actions, a composed list,
+a little exploration) but aims it at **what you apply to** rather than what holds your attention, balanced across the
+goals in your profile, and delivers a short weekly digest that ends. It is self-hosted, uses no LLMs, and runs as one
+process with one page and API, on any machine; your phone installs the page as an app.
 
 ```
 sources/<name>/   ──► data/sources/<name>.db   each source: what it fetched, in its own shape
@@ -20,25 +23,32 @@ folders with the same shape. Drop a folder in and it works; take it out and noth
 ## Run it
 
 ```bash
+uv tool install git+https://github.com/<you>/scout     # or: pipx install ...; Python 3.11+
+scout init                   # a configuration to edit, in ~/.local/share/scout (SCOUT_HOME)
+$EDITOR ~/.local/share/scout/personal/profiles/me.yaml  # who you are and your goals
+scout fetch                  # collect and rank once
+scout serve --worker         # the page on http://127.0.0.1:8480/, kept up to date
+scout service print systemd  # or launchd: keep it running in the background
+```
+
+On your phone: reach the machine privately with [Tailscale](https://tailscale.com) (`tailscale serve --bg 8480`), open
+the address, and add it to the home screen. Deadline reminders can go to the ntfy app (`notifiers:` in `pipeline.yaml`).
+
+With containers instead:
+
+```bash
 cp .env.example .env                                              # your contact address (sent in the User-Agent)
-docker compose up -d --build                                      # page and API on :8480, the worker, FlareSolverr
-docker compose -f compose.yaml -f compose.gpu.yaml up -d --build  # the worker on an NVIDIA card
+docker compose up -d --build                                      # one container: the page, the API, the worker
+docker compose -f compose.yaml -f compose.gpu.yaml up -d --build  # with the machine-learning stages on an NVIDIA card
 deploy/hostd/install.sh --contact you@example.org --gpu           # the same project as one hostd app
 ```
 
-Or locally, without containers:
+From a checkout (to change the code): `python -m venv .venv && .venv/bin/pip install -e ".[dev]"`, then the same
+commands as `.venv/bin/scout ...` from the repository folder.
 
-```bash
-python -m venv .venv && .venv/bin/pip install -e ".[dev]"     # add ,ml for the models
-.venv/bin/scout check                  # validate the config; every source must answer
-.venv/bin/scout collect greenhouse     # one source into data/sources/greenhouse.db (--dry-run to preview)
-.venv/bin/scout process                # the shared stages, then every feed
-.venv/bin/scout serve                  # http://127.0.0.1:8480/ (API docs at /docs)
-.venv/bin/scout run                    # the worker: every source on its timer, processing, training, backups
-```
-
-Configuration is `config/`: `pipeline.yaml` (which sources, stages and formats run), `feeds/` (what each feed wants),
-`profiles/` (who each person is, for eligibility) and `domains.yaml` (the topic vocabulary).
+Configuration is `config/`: `pipeline.yaml` (which sources, stages, formats and notifiers run), `feeds/` (what each feed
+wants), `profiles/` (who each person is: goals, delivery, eligibility) and `domains.yaml` (the topic vocabulary). Your own
+copies go in `personal/` (gitignored), which replaces the shared file of the same name.
 
 ## Use a feed
 

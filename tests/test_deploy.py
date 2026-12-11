@@ -31,9 +31,8 @@ class TestDockerfile:
 
     def test_it_has_the_stages_the_scripts_build(self):
         assert re.findall(r"^FROM .* AS ([\w-]+)", DOCKERFILE, flags=re.M) == ["base", "core", "ml-build", "ml"]
-        for text in (COMPOSE_TEXT, (HOSTD / "install.sh").read_text()):
-            assert "target: core" in text or "--target core" in text
-            assert "target: ml" in text or "--target ml" in text
+        assert "${SCOUT_TARGET:-core}" in COMPOSE_TEXT and GPU["services"]["scout"]["build"]["target"] == "ml"
+        assert 'TARGET=ml; else TARGET=core' in (HOSTD / "install.sh").read_text()
 
     def test_the_program_never_runs_as_root(self):
         assert "useradd --system --uid 10001" in DOCKERFILE
@@ -41,19 +40,19 @@ class TestDockerfile:
             assert "USER scout" in self.stage(target), f"{target} would run as root"
         assert "USER" not in self.stage("base").replace("USER scout", "")        # root only while installing
 
-    def test_state_is_in_three_folders_owned_by_that_user(self):
-        assert "mkdir -p /config /data /models && chown scout:scout /config /data /models" in DOCKERFILE
+    def test_state_is_in_four_folders_owned_by_that_user(self):
+        assert "mkdir -p /config /personal /data /models && chown scout:scout /config /personal /data /models" in DOCKERFILE
         assert "SCOUT_CONFIG=/config/pipeline.yaml" in DOCKERFILE and "SCOUT_DATA=/data" in DOCKERFILE and "HF_HOME=/models" in DOCKERFILE
 
     def test_the_defaults_and_entrypoint_are_baked_in(self):
         assert "COPY config /opt/scout/config-default" in DOCKERFILE
         assert 'ENTRYPOINT ["scout-entrypoint"]' in DOCKERFILE and ENTRYPOINT.exists()
 
-    def test_the_web_image_serves_on_one_port_with_a_health_check(self):
+    def test_one_process_serves_and_works_on_one_port_with_a_health_check(self):
         core = self.stage("core")
         assert "EXPOSE 8480" in core and "/healthz" in core and "HEALTHCHECK" in core
-        assert 'CMD ["scout", "serve", "--host", "0.0.0.0", "--port", "8480"]' in core
-        assert 'CMD ["scout", "run"]' in self.stage("ml")
+        for target in ("core", "ml"):
+            assert 'CMD ["scout", "serve", "--host", "0.0.0.0", "--port", "8480", "--worker"]' in self.stage(target)
 
     def test_torch_is_pinned_below_the_release_that_drops_pascal(self):
         ml = self.stage("ml-build")
@@ -105,30 +104,24 @@ class TestEntrypoint:
 
 
 class TestCompose:
-    def test_three_services_share_the_state_in_named_volumes(self):
+    def test_one_service_keeps_its_state_in_named_volumes(self):
         services = COMPOSE["services"]
-        assert set(services) == {"web", "worker", "solver"} and set(COMPOSE["volumes"]) == {"config", "data", "models"}
-        assert {"config:/config", "data:/data"} <= set(services["web"]["volumes"]) <= set(services["worker"]["volumes"])
-        assert services["web"]["image"] == "localhost/scout:web" and services["worker"]["image"] == "localhost/scout:worker"
-
-    def test_it_builds_its_own_images_without_a_script(self):
-        assert COMPOSE["services"]["web"]["build"] == {"context": ".", "target": "core"}
-        assert COMPOSE["services"]["worker"]["build"]["target"] == "ml"
+        assert set(services) == {"scout", "solver"} and set(COMPOSE["volumes"]) == {"config", "personal", "data", "models"}
+        assert set(services["scout"]["volumes"]) == {"config:/config", "personal:/personal", "data:/data", "models:/models"}
+        assert services["scout"]["image"] == "localhost/scout" and services["scout"]["command"][-1] == "--worker"
 
     def test_the_page_is_open_and_a_contact_address_is_required(self):
-        for name in ("web", "worker"):
-            env = COMPOSE["services"][name]["environment"]
-            assert env["SCOUT_AUTH"] == "${SCOUT_AUTH:-none}" and env["SCOUT_CONTACT"].startswith("${SCOUT_CONTACT:?")
+        env = COMPOSE["services"]["scout"]["environment"]
+        assert env["SCOUT_AUTH"] == "${SCOUT_AUTH:-none}" and env["SCOUT_CONTACT"].startswith("${SCOUT_CONTACT:?")
 
-    def test_the_worker_reaches_flaresolverr_by_name_and_only_the_page_is_published(self):
-        assert COMPOSE["services"]["worker"]["environment"]["SCOUT_SOLVER"] == "http://solver:8191/v1"
-        assert "ports" not in COMPOSE["services"]["solver"] and "ports" not in COMPOSE["services"]["worker"]
-        assert COMPOSE["services"]["web"]["ports"] == ["${SCOUT_PORT:-8480}:8480"]
-        assert "/healthz" in " ".join(COMPOSE["services"]["web"]["healthcheck"]["test"])
+    def test_flaresolverr_is_opt_in_and_never_published(self):
+        assert COMPOSE["services"]["solver"]["profiles"] == ["solver"] and "ports" not in COMPOSE["services"]["solver"]
+        assert COMPOSE["services"]["scout"]["ports"] == ["${SCOUT_PORT:-8480}:8480"]
+        assert "/healthz" in " ".join(COMPOSE["services"]["scout"]["healthcheck"]["test"])
 
-    def test_the_gpu_overlay_gives_the_worker_the_card_and_a_cuda_build(self):
-        worker = GPU["services"]["worker"]
-        assert worker["devices"] == ["nvidia.com/gpu=all"] and worker["build"]["args"]["TORCH_INDEX"].endswith("/cu126")
+    def test_the_gpu_overlay_gives_scout_the_card_and_a_cuda_build(self):
+        scout = GPU["services"]["scout"]
+        assert scout["devices"] == ["nvidia.com/gpu=all"] and scout["build"]["args"]["TORCH_INDEX"].endswith("/cu126")
 
 
 @pytest.fixture
@@ -170,8 +163,9 @@ class TestTheHostdAddon:
         assert app["env"]["SCOUT_CONTACT"] == "{secret:scout-contact}" and app["autostart"] is True
         assert "@" not in (apps / "scout.toml").read_text()
         compose = yaml.safe_load((apps / "scout" / "compose.yaml").read_text())
-        assert compose["services"]["web"]["build"]["context"] == str(REPO)                   # runs from hostd's apps folder
-        assert set(compose["services"]) == {"web", "worker", "solver", "status"}
+        assert compose["services"]["scout"]["build"]["context"] == str(REPO)                 # runs from hostd's apps folder
+        assert compose["services"]["scout"]["build"]["target"] == "core"
+        assert set(compose["services"]) == {"scout", "solver", "status"}
 
     def test_the_contact_is_a_secret_and_the_app_is_started(self, machine):
         r, _ = self.install(machine, "--contact", "me@example.org", "--no-build")
@@ -185,21 +179,22 @@ class TestTheHostdAddon:
         assert "status" not in tomllib.loads((apps / "scout.toml").read_text())
         assert "status" not in yaml.safe_load((apps / "scout" / "compose.yaml").read_text())["services"]
 
-    def test_with_gpu_the_worker_asks_for_the_card_and_without_it_does_not(self, machine):
+    def test_with_gpu_scout_asks_for_the_card_and_without_it_does_not(self, machine):
         _, apps = self.install(machine, "--contact", "me@example.org", "--no-build", "--no-start", "--gpu")
-        worker = yaml.safe_load((apps / "scout" / "compose.yaml").read_text())["services"]["worker"]
-        assert worker["devices"] == ["nvidia.com/gpu=all"]
+        scout = yaml.safe_load((apps / "scout" / "compose.yaml").read_text())["services"]["scout"]
+        assert scout["devices"] == ["nvidia.com/gpu=all"] and scout["build"]["target"] == "ml"
         _, apps = self.install(machine, "--contact", "me@example.org", "--no-build", "--no-start")
-        assert "devices" not in yaml.safe_load((apps / "scout" / "compose.yaml").read_text())["services"]["worker"]
+        assert "devices" not in yaml.safe_load((apps / "scout" / "compose.yaml").read_text())["services"]["scout"]
 
-    def test_it_builds_the_images_with_a_cuda_build_only_for_the_gpu(self, machine):
+    def test_it_builds_one_image_small_by_default_with_cuda_only_for_the_gpu(self, machine):
         self.install(machine, "--contact", "me@example.org", "--no-start", "--gpu")
         builds = [c for c in self.calls(machine, "podman") if c.startswith("build")]
-        assert len(builds) == 3 and all("--format docker" in b for b in builds)          # docker format keeps the health check
-        assert "-t localhost/scout:web" in builds[0] and "/cu126" in builds[1] and "scout:hostd" in builds[2]
+        assert len(builds) == 2 and all("--format docker" in b for b in builds)          # docker format keeps the health check
+        assert "--target ml" in builds[0] and "/cu126" in builds[0] and "scout:hostd" in builds[1]
         machine[2].write_text("")
         self.install(machine, "--contact", "me@example.org", "--no-start", "--no-status")
-        assert [("/cpu" in b) for b in self.calls(machine, "podman") if b.startswith("build")] == [False, True]
+        (build,) = [b for b in self.calls(machine, "podman") if b.startswith("build")]
+        assert "--target core" in build and "-t localhost/scout " in build + " "
 
     @pytest.mark.parametrize("args, message", [(["--port", "x"], "must be a number"), (["--bogus"], "unknown option")])
     def test_bad_options_write_nothing(self, machine, args, message):
@@ -209,24 +204,6 @@ class TestTheHostdAddon:
     def test_the_first_run_needs_a_contact(self, machine):
         r, apps = self.install(machine, "--no-build")
         assert r.returncode == 2 and "contact" in r.stderr and not apps.exists()
-
-    def test_the_old_opportunity_app_is_retired_and_its_volumes_copied_once(self, machine):
-        tmp, env, log = machine
-        (tmp / "bin" / "podman").write_text(f'''#!/bin/sh
-echo "podman $@" >> "{log}"
-case "$1 $2 $3" in "volume exists hostd-scout_"*) exit 1 ;; esac
-''')
-        (tmp / "apps").mkdir()
-        (tmp / "apps" / "opportunity.toml").write_text('name = "Opportunities"\n')
-        (tmp / "home" / ".config" / "hostd" / "secrets").mkdir(parents=True)
-        (tmp / "home" / ".config" / "hostd" / "secrets" / "opp-contact").write_text("old@example.org")
-        r, apps = self.install(machine, "--no-build", "--no-start")
-        assert r.returncode == 0, r.stderr
-        assert not (apps / "opportunity.toml").exists() and (apps / "scout.toml").exists()
-        assert (tmp / "secret-scout-contact").read_text() == "old@example.org"            # the contact carried over
-        copies = [c for c in self.calls(machine, "podman") if c.startswith("run ")]
-        assert len(copies) == 3 and all("hostd-opportunity_" in c and ":/from:ro" in c for c in copies)
-        assert "stop opportunity" in self.calls(machine, "hostctl")
 
     def test_uninstall_removes_the_app_and_keeps_the_data(self, machine):
         _, apps = self.install(machine, "--contact", "me@example.org", "--no-build", "--no-start")

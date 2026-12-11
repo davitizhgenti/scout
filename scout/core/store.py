@@ -874,6 +874,11 @@ class Store:
         return [dict(r) for r in self._query(
             "SELECT * FROM runs WHERE job = ? AND finished IS NOT NULL ORDER BY id DESC LIMIT ?", (job, limit))]
 
+    def last_started(self, job: str) -> datetime | None:
+        """When the job was last started, whatever came of it: what decides when it is due again."""
+        rows = self._query("SELECT max(started) FROM runs WHERE job = ?", (job,))
+        return parse_datetime(rows[0][0])
+
     def last_success(self, job: str) -> datetime | None:
         rows = self._query("SELECT max(finished) FROM runs WHERE job = ? AND ok = 1", (job,))
         return parse_datetime(rows[0][0])

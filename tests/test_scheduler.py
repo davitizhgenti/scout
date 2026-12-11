@@ -1,15 +1,13 @@
-from datetime import timedelta
+from datetime import datetime, time, timedelta, timezone
 
 import pytest
 
 from scout.core.feeds import Personal
-from apscheduler.schedulers.background import BackgroundScheduler
-from apscheduler.triggers.cron import CronTrigger
-from apscheduler.triggers.interval import IntervalTrigger
-
-from scout.testing import make_http, write_project
 from scout.core.pipeline import Config, ConfigError, Pipeline
-from scout.core.scheduler import AdaptiveInterval, Worker, parse_interval, parse_schedule
+from scout.core.scheduler import AdaptiveInterval, Schedule, Worker, parse_interval, parse_schedule
+from scout.testing import make_http, write_project
+
+NOW = datetime(2026, 12, 9, 12, 0, tzinfo=timezone.utc)          # a Wednesday
 
 
 @pytest.mark.parametrize("text, expected", [
@@ -27,12 +25,32 @@ def test_parse_interval_rejects(bad):
 
 
 def test_parse_schedule():
-    assert isinstance(parse_schedule("15m"), IntervalTrigger)
-    weekly = parse_schedule("sun 03:00")
-    assert isinstance(weekly, CronTrigger) and "day_of_week='sun'" in str(weekly) and "hour='3'" in str(weekly)
-    assert "day_of_week='*'" in str(parse_schedule("04:00"))
-    with pytest.raises(ConfigError):
-        parse_schedule("funday 03:00")
+    assert parse_schedule("15m") == Schedule(interval=timedelta(minutes=15))
+    assert parse_schedule("sun 03:00") == Schedule(at=time(3, 0), weekday=6)
+    assert parse_schedule("04:00") == Schedule(at=time(4, 0))
+    for bad in ("funday 03:00", "25:00"):
+        with pytest.raises(ConfigError):
+            parse_schedule(bad)
+
+
+def test_an_interval_is_due_once_it_has_passed():
+    every = Schedule(interval=timedelta(hours=1))
+    assert every.due(None, NOW)
+    assert not every.due(NOW - timedelta(minutes=30), NOW) and every.due(NOW - timedelta(minutes=60), NOW)
+    assert every.next_at(NOW - timedelta(minutes=30), NOW) == NOW + timedelta(minutes=30)
+
+
+def test_a_daily_job_is_due_when_its_time_has_come_round_since_it_last_ran():
+    daily = Schedule(at=NOW.astimezone().time().replace(second=0, microsecond=0))       # due at exactly NOW, local
+    assert daily.due(NOW - timedelta(hours=1), NOW) and not daily.due(NOW, NOW)
+    assert daily.next_at(NOW, NOW) == daily.last_slot(NOW) + timedelta(days=1)
+
+
+def test_a_weekly_job_waits_for_its_day():
+    local = NOW.astimezone()
+    weekly = Schedule(at=local.time().replace(second=0, microsecond=0), weekday=(local.weekday() + 1) % 7)
+    assert not weekly.due(NOW - timedelta(days=1), NOW)                  # its day is tomorrow
+    assert weekly.due(NOW - timedelta(days=7), NOW)
 
 
 def test_adaptive_interval_moves_within_bounds():
@@ -52,16 +70,61 @@ def test_adaptive_interval_moves_within_bounds():
 @pytest.fixture
 def worker(tmp_path, fake_sources, store):
     config = Config.load(write_project(tmp_path), data_dir=tmp_path / "data")
-    pipeline = Pipeline(config, store, http=make_http(fake_sources), device="cpu")
-    w = Worker(pipeline, scheduler=BackgroundScheduler())
-    w.setup()
-    return w
+    return Worker(Pipeline(config, store, http=make_http(fake_sources), device="cpu"))
 
 
-def test_setup_registers_every_job(worker, store):
-    ids = {job.id for job in worker.scheduler.get_jobs()}
-    assert ids == {"source:recurring", "source:greenhouse", "source:remotive", "process", "train", "backup", "notify", "watch_feeds"}
-    assert store.get_meta("device") == "cpu"
+def test_on_a_fresh_install_everything_is_due(worker):
+    assert set(worker.due()) == {"source:recurring", "source:greenhouse", "source:remotive", "process", "train",
+                                 "backup"}
+
+
+def test_a_pass_runs_what_is_due_and_then_nothing_is(worker, store):
+    ran = worker.run_due()
+    assert {"source:recurring", "source:greenhouse", "source:remotive", "process", "backup"} <= set(ran)
+    assert store.count_items() > 0
+    assert worker.run_due() == []                                   # everything ran moments ago
+    assert worker.next_due() > datetime.now(timezone.utc)
+
+
+def test_a_failing_source_waits_its_interval_like_the_others(worker, store, monkeypatch):
+    monkeypatch.setattr(worker.pipeline, "collect", lambda name: 1 / 0)
+    worker.collect("greenhouse")                                    # logged, not raised
+    store.finish_run(store.start_run("source:greenhouse"), ok=False, error="boom")
+    assert "source:greenhouse" not in worker.due()
+
+
+def test_two_passes_never_overlap(worker):
+    with worker._lock() as first:
+        with worker._lock() as second:
+            assert first and not second
+        assert worker.run_due() == []                               # skipped while another pass holds the lock
+
+
+def test_every_source_can_be_forced(worker, store):
+    worker.run_due()
+    assert set(worker.run_due(every_source=True)) >= {"source:recurring", "source:greenhouse", "source:remotive"}
+
+
+def test_an_adaptive_source_learns_its_interval(worker, store):
+    worker.collect("remotive")                                     # first run: new items -> shorter interval
+    assert store.get_meta("interval:remotive") == timedelta(hours=4).total_seconds()
+    worker.collect("remotive")                                     # nothing new -> longer
+    assert store.get_meta("interval:remotive") == timedelta(hours=6).total_seconds()
+    spec = worker.pipeline.sources["remotive"][0]
+    assert worker.source_schedule("remotive", spec).interval == timedelta(hours=6)
+
+
+def test_unknown_job_rejected(tmp_path, store):
+    config = Config.load(write_project(tmp_path, "jobs:\n  dance: 1h\n"), data_dir=tmp_path / "data")
+    with pytest.raises(ConfigError, match="unknown jobs"):
+        Worker(Pipeline(config, store, device="cpu"))
+
+
+def test_the_worker_stops_when_asked(worker):
+    thread = worker.start_in_background()
+    worker.stop()
+    thread.join(10)
+    assert not thread.is_alive()
 
 
 class TestWatchingFeeds:
@@ -108,27 +171,3 @@ class TestWatchingFeeds:
         assert order == ["feeds"]
 
 
-def test_adaptive_source_reschedules_and_persists(worker, store):
-    worker.scheduler.start(paused=True)
-    try:
-        worker.collect("remotive")                   # first run: 1 new item -> shorter interval
-        assert store.get_meta("interval:remotive") == timedelta(hours=4).total_seconds()
-        worker.collect("remotive")                   # nothing new -> longer
-        assert store.get_meta("interval:remotive") == timedelta(hours=6).total_seconds()
-        trigger = worker.scheduler.get_job("source:remotive").trigger
-        assert trigger.interval == timedelta(hours=6)
-    finally:
-        worker.scheduler.shutdown(wait=False)
-
-
-def test_job_failures_are_contained(worker, monkeypatch):
-    monkeypatch.setattr(worker.pipeline, "process", lambda: 1 / 0)
-    worker.process()                                 # logged, not raised
-    worker.collect("nonexistent")
-
-
-def test_unknown_job_rejected(tmp_path, store):
-    yaml_text = "jobs:\n  dance: 1h\n"
-    config = Config.load(write_project(tmp_path, yaml_text), data_dir=tmp_path / "data")
-    with pytest.raises(ConfigError, match="unknown jobs"):
-        Worker(Pipeline(config, store, device="cpu"), scheduler=BackgroundScheduler()).setup()
