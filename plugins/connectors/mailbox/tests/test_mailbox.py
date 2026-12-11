@@ -60,3 +60,23 @@ def test_needs_credentials(ctx, monkeypatch):
     for var in ("IMAP_HOST", "IMAP_USER", "IMAP_PASSWORD"):
         monkeypatch.delenv(var, raising=False)
     assert "IMAP_PASSWORD" in imap().check(ctx)[0].detail
+
+
+def sway():
+    return importlib.import_module("scout_plugins.connectors.mailbox.sway")
+
+
+def test_sway_ids_are_found_in_email_bodies():
+    body = '<a href="https://sway.cloud.microsoft/a3DsCT8IoMcb0Slx?ref=Link&loc=play">Newsletter</a> a3DsCT8IoMcb0Slx'
+    assert sway().sway_ids(body, None) == ["a3DsCT8IoMcb0Slx"]
+    assert sway().sway_ids("https://example.com/x") == []
+
+
+def test_a_sway_is_cut_into_opportunities_with_unwrapped_links():
+    import json
+    title, html = sway().sway_to_html(json.loads(source_fixture(__file__, "sway.json")))
+    assert title == "Career Center Newsletter, December"
+    sections = split(html)
+    assert [s.url for s in sections] == ["https://parliamentofreligions.org/call-for-youth-ambassadors/",
+                                         "https://jobs.example.com/job/123"]
+    assert "Youth Ambassador" in sections[0].title

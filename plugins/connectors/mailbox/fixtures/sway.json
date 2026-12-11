@@ -1,0 +1,198 @@
+{
+ "StoryDiff": {
+  "propBags": [
+   {
+    "children": [
+     {
+      "type": "Node-TextParagraph",
+      "children": [
+       {
+        "type": "Edge-x",
+        "children": [
+         {
+          "type": "Node-TextRunElement",
+          "props": {
+           "Text": "Career Center",
+           "FontKey": "StoryTitleNone",
+           "HyperlinkUri": null
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "Node-TextParagraph",
+      "children": [
+       {
+        "type": "Edge-x",
+        "children": [
+         {
+          "type": "Node-TextRunElement",
+          "props": {
+           "Text": "Newsletter, December",
+           "FontKey": "StoryTitleNone",
+           "HyperlinkUri": null
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "Node-TextParagraph",
+      "children": [
+       {
+        "type": "Edge-x",
+        "children": [
+         {
+          "type": "Node-TextRunElement",
+          "props": {
+           "Text": "Lead with Purpose –",
+           "FontKey": "ChapterTitleNone",
+           "HyperlinkUri": null
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "Node-TextParagraph",
+      "children": [
+       {
+        "type": "Edge-x",
+        "children": [
+         {
+          "type": "Node-TextRunElement",
+          "props": {
+           "Text": "Youth Ambassador",
+           "FontKey": "ChapterTitleNone",
+           "HyperlinkUri": null
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "Node-TextParagraph",
+      "children": [
+       {
+        "type": "Edge-x",
+        "children": [
+         {
+          "type": "Node-TextRunElement",
+          "props": {
+           "Text": "🌍 Global Youth Ambassador Program 2027",
+           "FontKey": "TextBodyEmph",
+           "HyperlinkUri": null
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "Node-TextParagraph",
+      "children": [
+       {
+        "type": "Edge-x",
+        "children": [
+         {
+          "type": "Node-TextRunElement",
+          "props": {
+           "Text": "Lead an international network of young people for peace and social change in 2027.",
+           "FontKey": "TextBodyNone",
+           "HyperlinkUri": null
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "Node-TextParagraph",
+      "children": [
+       {
+        "type": "Edge-x",
+        "children": [
+         {
+          "type": "Node-TextRunElement",
+          "props": {
+           "Text": "👉 ",
+           "FontKey": "TextBodyNone",
+           "HyperlinkUri": null
+          }
+         },
+         {
+          "type": "Node-TextRunElement",
+          "props": {
+           "Text": "VIEW DETAILS & APPLY",
+           "FontKey": "TextBodyEmph",
+           "HyperlinkUri": "https://parliamentofreligions.org/call-for-youth-ambassadors/"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "Node-TextParagraph",
+      "children": [
+       {
+        "type": "Edge-x",
+        "children": [
+         {
+          "type": "Node-TextRunElement",
+          "props": {
+           "Text": "Finance Analyst, Sofia",
+           "FontKey": "ChapterTitleNone",
+           "HyperlinkUri": null
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "Node-TextParagraph",
+      "children": [
+       {
+        "type": "Edge-x",
+        "children": [
+         {
+          "type": "Node-TextRunElement",
+          "props": {
+           "Text": "Finance analyst internship supporting clinical trials budgets, hybrid in Sofia.",
+           "FontKey": "TextBodyNone",
+           "HyperlinkUri": null
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "Node-TextParagraph",
+      "children": [
+       {
+        "type": "Edge-x",
+        "children": [
+         {
+          "type": "Node-TextRunElement",
+          "props": {
+           "Text": "Apply",
+           "FontKey": "TextBodyEmph",
+           "HyperlinkUri": "https://eu-central-1.protection.sophos.com/?d=x.com&u=aHR0cHM6Ly9qb2JzLmV4YW1wbGUuY29tL2pvYi8xMjM=&i=1"
+          }
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}
