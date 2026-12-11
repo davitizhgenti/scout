@@ -231,7 +231,7 @@ class TestTheShippedSetup:
         config, pipeline, feeds = shipped
         eligibility = next(s for s in config.stages if s.use == "eligibility")
         assert "citizenship" not in eligibility.params and "work_countries" not in eligibility.params
-        assert feeds.profiles["davit"].eligibility["citizenship"] == "GE"
+        assert feeds.profiles["me"].eligibility["citizenship"] == "GE"
 
     def test_the_two_feeds_choose_different_things(self, shipped):
         _, _, feeds = shipped

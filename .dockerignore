@@ -11,3 +11,4 @@ deploy/hostd
 **/__pycache__
 *.pyc
 *.png
+personal

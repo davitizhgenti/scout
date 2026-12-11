@@ -30,7 +30,7 @@ log = logging.getLogger("scout.pipeline")
 # Keys the core reads from a plugin entry; everything else goes to the plugin's Params.
 CORE_KEYS = frozenset({"use", "name", "every", "min", "max"})
 TOP_LEVEL_KEYS = frozenset({"device", "contact", "solver", "sources_dir", "plugins_dir",
-                            "feeds_dir", "profiles_dir", "domains", "auth", "edit_interests",
+                            "feeds_dir", "profiles_dir", "personal_dir", "domains", "auth", "edit_interests",
                             "sources", "stages", "formats", "jobs"})
 RETIRED_KEYS = frozenset({"profile", "default_feed", "cors_origins"})     # no longer used; ignored with a warning
 DEFAULT_EVERY = "24h"
@@ -72,6 +72,7 @@ class Config:
     feeds_dir: Path = Path("config/feeds")        # one YAML file per feed
     profiles_dir: Path = Path("config/profiles")  # one YAML file per person
     domains: Path = Path("config/domains.yaml")   # the topic vocabulary
+    personal_dir: Path | None = None              # private, gitignored: personal/profiles and personal/feeds override config/
     auth: str = "tokens"                          # tokens: API calls need a bearer token; none: open (one local user)
     edit_interests: bool = True                   # whether the web page may create, change and delete feeds and profiles
     data_dir: Path = Path("data")
@@ -121,6 +122,7 @@ class Config:
             feeds_dir=folder("FEEDS", "feeds_dir", "config/feeds"),
             profiles_dir=folder("PROFILES", "profiles_dir", "config/profiles"),
             domains=folder("DOMAINS", "domains", "config/domains.yaml"),
+            personal_dir=folder("PERSONAL", "personal_dir", "personal"),
             path=path,
             # /config/pipeline.yaml -> "/", ./config/pipeline.yaml -> "."
             base=path.parent.parent,
@@ -203,7 +205,8 @@ def load_feeds(config: Config, store: Store | None = None, drafts: list[tuple[st
         stored[kind][name] = body
     try:
         return FeedSet.load(config.feeds_dir, config.profiles_dir, base=config.base, source_domains=source_domains,
-                            source_aliases=aliases, tree=tree, stored_feeds=stored["feed"], stored_profiles=stored["profile"])
+                            source_aliases=aliases, tree=tree, stored_feeds=stored["feed"], stored_profiles=stored["profile"],
+                            personal=config.personal_dir)
     except FeedError as exc:
         raise ConfigError(str(exc)) from None
 
@@ -230,10 +233,12 @@ def feed_stages(config: Config, feed: ResolvedFeed, only: tuple[str, ...] | None
 
 def feeds_signature(config: Config, store: Store | None) -> tuple:
     """What a reader compares to know whether the feeds changed: the stored version and every feed and profile file."""
-    def stamp(folder: Path) -> tuple:
-        files = sorted(folder.glob("*.y*ml")) if folder.is_dir() else []
-        return tuple((p.name, p.stat().st_mtime_ns, p.stat().st_size) for p in files)
-    return (store.feeds_version() if store else 0, stamp(config.feeds_dir), stamp(config.profiles_dir))
+    def stamp(*folders: Path | None) -> tuple:
+        files = [p for f in folders if f and f.is_dir() for p in sorted(f.glob("*.y*ml"))]
+        return tuple((str(p), p.stat().st_mtime_ns, p.stat().st_size) for p in files)
+    personal = config.personal_dir
+    return (store.feeds_version() if store else 0, stamp(config.feeds_dir, personal and personal / "feeds"),
+            stamp(config.profiles_dir, personal and personal / "profiles"))
 
 
 def feed_registry(config: Config, store: Store) -> FeedRegistry:

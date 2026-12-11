@@ -17,8 +17,8 @@ restores its history).
 ## Creating one
 
 ```bash
-scout feed new quant-internships --profile davit    # writes config/feeds/quant-internships.yaml and a profile template
-$EDITOR config/profiles/davit.yaml config/feeds/quant-internships.yaml
+scout feed new quant-internships --profile me    # writes config/feeds/quant-internships.yaml and a profile template
+$EDITOR config/profiles/me.yaml config/feeds/quant-internships.yaml
 scout check                                         # validates both, and every feed's overrides
 scout process                                       # decide for the new feed
 scout feed token quant-internships                  # prints its API token, once
@@ -42,7 +42,7 @@ A profile gives the **eligibility** stage its facts about a person. It holds exa
 [Eligibility](eligibility.md)); anything else is rejected.
 
 ```yaml
-# config/profiles/davit.yaml
+# config/profiles/me.yaml
 title: Georgian citizen studying in Bulgaria
 eligibility:
   citizenship: GE
@@ -60,7 +60,7 @@ A feed **without** a profile skips eligibility: it shows what matches its intere
 ```yaml
 # config/feeds/quant-internships.yaml
 title: Quant internships and competitions
-profile: davit
+profile: me
 interests:
   description: |
     Quantitative trading and research internships at proprietary trading firms in Europe, and algorithmic
@@ -134,7 +134,7 @@ The same collected items, two readers:
 ```yaml
 # config/feeds/research-abroad.yaml
 title: Research and summer schools abroad
-profile: davit
+profile: me
 interests:
   topics: [cs.ml, math.statistics, science]
 kinds: [research, summer_school, scholarship, exchange]

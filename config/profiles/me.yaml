@@ -1,11 +1,11 @@
-# Who this person is. Edit when something changes (bump year_of_study each September);
-# every feed that names this profile is rebuilt on the next run.
-title: Georgian citizen studying at AUBG, Bulgaria
-description: Third-year bachelor's student (Computer Science and Economics), graduating 2028. No work rights outside Georgia.
+# A template profile: who the feeds are for. Put your real one in personal/profiles/me.yaml (gitignored, and it
+# replaces this file), so your citizenship and studies never reach the repository.
+title: A bachelor student abroad
+description: Third-year bachelor's student, graduating 2028.
 eligibility:
   # Three separate questions: who you are, where you study, where you may work or travel.
   citizenship: GE                # Georgian passport: "EU citizens only" rules you out
-  study_country: BG              # AUBG: "students at EU universities" and Erasmus+ include you
+  study_country: BG              # "students at EU universities" and Erasmus+ include you
   levels: [bachelor, any]
   year_of_study: 3               # 2026/27
   program_years: 4
@@ -15,7 +15,7 @@ eligibility:
   work_countries: [GE]
   # Show roles that refuse sponsorship or want an existing right to work anyway, tagged no_sponsorship.
   drop_no_sponsorship: false
-  exchanges: [erasmus, isep, bilateral]   # routes AUBG offers you
+  exchanges: [erasmus, isep, bilateral]   # routes your university offers you
   # Short visits with no visa on a Georgian passport: Schengen (Bulgaria and Romania included since 2025)
   # plus nearby countries. Confirm before booking travel.
   visa_free: [AT, BE, BG, CH, CZ, DE, DK, EE, ES, FI, FR, GR, HR, HU, IS, IT, LI, LT, LU, LV,

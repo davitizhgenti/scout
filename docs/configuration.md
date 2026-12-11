@@ -27,6 +27,7 @@ naming the entry, then makes a live request per source.
 | `plugins_dir` | `plugins` | Folder holding `connectors/`, `stages/`, `formats/` (`$SCOUT_PLUGINS` overrides). |
 | `feeds_dir` | `config/feeds` | One YAML file per feed: what a person or interest wants. `$SCOUT_FEEDS` overrides. |
 | `profiles_dir` | `config/profiles` | One YAML file per person: the eligibility facts shared by their feeds. `$SCOUT_PROFILES` overrides. |
+| `personal_dir` | `personal` | A private, gitignored folder with its own `profiles/` and `feeds/`. A file there replaces the shared one of the same name, so your real profile never reaches the repository. `$SCOUT_PERSONAL` overrides. |
 | `domains` | `config/domains.yaml` | The topic vocabulary feeds choose from. `$SCOUT_DOMAINS` overrides. |
 | `auth` | `tokens` | `tokens`: every API call needs a bearer token; `none`: open, for one local user and the [web page](page.md). `$SCOUT_AUTH` overrides it. |
 | `edit_interests` | `true` | Whether the [web page](feeds.md#from-the-web-page) may create, change and delete feeds and profiles. `false` makes interests read-only there (files only). With tokens enforced, only the operator token may edit. |

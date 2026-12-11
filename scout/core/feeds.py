@@ -150,16 +150,18 @@ class FeedSet:
     def load(cls, feeds_dir: Path, profiles_dir: Path, *, base: Path, source_domains: dict[str, list[str]],
              source_aliases: dict[str, str] | None = None, tree: DomainTree | None = None,
              stored_feeds: dict[str, dict[str, Any]] | None = None,
-             stored_profiles: dict[str, dict[str, Any]] | None = None) -> FeedSet:
+             stored_profiles: dict[str, dict[str, Any]] | None = None,
+             personal: Path | None = None) -> FeedSet:
         """Read and check every profile and feed. `source_domains` maps each configured source name to the topics
         its manifest declares; `source_aliases` maps configured names to the plugin they use (so a feed can name either).
         `stored_*` are definitions made in the page: a file of the same name wins, and one that does not validate is
-        skipped and reported in `stored_errors` instead of stopping everything."""
+        skipped and reported in `stored_errors` instead of stopping everything. `personal` is an optional private folder
+        (gitignored) with its own `profiles/` and `feeds/`; a file there replaces the shared one of the same name."""
         aliases = source_aliases or {}
         problems: list[str] = []
         profiles: dict[str, ProfileDefinition] = {}
         origins: dict[str, str] = {}
-        for path in _yaml_files(profiles_dir):
+        for path in _yaml_files(profiles_dir, personal and personal / "profiles"):
             try:
                 profiles[path.stem] = ProfileDefinition.model_validate(_read(path))
                 origins[path.stem] = "file"
@@ -175,7 +177,7 @@ class FeedSet:
             except ValidationError as exc:
                 stored_errors[f"profile {name}"] = _brief(exc)
         feeds: dict[str, ResolvedFeed] = {}
-        for path in _yaml_files(feeds_dir):
+        for path in _yaml_files(feeds_dir, personal and personal / "feeds"):
             name = path.stem
             if not NAME.match(name):
                 problems.append(f"feed {path.name}: the file name must be lowercase letters, digits, - and _, starting with a letter")
@@ -200,8 +202,13 @@ class FeedSet:
         return cls(feeds, profiles, origins, stored_errors)
 
 
-def _yaml_files(directory: Path) -> list[Path]:
-    return sorted(p for p in directory.glob("*.y*ml") if p.suffix in (".yaml", ".yml")) if directory.is_dir() else []
+def _yaml_files(*directories: Path | None) -> list[Path]:
+    """The YAML files of each folder, sorted; a file in a later folder replaces an earlier one of the same name."""
+    found: dict[str, Path] = {}
+    for directory in directories:
+        if directory and directory.is_dir():
+            found.update({p.stem: p for p in sorted(directory.glob("*.y*ml")) if p.suffix in (".yaml", ".yml")})
+    return sorted(found.values())
 
 
 def _read(path: Path) -> dict[str, Any]:

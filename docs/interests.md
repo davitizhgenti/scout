@@ -37,7 +37,7 @@ Someone who wants trading and quantitative-research internships, and is a Georgi
 
 ```yaml
 title: Quant internships and competitions
-profile: davit
+profile: me
 interests:
   description: |
     A quantitative trading or quantitative research internship at a proprietary trading firm in Europe: market making,
@@ -78,8 +78,8 @@ A message in the preview, such as *unknown topics ['finance.quants']*, is the sa
 ## In a file
 
 ```bash
-scout feed new quant-internships --profile davit     # writes config/feeds/quant-internships.yaml and a profile template
-$EDITOR config/profiles/davit.yaml config/feeds/quant-internships.yaml
+scout feed new quant-internships --profile me     # writes config/feeds/quant-internships.yaml and a profile template
+$EDITOR config/profiles/me.yaml config/feeds/quant-internships.yaml
 scout check                                          # validates both, and every feed's overrides
 ```
 
