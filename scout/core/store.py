@@ -107,6 +107,16 @@ MIGRATIONS: list[str] = [          # changes after the baseline: MIGRATIONS[0] t
         PRIMARY KEY (feed, item_id, key)
     );
     """,
+    # 8: paths you chose to follow; a replanned path points at the one it replaced
+    """
+    CREATE TABLE plans (
+        id INTEGER PRIMARY KEY, profile TEXT NOT NULL, goal TEXT NOT NULL, playbook TEXT NOT NULL,
+        steps TEXT NOT NULL, score REAL, status TEXT NOT NULL
+            CHECK (status IN ('following', 'replanned', 'done', 'abandoned')),
+        replanned_from INTEGER, note TEXT NOT NULL DEFAULT '', created TEXT NOT NULL
+    );
+    CREATE INDEX plans_goal ON plans(profile, goal, status);
+    """,
 ]
 SCHEMA_VERSION = BASELINE_VERSION + len(MIGRATIONS)
 _KEPT_ON_REBUILD = ("labels", "meta")          # tables copied whole across a rebuild of a pre-baseline database
@@ -833,6 +843,47 @@ class Store:
         with self._tx() as db:
             db.execute("INSERT OR IGNORE INTO notices (feed, item_id, key, sent_at) VALUES (?, ?, ?, ?)",
                        (feed, item_id, key, to_iso(at or utcnow())))
+
+    # -- plans ------------------------------------------------------------
+
+    def follow_plan(self, profile: str, goal: str, playbook: str, steps: list[tuple[str, str | None]], score: float,
+                    replanned_from: int | None = None, note: str = "", at: datetime | None = None) -> int:
+        """Follow a path for a goal; the path followed before for it (if any) is set aside."""
+        with self._tx() as db:
+            db.execute("UPDATE plans SET status = ? WHERE profile = ? AND goal = ? AND status = 'following'",
+                       ("replanned" if replanned_from else "abandoned", profile, goal))
+            return db.execute(
+                "INSERT INTO plans (profile, goal, playbook, steps, score, status, replanned_from, note, created)"
+                " VALUES (?, ?, ?, ?, ?, 'following', ?, ?, ?)",
+                (profile, goal, playbook, json.dumps(steps), score, replanned_from, note, to_iso(at or utcnow()))).lastrowid
+
+    def followed_plan(self, profile: str, goal: str) -> dict[str, Any] | None:
+        rows = self._query("SELECT * FROM plans WHERE profile = ? AND goal = ? AND status = 'following'"
+                           " ORDER BY id DESC LIMIT 1", (profile, goal))
+        if not rows:
+            return None
+        plan = dict(rows[0])
+        plan["steps"] = [tuple(s) for s in json.loads(plan["steps"])]
+        return plan
+
+    def set_plan_status(self, plan_id: int, status: str) -> bool:
+        with self._tx() as db:
+            return db.execute("UPDATE plans SET status = ? WHERE id = ?", (status, plan_id)).rowcount > 0
+
+    def statuses(self, feeds: list[str], ids: Iterable[str]) -> dict[str, str]:
+        """The status that matters most for each item across these feeds (applied beats saved beats new ...)."""
+        ids = list(ids)
+        out: dict[str, str] = {}
+        if not feeds or not ids:
+            return out
+        for chunk in _chunks(ids, 400):
+            rows = self._query(f"SELECT item_id, status FROM feed_items WHERE feed IN ({', '.join('?' * len(feeds))})"
+                               f" AND item_id IN ({', '.join('?' * len(chunk))})", [*feeds, *chunk])
+            for r in rows:
+                current = out.get(r["item_id"])
+                if current is None or vocab.STATUS_ORDER.index(r["status"]) < vocab.STATUS_ORDER.index(current):
+                    out[r["item_id"]] = r["status"]
+        return out
 
     # -- vectors ----------------------------------------------------------
 

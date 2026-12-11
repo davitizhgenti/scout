@@ -1,0 +1,13 @@
+title: An exchange semester
+description: >
+  Exchanges run on your university's calendar, months ahead. Funding is often a separate application.
+steps:
+  - id: exchange
+    title: The exchange programme
+    kinds: [exchange]
+    window: [-12, -3]
+  - id: fund
+    title: A grant for the stay
+    kinds: [scholarship]
+    window: [-10, -1]
+    optional: true

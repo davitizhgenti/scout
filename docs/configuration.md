@@ -28,6 +28,8 @@ naming the entry, then makes a live request per source.
 | `feeds_dir` | `config/feeds` | One YAML file per feed: what a person or interest wants. `$SCOUT_FEEDS` overrides. |
 | `profiles_dir` | `config/profiles` | One YAML file per person: the eligibility facts shared by their feeds. `$SCOUT_PROFILES` overrides. |
 | `personal_dir` | `personal` | A private, gitignored folder with its own `profiles/` and `feeds/`. A file there replaces the shared one of the same name, so your real profile never reaches the repository. `$SCOUT_PERSONAL` overrides. |
+| `playbooks_dir` | `config/playbooks` | How kinds of goals are usually reached, step by step: see [Paths](plans.md). `$SCOUT_PLAYBOOKS` overrides; `personal/playbooks/` replaces a shared one of the same name. |
+| `planner` | `beam` | The plugin that turns a goal and its playbook into paths, e.g. `{use: beam, paths: 3}`. See [beam](reference/planners/beam.md). |
 | `domains` | `config/domains.yaml` | The topic vocabulary feeds choose from. `$SCOUT_DOMAINS` overrides. |
 | `auth` | `tokens` | `tokens`: every API call needs a bearer token; `none`: open, for one local user and the [web page](page.md). `$SCOUT_AUTH` overrides it. |
 | `edit_interests` | `true` | Whether the [page](page.md) and the API may save feeds and profiles (to `personal_dir`). `false` makes them read-only there (files only). With tokens enforced, only the operator token may edit. |

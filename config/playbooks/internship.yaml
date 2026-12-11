@@ -1,0 +1,20 @@
+title: An internship at a selective firm
+description: >
+  Selective internships recruit almost a year ahead and favour candidates with a visible signal: a competition or an
+  insight programme first, then applications in the main season.
+steps:
+  - id: signal
+    title: A competition, hackathon or insight event
+    kinds: [competition, event]
+    window: [-12, -6]
+    optional: true
+  - id: early
+    title: An early programme or spring internship (a way in)
+    kinds: [internship, event]
+    window: [-10, -5]
+    optional: true
+  - id: apply
+    title: The internship itself
+    kinds: [internship]
+    window: [-11, -2]
+    effort: 2

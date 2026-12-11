@@ -1,6 +1,6 @@
 # The page
 
-Two screens, made to be opened, answered and closed: **Digest** and **Profile**. They are plain HTML from the server
+Three screens, made to be opened, answered and closed: **Digest**, **Paths** and **Profile**. They are plain HTML from the server
 (`scout serve`), with [htmx](https://htmx.org) for the buttons; they work on a phone or a laptop and can be installed as
 an app (on a phone, Share → Add to Home Screen; on a laptop, the install button in the address bar).
 
@@ -28,6 +28,12 @@ next period. *I have seen enough* finishes it early; the cards you skipped count
 
 Once a month the digest asks one question: did Scout help you make progress? The answers are kept as a plain record of
 whether it is worth your time.
+
+## Paths
+
+For each goal with a playbook and a date: two or three paths of real opportunities, one per step, in deadline order, or
+the one you follow. A step nothing fits yet is a gap. When an item on your path closes, is dismissed or rejects you, the
+path is replanned around it and the screen says why. See [Paths](plans.md).
 
 ## Profile
 

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Paths · Scout{% endblock %}
+{% block main %}
+<section class="intro">
+  <h1>Paths</h1>
+  <p class="quiet">Opportunities as steps towards your goals, in deadline order. Follow one; if a step closes or turns
+  you down, Scout plans around it and keeps what you have done.</p>
+</section>
+{% if not profile %}<p>Set up a profile with goals first (<a href="/profile">Profile</a>).</p>{% endif %}
+{% for g in goals %}
+<section class="goal-paths">
+  <h2>{{ g.goal.title or g.goal.id }}{% if g.goal.target_date %} <span class="quiet">by {{ g.goal.target_date }}</span>{% endif %}</h2>
+  {% if g.problem %}
+    <p class="quiet">{{ g.problem | capitalize }}.{% if playbooks %} Playbooks: {{ playbooks | join(", ") }}.{% endif %}</p>
+  {% else %}
+    {% if g.replanned %}<p class="notice">Replanned: {{ g.replanned }}.</p>{% endif %}
+    {% if g.following %}
+      {% set path = g.following %}{% include "_path.html" %}
+      <p><button class="link" hx-post="/ui/plans/{{ path.id }}/abandon" hx-vals='{"profile": "{{ profile }}"}'>Stop following this path</button></p>
+    {% else %}
+      {% for path in g.suggestions %}
+        <div class="path-option">
+          <p class="quiet small">Option {{ loop.index }} · {{ path.why }}</p>
+          {% include "_path.html" %}
+          <form hx-post="/ui/paths/{{ profile }}/{{ g.goal.id }}/follow"><input type="hidden" name="steps" value="{{ path.pairs }}">
+            <button class="primary">Follow this path</button></form>
+        </div>
+      {% else %}
+        <p class="quiet">No path yet: nothing on offer fits the first steps. Scout keeps looking.</p>
+      {% endfor %}
+    {% endif %}
+  {% endif %}
+</section>
+{% endfor %}
+{% endblock %}

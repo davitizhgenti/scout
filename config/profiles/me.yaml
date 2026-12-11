@@ -12,11 +12,13 @@ goals:
     keywords: [market making, quantitative trader, trading intern]
     weight: 2
     target_date: 2027-06-01
+    playbook: internship
   - id: funded-masters
     title: A fully funded master's abroad from autumn 2028
     kinds: [scholarship, summer_school, research, exchange]
     weight: 1
     target_date: 2028-09-01
+    playbook: funded-masters
 digest:
   size: 12                       # suggestions per digest
   cadence: weekly                # daily | twice_weekly | weekly

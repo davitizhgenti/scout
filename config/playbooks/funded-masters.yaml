@@ -1,0 +1,19 @@
+title: A funded master's abroad
+description: >
+  Selection committees for funded master's places look for evidence you can do the work and want the field: a summer
+  school or research stay first, a result or a fellowship next, then the scholarship and the applications themselves.
+steps:
+  - id: build
+    title: A summer school or research stay in the field
+    kinds: [summer_school, research]
+    window: [-24, -10]
+  - id: signal
+    title: A competition result or a fellowship that shows ability
+    kinds: [competition, research]
+    window: [-18, -8]
+    optional: true
+  - id: fund
+    title: The scholarship that pays for it
+    kinds: [scholarship]
+    window: [-14, -3]
+    effort: 3

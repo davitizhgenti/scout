@@ -17,16 +17,18 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 
 from scout.core import digest as digestlib
+from scout.core import plans
 from scout.core import registry
 from scout.core.catalog import Catalog
 from scout.core.domains import DomainTree
-from scout.core.feeds import NAME, FeedRegistry, FeedSet, Personal, Principal, Tokens
+from scout.core.feeds import NAME, FeedError, FeedRegistry, FeedSet, Personal, Principal, Tokens
 from scout.core.feeds import explain as explain_item
 from scout.core.item import Item, record_key, to_iso, utcnow
-from scout.core.pipeline import Config, feed_registry, load_formats
+from scout.core.pipeline import Config, PluginSpec, feed_registry, instantiate, load_formats
 from scout.core.plugin import Format
 from scout.core.preview import DraftError, preview, validate
 from scout.core.schemas import (Alive, CorpusItemDetail, CorpusResponse, DigestResponse, DomainsResponse, Explanation,
+                              FollowIn, PathsResponse,
                               FeedDefinitionView, FeedDetail, FeedsResponse, HealthResponse, IngestResult,
                               ItemDetail, ItemsResponse, LabelResult, OpportunitiesResponse, OpportunityLabelResult,
                               PluginsResponse, PreviewResult, ProfileView, ProfilesResponse, RecordsResponse,
@@ -391,6 +393,79 @@ def _feed_routes(app: FastAPI, access: Access, store: Store, catalog: Catalog, f
         store.mark_digest_done(digest_id)
         return digest_body(digestlib.load(store, digest_id))
 
+    # -- paths: opportunities as steps towards a goal ---------------------------------------------------
+
+    pipeline_planner = instantiate(config.planner or PluginSpec("planner", "beam", "beam", {}))
+
+    def playbooks() -> dict[str, Any]:
+        try:
+            return plans.load_playbooks(config.playbooks_dir, config.personal_dir)
+        except FeedError as exc:
+            raise HTTPException(500, str(exc)) from None
+
+    def path_view(plan: Any, spec: Any, items: dict[str, Item], plan_id: int | None = None) -> dict[str, Any]:
+        steps = {s.id: s for s in spec.steps}
+        sources = store.sources_for(items)
+        pairs = plan["steps"] if isinstance(plan, dict) else plan.steps
+        return {"id": plan_id, "score": plan["score"] if isinstance(plan, dict) else plan.score,
+                "why": plan.get("note", "") if isinstance(plan, dict) else plan.why,
+                "steps": [{"step": step, "title": steps[step].title if step in steps else step,
+                           "optional": steps[step].optional if step in steps else False,
+                           "item": item_summary(items[item], sources.get(item, [])) if item in items else None}
+                          for step, item in pairs]}
+
+    def paths_body(profile: str) -> dict[str, Any]:
+        feeds = access.feeds
+        if profile not in feeds.profiles:
+            raise HTTPException(404, f"no profile {profile!r}")
+        books = playbooks()
+        found = plans.paths(store, feeds, profile, books, pipeline_planner)
+        names = [f.name for f in feeds if f.profile_name == profile]
+        wanted = {item for g in found for p in ([g.following] if g.following else []) + (g.suggestions or [])
+                  for _, item in (p["steps"] if isinstance(p, dict) else p.steps) if item}
+        items = {}
+        for feed in names:
+            for item_id in wanted - set(items):
+                found_item = store.get_feed_item(feed, item_id)
+                if found_item is not None:
+                    items[item_id] = found_item
+        out = []
+        for g in found:
+            spec = books[g.playbook].spec(g.playbook) if g.playbook in books else None
+            out.append({"goal": g.goal.id, "title": g.goal.title, "target_date": to_iso(g.goal.target_date),
+                        "playbook": g.playbook, "problem": g.problem, "replanned": g.replanned,
+                        "following": path_view(g.following, spec, items, g.following["id"]) if g.following else None,
+                        "suggestions": [path_view(p, spec, items) for p in g.suggestions or []]})
+        return {"profile": profile, "goals": out}
+
+    @app.get("/profiles/{profile}/paths", tags=["paths"], response_model=PathsResponse, responses={**DENIED, **NOT_FOUND},
+             dependencies=[Depends(admin)])
+    def profile_paths(profile: str = Path(description="A profile name")) -> dict[str, Any]:
+        """For each of the profile's goals: the path you follow (replanned first if one of its items closed, was dismissed
+        or rejected you; steps you acted on stay), or two or three paths to choose from. A path fills each step of the
+        goal's playbook with a real opportunity whose deadline falls in the step's window, in deadline order."""
+        return paths_body(profile)
+
+    @app.post("/profiles/{profile}/paths/{goal}/follow", tags=["paths"], response_model=PathsResponse,
+              responses={**DENIED, **NOT_FOUND}, dependencies=[Depends(admin)])
+    def follow_path(body: FollowIn, profile: str = Path(description="A profile name"),
+                    goal: str = Path(description="One of its goals' ids")) -> dict[str, Any]:
+        """Follow a path for a goal (one of the suggestions, as given). The path followed before is set aside."""
+        definition = access.feeds.profiles.get(profile)
+        target = next((g for g in definition.goals if g.id == goal), None) if definition else None
+        if target is None or not target.playbook:
+            raise HTTPException(404, f"no goal {goal!r} with a playbook in profile {profile!r}")
+        store.follow_plan(profile, goal, target.playbook, [tuple(s) for s in body.steps], None)
+        return paths_body(profile)
+
+    @app.post("/plans/{plan_id}/abandon", tags=["paths"], status_code=204, responses={**DENIED, **NOT_FOUND},
+              dependencies=[Depends(admin)])
+    def abandon_path(plan_id: int = Path(description="The followed path's id")) -> Response:
+        """Stop following a path; its goal shows suggestions again."""
+        if not store.set_plan_status(plan_id, "abandoned"):
+            raise HTTPException(404, f"no path {plan_id}")
+        return Response(status_code=204)
+
     # -- every feed on one page -----------------------------------------------------------------------
 
     @app.get("/opportunities", tags=["feeds"], response_model=OpportunitiesResponse, responses=DENIED)
@@ -489,6 +564,8 @@ TAGS = [
                                       "the full record of one item, and why an item is in or out. Send the feed's token as `Authorization: Bearer`."},
     {"name": "digest", "description": "A finite issue of suggestions per day or week, as the profile asks: the same items all period, "
                                        "balanced across your goals with a few stretch and exploration picks. Answer each one and it is done."},
+    {"name": "paths", "description": "Opportunities as steps towards a goal: each goal with a playbook and a date gets paths "
+                                      "of real opportunities in deadline order; follow one and it is replanned when a step breaks."},
     {"name": "corpus", "description": "What the engine knows regardless of who it suits: every opportunity with no verdict, score or status, and the topic vocabulary."},
     {"name": "sources", "description": "What each source provides, how it is doing, and the native records it fetched."},
     {"name": "plugins", "description": "The reusable parts: connectors, stages and formats."},

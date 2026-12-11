@@ -31,6 +31,9 @@ scout serve --worker         # the page on http://127.0.0.1:8480/, kept up to da
 scout service print systemd  # or launchd: keep it running in the background
 ```
 
+Give a goal a [playbook](docs/plans.md) and a date and Scout suggests **paths**: a real opportunity for each step towards
+it (a summer school, then a fellowship, then the scholarship), in deadline order, replanned when a step falls through.
+
 On your phone: reach the machine privately with [Tailscale](https://tailscale.com) (`tailscale serve --bg 8480`), open
 the address, and add it to the home screen. Deadline reminders can go to the ntfy app (`notifiers:` in `pipeline.yaml`).
 

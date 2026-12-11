@@ -138,7 +138,20 @@ curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/feeds/study-abroad
         "citizenship": "EU",
         "study_country": "NL"
       },
-      "goals": [],
+      "goals": [
+        {
+          "id": "study",
+          "keywords": [],
+          "kinds": [
+            "scholarship"
+          ],
+          "playbook": "study",
+          "target_date": "2100-06-01",
+          "title": "A funded master's",
+          "topics": [],
+          "weight": 1.0
+        }
+      ],
       "stages": {},
       "title": "A bachelor student in the Netherlands with an EU passport"
     },
@@ -280,7 +293,20 @@ curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/feeds/study-abroad
   "profile": {
     "title": "A bachelor student in the Netherlands with an EU passport",
     "description": "",
-    "goals": [],
+    "goals": [
+      {
+        "id": "study",
+        "title": "A funded master's",
+        "kinds": [
+          "scholarship"
+        ],
+        "topics": [],
+        "keywords": [],
+        "weight": 1.0,
+        "target_date": "2100-06-01",
+        "playbook": "study"
+      }
+    ],
     "digest": {
       "size": 12,
       "cadence": "weekly",
@@ -388,7 +414,20 @@ curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/profiles'
       "definition": {
         "title": "A bachelor student in the Netherlands with an EU passport",
         "description": "",
-        "goals": [],
+        "goals": [
+          {
+            "id": "study",
+            "title": "A funded master's",
+            "kinds": [
+              "scholarship"
+            ],
+            "topics": [],
+            "keywords": [],
+            "weight": 1.0,
+            "target_date": "2100-06-01",
+            "playbook": "study"
+          }
+        ],
         "digest": {
           "size": 12,
           "cadence": "weekly",
@@ -534,65 +573,67 @@ curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/feeds/study-abroad
   "count": 1,
   "items": [
     {
-      "id": "19b011dacd0a",
-      "title": "Quantitative Researcher",
-      "org": "Jane Street",
-      "kind": "job",
-      "url": "https://www.janestreet.com/join-jane-street/apply/8498547002?gh_jid=8498547002",
-      "deadline": null,
+      "id": "f33c95d59113",
+      "title": "Firm Scholarship",
+      "org": "ETH Zurich",
+      "kind": "scholarship",
+      "url": "https://ethz.ch/esop",
+      "deadline": "2099-11-30",
       "starts": null,
-      "location": "New York, New York, United States",
-      "country": "US",
-      "remote": false,
-      "level": [],
+      "location": null,
+      "country": "CH",
+      "remote": null,
+      "level": [
+        "bachelor"
+      ],
       "tags": [
-        "Quantitative Research",
-        "needs_visa"
+        "eligible"
       ],
-      "topics": [
-        "finance.quant"
-      ],
-      "score": 0.6085,
+      "topics": [],
+      "score": 0.446,
       "eligibility": {
-        "verdict": "needs_visa",
+        "verdict": "eligible",
         "reasons": [
-          "onsite in US: needs a work permit the employer must sponsor"
+          "no restrictions found"
         ]
       },
       "why": {
         "value": {
-          "apply": 0.6571,
-          "save": 0.2629,
-          "dismiss": -0.2743,
+          "apply": 0.4444,
+          "save": 0.1778,
+          "dismiss": -0.4444,
           "urgency": 0.015,
-          "eligibility": 0.03
+          "eligibility": 0.1
         },
         "rules": {
-          "relevance": 0.3,
+          "relevance": 0.0,
           "taxonomy": 0.0,
-          "kind": 0.06,
+          "goal": 0.2,
+          "kind": 0.1,
           "trust": 0.1,
-          "fit": 0.6571
+          "fit": 0.4444
         },
         "scorer": "rules",
         "terms": [],
         "org_prior": null,
-        "match": "shares words with the feed's description (internship, research, summer, trading)",
+        "match": "shares words with the feed's description ()",
         "list": {
-          "adjusted": 0.6085,
+          "adjusted": 0.446,
           "slot": "core"
         }
       },
       "explore": false,
-      "serves": [],
+      "serves": [
+        "study"
+      ],
       "position": 1,
       "slot": "core",
       "sources": [
-        "greenhouse:janestreet"
+        "recurring"
       ],
       "status": "new",
       "first_seen": "2026-11-06T08:00:00Z",
-      "source": "greenhouse:janestreet"
+      "source": "recurring"
     }
   ]
 }
@@ -628,7 +669,7 @@ curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/feeds/study-abroad
         "eligible"
       ],
       "topics": [],
-      "score": 0.3035,
+      "score": 0.446,
       "eligibility": {
         "verdict": "eligible",
         "reasons": [
@@ -637,31 +678,34 @@ curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/feeds/study-abroad
       },
       "why": {
         "value": {
-          "apply": 0.2857,
-          "save": 0.1143,
-          "dismiss": -0.5714,
+          "apply": 0.4444,
+          "save": 0.1778,
+          "dismiss": -0.4444,
           "urgency": 0.015,
           "eligibility": 0.1
         },
         "rules": {
           "relevance": 0.0,
           "taxonomy": 0.0,
+          "goal": 0.2,
           "kind": 0.1,
           "trust": 0.1,
-          "fit": 0.2857
+          "fit": 0.4444
         },
         "scorer": "rules",
         "terms": [],
         "org_prior": null,
         "match": "shares words with the feed's description ()",
         "list": {
-          "adjusted": 0.3035,
+          "adjusted": 0.446,
           "slot": "core"
         }
       },
       "explore": false,
-      "serves": [],
-      "position": 2,
+      "serves": [
+        "study"
+      ],
+      "position": 1,
       "slot": "core",
       "sources": [
         "recurring"
@@ -705,7 +749,7 @@ curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/feeds/study-abroad
       "topics": [
         "finance.quant"
       ],
-      "score": 0.6085,
+      "score": 0.4773,
       "eligibility": {
         "verdict": "needs_visa",
         "reasons": [
@@ -714,31 +758,32 @@ curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/feeds/study-abroad
       },
       "why": {
         "value": {
-          "apply": 0.6571,
-          "save": 0.2629,
-          "dismiss": -0.2743,
+          "apply": 0.5111,
+          "save": 0.2044,
+          "dismiss": -0.3911,
           "urgency": 0.015,
           "eligibility": 0.03
         },
         "rules": {
           "relevance": 0.3,
           "taxonomy": 0.0,
+          "goal": 0.0,
           "kind": 0.06,
           "trust": 0.1,
-          "fit": 0.6571
+          "fit": 0.5111
         },
         "scorer": "rules",
         "terms": [],
         "org_prior": null,
         "match": "shares words with the feed's description (internship, research, summer, trading)",
         "list": {
-          "adjusted": 0.6085,
+          "adjusted": 0.4773,
           "slot": "core"
         }
       },
       "explore": false,
       "serves": [],
-      "position": 1,
+      "position": 2,
       "slot": "core",
       "sources": [
         "greenhouse:janestreet"
@@ -788,60 +833,60 @@ every place that reported it with that source's native record, and the labels gi
 **Example: One item with everything known about it, as this feed sees it**
 
 ```bash
-curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/feeds/study-abroad/items/19b011dacd0a'
+curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/feeds/study-abroad/items/f33c95d59113'
 ```
 
 ```json
 {
-  "id": "19b011dacd0a",
-  "url": "https://www.janestreet.com/join-jane-street/apply/8498547002?gh_jid=8498547002",
-  "title": "Quantitative Researcher",
-  "source": "greenhouse:janestreet",
-  "org": "Jane Street",
-  "kind": "job",
-  "description": "About the Position\n\nOur goals are to give you a real sense of what it’s like to work as a Quantitative Rese...",
-  "location": "New York, New York, United States",
-  "country": "US",
-  "remote": false,
-  "deadline": null,
+  "id": "f33c95d59113",
+  "url": "https://ethz.ch/esop",
+  "title": "Firm Scholarship",
+  "source": "recurring",
+  "org": "ETH Zurich",
+  "kind": "scholarship",
+  "description": "Needs a top-10% record.",
+  "location": null,
+  "country": "CH",
+  "remote": null,
+  "deadline": "2099-11-30",
   "starts": null,
-  "level": [],
+  "level": [
+    "bachelor"
+  ],
   "eligibility": {
-    "verdict": "needs_visa",
+    "verdict": "eligible",
     "reasons": [
-      "onsite in US: needs a work permit the employer must sponsor"
+      "no restrictions found"
     ]
   },
   "tags": [
-    "Quantitative Research",
-    "needs_visa"
+    "eligible"
   ],
-  "topics": [
-    "finance.quant"
-  ],
+  "topics": [],
   "feed": "study-abroad",
-  "score": 0.6085,
+  "score": 0.446,
   "why": {
     "value": {
-      "apply": 0.6571,
-      "save": 0.2629,
-      "dismiss": -0.2743,
+      "apply": 0.4444,
+      "save": 0.1778,
+      "dismiss": -0.4444,
       "urgency": 0.015,
-      "eligibility": 0.03
+      "eligibility": 0.1
     },
     "rules": {
-      "relevance": 0.3,
+      "relevance": 0.0,
       "taxonomy": 0.0,
-      "kind": 0.06,
+      "goal": 0.2,
+      "kind": 0.1,
       "trust": 0.1,
-      "fit": 0.6571
+      "fit": 0.4444
     },
     "scorer": "rules",
     "terms": [],
     "org_prior": null,
     "features": {
-      "relevance": 1.0,
-      "relevance_bm25": 1.0,
+      "relevance": 0.0,
+      "relevance_bm25": 0.0,
       "sim_liked_max": 0.0,
       "sim_disliked_mean": 0.0,
       "tier_A": 0.0,
@@ -851,87 +896,75 @@ curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/feeds/study-abroad
       "org_prior": 0.0,
       "trust": 1.0,
       "sightings": 1.0,
-      "serves_goal": 0.0,
+      "serves_goal": 1.0,
       "days_to_deadline": 365.0,
-      "deadline_known": 0.0,
+      "deadline_known": 1.0,
       "remote": 0.0,
       "country_known": 1.0,
-      "eligible": 0.0,
-      "needs_visa": 1.0,
+      "eligible": 1.0,
+      "needs_visa": 0.0,
       "check_eligibility": 0.0,
       "for_you": 0.0,
-      "kind_job": 1.0,
+      "kind_job": 0.0,
       "kind_internship": 0.0,
       "kind_competition": 0.0,
-      "kind_scholarship": 0.0,
+      "kind_scholarship": 1.0,
       "kind_exchange": 0.0,
       "kind_summer_school": 0.0,
       "kind_research": 0.0,
       "kind_event": 0.0
     },
-    "match": "shares words with the feed's description (internship, research, summer, trading)",
+    "match": "shares words with the feed's description ()",
     "list": {
-      "adjusted": 0.6085,
+      "adjusted": 0.446,
       "slot": "core"
     }
   },
   "explore": false,
-  "serves": [],
+  "serves": [
+    "study"
+  ],
   "position": 1,
   "slot": "core",
   "status": "new",
   "first_seen": "2026-11-06T08:00:00Z",
   "last_seen": "2026-11-06T08:00:00Z",
-  "simhash": "5aea9b1f76542ad4",
+  "simhash": "5acd754824a4ae23",
   "sources": [
-    "greenhouse:janestreet"
+    "recurring"
   ],
   "sightings": [
     {
-      "source": "greenhouse:janestreet",
-      "url": "https://www.janestreet.com/join-jane-street/apply/8498547002?gh_jid=8498547002",
+      "source": "recurring",
+      "url": "https://ethz.ch/esop",
       "seen_at": "2026-11-06T08:00:00Z",
-      "instance": "greenhouse",
+      "instance": "recurring",
       "source_info": {
-        "plugin": "greenhouse",
-        "instance": "greenhouse",
-        "title": "Greenhouse job boards",
-        "homepage": "https://docs.greenhouse.io/job-board.html",
-        "access": "api",
+        "plugin": "curated_file",
+        "instance": "recurring",
+        "title": "Curated programmes (hand-maintained file)",
+        "homepage": null,
+        "access": "file",
         "terms": null
       },
       "schema_version": 1,
       "record_last_seen": "2026-11-06T08:00:00Z",
       "record": {
-        "absolute_url": "https://www.janestreet.com/join-jane-street/apply/8498547002?gh_jid=8498547002",
-        "ai_disclaimer": null,
-        "ai_opt_out_request_url": null,
-        "application_deadline": null,
-        "board": "janestreet",
-        "company_name": "Jane Street",
-        "content": "&lt;h3&gt;About the Position&lt;/h3&gt;\n&lt;p&gt;Our goals are to give you a real sense of what it’s like t...",
-        "data_compliance": [
-          {
-            "demographic_data_consent_applies": false,
-            "requires_consent": false,
-            "requires_processing_consent": false,
-            "requires_retention_consent": false,
-            "retention_period": null,
-            "type": "gdpr"
-          }
+        "country": "CH",
+        "deadline": "2099-11-30",
+        "expected": null,
+        "kind": "scholarship",
+        "level": [
+          "bachelor"
         ],
-        "departments": [
-          {
-            "child_ids": [],
-            "id": 4073092002,
-            "name": "Quantitative Research",
-            "parent_id": 4026211002
-          }
-        ],
-        "education": "education_optional",
-        "employment": null,
-        "first_published": "2026-07-06T15:01:09-04:00",
-        "...": "10 more"
+        "location": null,
+        "note": "Needs a top-10% record.",
+        "opens": null,
+        "org": "ETH Zurich",
+        "remote": null,
+        "starts": null,
+        "tags": [],
+        "...": "2 more"
       }
     }
   ],
@@ -960,49 +993,48 @@ Why an item is, or is not, in this feed: which interest let it in, the eligibili
 **Example: Why an item is in the feed**
 
 ```bash
-curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/feeds/study-abroad/explain/19b011dacd0a'
+curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/feeds/study-abroad/explain/f33c95d59113'
 ```
 
 ```json
 {
   "feed": "study-abroad",
-  "id": "19b011dacd0a",
-  "title": "Quantitative Researcher",
+  "id": "f33c95d59113",
+  "title": "Firm Scholarship",
   "decision": "kept",
-  "verdict": "needs_visa",
+  "verdict": "eligible",
   "reasons": [
-    "onsite in US: needs a work permit the employer must sponsor"
+    "no restrictions found"
   ],
-  "topics": [
-    "finance.quant"
-  ],
-  "score": 0.6085,
+  "topics": [],
+  "score": 0.446,
   "why": {
     "value": {
-      "apply": 0.6571,
-      "save": 0.2629,
-      "dismiss": -0.2743,
+      "apply": 0.4444,
+      "save": 0.1778,
+      "dismiss": -0.4444,
       "urgency": 0.015,
-      "eligibility": 0.03
+      "eligibility": 0.1
     },
     "rules": {
-      "relevance": 0.3,
+      "relevance": 0.0,
       "taxonomy": 0.0,
-      "kind": 0.06,
+      "goal": 0.2,
+      "kind": 0.1,
       "trust": 0.1,
-      "fit": 0.6571
+      "fit": 0.4444
     },
     "scorer": "rules",
     "terms": [],
     "org_prior": null,
-    "match": "shares words with the feed's description (internship, research, summer, trading)",
+    "match": "shares words with the feed's description ()",
     "list": {
-      "adjusted": 0.6085,
+      "adjusted": 0.446,
       "slot": "core"
     }
   },
   "tags": [
-    "needs_visa"
+    "eligible"
   ],
   "status": "new"
 }
@@ -1065,7 +1097,7 @@ curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/opportunities?limi
       "topics": [
         "finance.quant"
       ],
-      "score": 0.6085,
+      "score": 0.4773,
       "eligibility": {
         "verdict": "needs_visa",
         "reasons": [
@@ -1089,7 +1121,7 @@ curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/opportunities?limi
           "reasons": [
             "onsite in US: needs a work permit the employer must sponsor"
           ],
-          "score": 0.6085,
+          "score": 0.4773,
           "status": "new",
           "match": "shares words with the feed's description (internship, research, summer, trading)"
         }
@@ -1128,7 +1160,7 @@ curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/opportunities?feed
       ],
       "tags": [],
       "topics": [],
-      "score": 0.3035,
+      "score": 0.446,
       "eligibility": {
         "verdict": "eligible",
         "reasons": [
@@ -1152,7 +1184,7 @@ curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/opportunities?feed
           "reasons": [
             "no restrictions found"
           ],
-          "score": 0.3035,
+          "score": 0.446,
           "status": "new",
           "match": "shares words with the feed's description ()"
         }
@@ -1196,61 +1228,63 @@ curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/feeds/study-abroad
   "remaining": 6,
   "items": [
     {
-      "id": "19b011dacd0a",
-      "title": "Quantitative Researcher",
-      "org": "Jane Street",
-      "kind": "job",
-      "url": "https://www.janestreet.com/join-jane-street/apply/8498547002?gh_jid=8498547002",
-      "deadline": null,
+      "id": "f33c95d59113",
+      "title": "Firm Scholarship",
+      "org": "ETH Zurich",
+      "kind": "scholarship",
+      "url": "https://ethz.ch/esop",
+      "deadline": "2099-11-30",
       "starts": null,
-      "location": "New York, New York, United States",
-      "country": "US",
-      "remote": false,
-      "level": [],
+      "location": null,
+      "country": "CH",
+      "remote": null,
+      "level": [
+        "bachelor"
+      ],
       "tags": [
-        "Quantitative Research",
-        "needs_visa"
+        "eligible"
       ],
-      "topics": [
-        "finance.quant"
-      ],
-      "score": 0.6085,
+      "topics": [],
+      "score": 0.446,
       "eligibility": {
-        "verdict": "needs_visa",
+        "verdict": "eligible",
         "reasons": [
-          "onsite in US: needs a work permit the employer must sponsor"
+          "no restrictions found"
         ]
       },
       "why": {
         "value": {
-          "apply": 0.6571,
-          "save": 0.2629,
-          "dismiss": -0.2743,
+          "apply": 0.4444,
+          "save": 0.1778,
+          "dismiss": -0.4444,
           "urgency": 0.015,
-          "eligibility": 0.03
+          "eligibility": 0.1
         },
         "rules": {
-          "relevance": 0.3,
+          "relevance": 0.0,
           "taxonomy": 0.0,
-          "kind": 0.06,
+          "goal": 0.2,
+          "kind": 0.1,
           "trust": 0.1,
-          "fit": 0.6571
+          "fit": 0.4444
         },
         "scorer": "rules",
         "terms": [],
         "org_prior": null,
-        "match": "shares words with the feed's description (internship, research, summer, trading)",
+        "match": "shares words with the feed's description ()",
         "list": {
-          "adjusted": 0.6085,
+          "adjusted": 0.446,
           "slot": "core"
         }
       },
       "explore": false,
-      "serves": [],
+      "serves": [
+        "study"
+      ],
       "position": 1,
       "slot": "core",
       "sources": [
-        "greenhouse:janestreet"
+        "recurring"
       ],
       "status": "new",
       "first_seen": "2026-11-06T08:00:00Z",
@@ -1294,61 +1328,63 @@ curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/profiles/student/d
   "remaining": 6,
   "items": [
     {
-      "id": "19b011dacd0a",
-      "title": "Quantitative Researcher",
-      "org": "Jane Street",
-      "kind": "job",
-      "url": "https://www.janestreet.com/join-jane-street/apply/8498547002?gh_jid=8498547002",
-      "deadline": null,
+      "id": "f33c95d59113",
+      "title": "Firm Scholarship",
+      "org": "ETH Zurich",
+      "kind": "scholarship",
+      "url": "https://ethz.ch/esop",
+      "deadline": "2099-11-30",
       "starts": null,
-      "location": "New York, New York, United States",
-      "country": "US",
-      "remote": false,
-      "level": [],
+      "location": null,
+      "country": "CH",
+      "remote": null,
+      "level": [
+        "bachelor"
+      ],
       "tags": [
-        "Quantitative Research",
-        "needs_visa"
+        "eligible"
       ],
-      "topics": [
-        "finance.quant"
-      ],
-      "score": 0.6085,
+      "topics": [],
+      "score": 0.446,
       "eligibility": {
-        "verdict": "needs_visa",
+        "verdict": "eligible",
         "reasons": [
-          "onsite in US: needs a work permit the employer must sponsor"
+          "no restrictions found"
         ]
       },
       "why": {
         "value": {
-          "apply": 0.6571,
-          "save": 0.2629,
-          "dismiss": -0.2743,
+          "apply": 0.4444,
+          "save": 0.1778,
+          "dismiss": -0.4444,
           "urgency": 0.015,
-          "eligibility": 0.03
+          "eligibility": 0.1
         },
         "rules": {
-          "relevance": 0.3,
+          "relevance": 0.0,
           "taxonomy": 0.0,
-          "kind": 0.06,
+          "goal": 0.2,
+          "kind": 0.1,
           "trust": 0.1,
-          "fit": 0.6571
+          "fit": 0.4444
         },
         "scorer": "rules",
         "terms": [],
         "org_prior": null,
-        "match": "shares words with the feed's description (internship, research, summer, trading)",
+        "match": "shares words with the feed's description ()",
         "list": {
-          "adjusted": 0.6085,
+          "adjusted": 0.446,
           "slot": "core"
         }
       },
       "explore": false,
-      "serves": [],
+      "serves": [
+        "study"
+      ],
       "position": 1,
       "slot": "core",
       "sources": [
-        "greenhouse:janestreet"
+        "recurring"
       ],
       "status": "new",
       "first_seen": "2026-11-06T08:00:00Z",
@@ -1392,61 +1428,63 @@ curl -X POST -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/digests/1/
   "remaining": 6,
   "items": [
     {
-      "id": "19b011dacd0a",
-      "title": "Quantitative Researcher",
-      "org": "Jane Street",
-      "kind": "job",
-      "url": "https://www.janestreet.com/join-jane-street/apply/8498547002?gh_jid=8498547002",
-      "deadline": null,
+      "id": "f33c95d59113",
+      "title": "Firm Scholarship",
+      "org": "ETH Zurich",
+      "kind": "scholarship",
+      "url": "https://ethz.ch/esop",
+      "deadline": "2099-11-30",
       "starts": null,
-      "location": "New York, New York, United States",
-      "country": "US",
-      "remote": false,
-      "level": [],
+      "location": null,
+      "country": "CH",
+      "remote": null,
+      "level": [
+        "bachelor"
+      ],
       "tags": [
-        "Quantitative Research",
-        "needs_visa"
+        "eligible"
       ],
-      "topics": [
-        "finance.quant"
-      ],
-      "score": 0.6085,
+      "topics": [],
+      "score": 0.446,
       "eligibility": {
-        "verdict": "needs_visa",
+        "verdict": "eligible",
         "reasons": [
-          "onsite in US: needs a work permit the employer must sponsor"
+          "no restrictions found"
         ]
       },
       "why": {
         "value": {
-          "apply": 0.6571,
-          "save": 0.2629,
-          "dismiss": -0.2743,
+          "apply": 0.4444,
+          "save": 0.1778,
+          "dismiss": -0.4444,
           "urgency": 0.015,
-          "eligibility": 0.03
+          "eligibility": 0.1
         },
         "rules": {
-          "relevance": 0.3,
+          "relevance": 0.0,
           "taxonomy": 0.0,
-          "kind": 0.06,
+          "goal": 0.2,
+          "kind": 0.1,
           "trust": 0.1,
-          "fit": 0.6571
+          "fit": 0.4444
         },
         "scorer": "rules",
         "terms": [],
         "org_prior": null,
-        "match": "shares words with the feed's description (internship, research, summer, trading)",
+        "match": "shares words with the feed's description ()",
         "list": {
-          "adjusted": 0.6085,
+          "adjusted": 0.446,
           "slot": "core"
         }
       },
       "explore": false,
-      "serves": [],
+      "serves": [
+        "study"
+      ],
       "position": 1,
       "slot": "core",
       "sources": [
-        "greenhouse:janestreet"
+        "recurring"
       ],
       "status": "new",
       "first_seen": "2026-11-06T08:00:00Z",
@@ -1456,6 +1494,184 @@ curl -X POST -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/digests/1/
     "... 5 more"
   ]
 }
+```
+
+### Paths
+
+Opportunities as steps towards a goal: each goal with a playbook and a date gets paths of real opportunities in deadline order; follow one and it is replanned when a step breaks.
+
+#### `GET /profiles/{profile}/paths`
+
+For each of the profile's goals: the path you follow (replanned first if one of its items closed, was dismissed
+or rejected you; steps you acted on stay), or two or three paths to choose from. A path fills each step of the
+goal's playbook with a real opportunity whose deadline falls in the step's window, in deadline order.
+
+| Parameter | In | Type | Default | Meaning |
+|---|---|---|---|---|
+| `profile` | path | string | required | A profile name |
+
+**Response 200:** [PathsResponse](#pathsresponse)
+
+**Response 401:** No valid token
+
+**Response 403:** The token belongs to another feed
+
+**Response 404:** Not found
+
+**Example: Paths towards each goal**
+
+```bash
+curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/profiles/student/paths'
+```
+
+```json
+{
+  "profile": "student",
+  "goals": [
+    {
+      "goal": "study",
+      "title": "A funded master's",
+      "target_date": "2100-06-01",
+      "playbook": "study",
+      "problem": "",
+      "following": null,
+      "replanned": "",
+      "suggestions": [
+        {
+          "id": null,
+          "score": 0.646,
+          "why": "1 of 1 steps filled",
+          "steps": [
+            {
+              "step": "fund",
+              "title": "The scholarship that pays for it",
+              "optional": false,
+              "item": {
+                "id": "f33c95d59113",
+                "title": "Firm Scholarship",
+                "org": "ETH Zurich",
+                "kind": "scholarship",
+                "url": "https://ethz.ch/esop",
+                "deadline": "2099-11-30",
+                "starts": null,
+                "location": null,
+                "country": "CH",
+                "remote": null,
+                "level": [
+                  "bachelor"
+                ],
+                "tags": [
+                  "eligible"
+                ],
+                "...": "11 more"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
+
+#### `POST /profiles/{profile}/paths/{goal}/follow`
+
+Follow a path for a goal (one of the suggestions, as given). The path followed before is set aside.
+
+| Parameter | In | Type | Default | Meaning |
+|---|---|---|---|---|
+| `profile` | path | string | required | A profile name |
+| `goal` | path | string | required | One of its goals' ids |
+
+**Body:** [FollowIn](#followin)
+
+**Response 200:** [PathsResponse](#pathsresponse)
+
+**Response 401:** No valid token
+
+**Response 403:** The token belongs to another feed
+
+**Response 404:** Not found
+
+**Example: Follow a path**
+
+```bash
+curl -X POST -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/profiles/student/paths/study/follow' -H 'content-type: application/json' \
+     -d '{"steps": [["fund", null]]}'
+```
+
+```json
+{
+  "profile": "student",
+  "goals": [
+    {
+      "goal": "study",
+      "title": "A funded master's",
+      "target_date": "2100-06-01",
+      "playbook": "study",
+      "problem": "",
+      "following": {
+        "id": 2,
+        "score": 0.646,
+        "why": "a step that was empty can now be filled",
+        "steps": [
+          {
+            "step": "fund",
+            "title": "The scholarship that pays for it",
+            "optional": false,
+            "item": {
+              "id": "f33c95d59113",
+              "title": "Firm Scholarship",
+              "org": "ETH Zurich",
+              "kind": "scholarship",
+              "url": "https://ethz.ch/esop",
+              "deadline": "2099-11-30",
+              "starts": null,
+              "location": null,
+              "country": "CH",
+              "remote": null,
+              "level": [
+                "bachelor"
+              ],
+              "tags": [
+                "eligible"
+              ],
+              "...": "11 more"
+            }
+          }
+        ]
+      },
+      "replanned": "a step that was empty can now be filled",
+      "suggestions": []
+    }
+  ]
+}
+```
+
+#### `POST /plans/{plan_id}/abandon`
+
+Stop following a path; its goal shows suggestions again.
+
+| Parameter | In | Type | Default | Meaning |
+|---|---|---|---|---|
+| `plan_id` | path | integer | required | The followed path's id |
+
+**Response 204:** Successful Response
+
+**Response 401:** No valid token
+
+**Response 403:** The token belongs to another feed
+
+**Response 404:** Not found
+
+**Example: Stop following it**
+
+```bash
+curl -X POST -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/plans/1/abandon'
+```
+
+```json
+// HTTP 204: no body
 ```
 
 ### Corpus
@@ -1540,86 +1756,70 @@ One opportunity as the engine knows it, with every source's native record and no
 **Example: One opportunity with no feed's opinion of it**
 
 ```bash
-curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/corpus/items/19b011dacd0a'
+curl -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/corpus/items/f33c95d59113'
 ```
 
 ```json
 {
-  "id": "19b011dacd0a",
-  "title": "Quantitative Researcher",
-  "url": "https://www.janestreet.com/join-jane-street/apply/8498547002?gh_jid=8498547002",
-  "topics": [
-    "finance.quant"
-  ],
-  "source": "greenhouse:janestreet",
-  "org": "Jane Street",
-  "kind": "job",
-  "description": "About the Position\n\nOur goals are to give you a real sense of what it’s like to work as a Quantitative Rese...",
-  "location": "New York, New York, United States",
-  "country": "US",
-  "remote": false,
-  "deadline": null,
+  "id": "f33c95d59113",
+  "title": "Firm Scholarship",
+  "url": "https://ethz.ch/esop",
+  "topics": [],
+  "source": "recurring",
+  "org": "ETH Zurich",
+  "kind": "scholarship",
+  "description": "Needs a top-10% record.",
+  "location": null,
+  "country": "CH",
+  "remote": null,
+  "deadline": "2099-11-30",
   "starts": null,
-  "level": [],
-  "eligibility": {},
-  "tags": [
-    "Quantitative Research"
+  "level": [
+    "bachelor"
   ],
+  "eligibility": {},
+  "tags": [],
   "serves": [],
   "position": null,
   "slot": null,
   "first_seen": "2026-11-06T08:00:00Z",
   "last_seen": "2026-11-06T08:00:00Z",
-  "simhash": "5aea9b1f76542ad4",
+  "simhash": "5acd754824a4ae23",
   "sources": [
-    "greenhouse:janestreet"
+    "recurring"
   ],
   "sightings": [
     {
-      "source": "greenhouse:janestreet",
-      "url": "https://www.janestreet.com/join-jane-street/apply/8498547002?gh_jid=8498547002",
+      "source": "recurring",
+      "url": "https://ethz.ch/esop",
       "seen_at": "2026-11-06T08:00:00Z",
-      "instance": "greenhouse",
+      "instance": "recurring",
       "source_info": {
-        "plugin": "greenhouse",
-        "instance": "greenhouse",
-        "title": "Greenhouse job boards",
-        "homepage": "https://docs.greenhouse.io/job-board.html",
-        "access": "api",
+        "plugin": "curated_file",
+        "instance": "recurring",
+        "title": "Curated programmes (hand-maintained file)",
+        "homepage": null,
+        "access": "file",
         "terms": null
       },
       "schema_version": 1,
       "record_last_seen": "2026-11-06T08:00:00Z",
       "record": {
-        "absolute_url": "https://www.janestreet.com/join-jane-street/apply/8498547002?gh_jid=8498547002",
-        "ai_disclaimer": null,
-        "ai_opt_out_request_url": null,
-        "application_deadline": null,
-        "board": "janestreet",
-        "company_name": "Jane Street",
-        "content": "&lt;h3&gt;About the Position&lt;/h3&gt;\n&lt;p&gt;Our goals are to give you a real sense of what it’s like t...",
-        "data_compliance": [
-          {
-            "demographic_data_consent_applies": false,
-            "requires_consent": false,
-            "requires_processing_consent": false,
-            "requires_retention_consent": false,
-            "retention_period": null,
-            "type": "gdpr"
-          }
+        "country": "CH",
+        "deadline": "2099-11-30",
+        "expected": null,
+        "kind": "scholarship",
+        "level": [
+          "bachelor"
         ],
-        "departments": [
-          {
-            "child_ids": [],
-            "id": 4073092002,
-            "name": "Quantitative Research",
-            "parent_id": 4026211002
-          }
-        ],
-        "education": "education_optional",
-        "employment": null,
-        "first_published": "2026-07-06T15:01:09-04:00",
-        "...": "10 more"
+        "location": null,
+        "note": "Needs a top-10% record.",
+        "opens": null,
+        "org": "ETH Zurich",
+        "remote": null,
+        "starts": null,
+        "tags": [],
+        "...": "2 more"
       }
     }
   ],
@@ -2089,7 +2289,7 @@ The reusable parts: connectors (how data is read), stages (processing) and forma
 
 | Parameter | In | Type | Default | Meaning |
 |---|---|---|---|---|
-| `kind` | query | `connectors` \| `stages` \| `formats` \| `notifiers` or null | none | Only this group |
+| `kind` | query | `connectors` \| `stages` \| `formats` \| `notifiers` \| `planners` or null | none | Only this group |
 
 **Response 200:** [PluginsResponse](#pluginsresponse)
 
@@ -2211,13 +2411,13 @@ after about 100 labels). `saved`, `applied` and `dismissed` also set the item's 
 **Example: Mark an item as applied (in this feed only)**
 
 ```bash
-curl -X POST -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/feeds/study-abroad/items/19b011dacd0a/label' -H 'content-type: application/json' \
+curl -X POST -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/feeds/study-abroad/items/f33c95d59113/label' -H 'content-type: application/json' \
      -d '{"label": "applied"}'
 ```
 
 ```json
 {
-  "id": "19b011dacd0a",
+  "id": "f33c95d59113",
   "label": "applied",
   "status": "applied"
 }
@@ -2245,13 +2445,13 @@ means dismiss. To label in one feed only, use `POST /feeds/{feed}/items/{id}/lab
 **Example: Save an item in every feed that keeps it**
 
 ```bash
-curl -X POST -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/opportunities/19b011dacd0a/label' -H 'content-type: application/json' \
+curl -X POST -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8480/opportunities/f33c95d59113/label' -H 'content-type: application/json' \
      -d '{"label": "saved"}'
 ```
 
 ```json
 {
-  "id": "19b011dacd0a",
+  "id": "f33c95d59113",
   "label": "saved",
   "feeds": [
     "study-abroad"
@@ -2589,6 +2789,25 @@ An item without any feed's opinion: the same fields as a feed's detail minus sco
 | `description` | string | What it holds |
 | `fill_rate` | number | Share of stored records in which the field has a value (0-1) |
 
+### FollowIn
+
+| Field | Type | Meaning |
+|---|---|---|
+| `steps` | list of list of any | The path to follow: [step id, item id or null] for every step, as suggested |
+
+### GoalPathsView
+
+| Field | Type | Meaning |
+|---|---|---|
+| `goal` | string | The goal's id |
+| `title` | string | The goal in your words |
+| `target_date` | string or null | When you want to have reached it (YYYY-MM-DD) |
+| `playbook` | string or null | The playbook its paths follow |
+| `problem` | string | Why there are no paths: no playbook, no date, an unknown playbook |
+| `following` | [PathView](#pathview) or null | The path you follow, if any |
+| `replanned` | string | Why the followed path just changed, if it did |
+| `suggestions` | list of [PathView](#pathview) | Paths to choose from, best first, when you follow none |
+
 ### HealthResponse
 
 | Field | Type | Meaning |
@@ -2704,6 +2923,36 @@ Everything known about one opportunity.
 | `first_seen` | string or null | When the engine first saw it (UTC) |
 | `source` | string | The source (and board or feed) the item was first built from |
 
+### ItemSummary
+
+One opportunity as listed in the feed.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | string | Stable id: a hash of the canonical URL (or source and title when there is no URL) |
+| `title` | string | Name of the opportunity |
+| `org` | string or null | Organisation offering it |
+| `kind` | string or null | job, internship, competition, scholarship, exchange, summer_school, research or event |
+| `url` | string | The original posting. Empty for hand-written programmes with no page yet |
+| `deadline` | string or null | Application deadline (YYYY-MM-DD); null when unknown |
+| `starts` | string or null | Start date (YYYY-MM-DD); null when unknown |
+| `location` | string or null | Where it takes place, as the source wrote it |
+| `country` | string or null | ISO country code of the location |
+| `remote` | boolean or null | true remote, false onsite, null unknown |
+| `level` | list of string | Degree levels it is open to: bachelor, master, phd, postdoc, school, any |
+| `tags` | list of string | Source tags plus the verdict (eligible ...) and derived tags (for_you, no_sponsorship, outside_region) |
+| `topics` | list of string | What it is about, from the topic vocabulary (GET /domains): finance.quant, cs.ml ... |
+| `score` | number or null | Ranking score from 0 to 1; null before the rank stage has run |
+| `eligibility` | [EligibilitySummary](#eligibilitysummary) |  |
+| `why` | object | What the score is made of: `value` (apply, save, dismiss, urgency, eligibility), `rules` (the fit: relevance, taxonomy, goal, kind, trust, topic), scorer, matched terms, org_prior, `learned` head probabilities once trained, `list` (its place: adjusted score, slot, exploration odds) and `match` |
+| `explore` | boolean | An exploration pick: the ranker is testing it, so your answer teaches it the most |
+| `serves` | list of string | Ids of the profile's goals it serves |
+| `position` | integer or null | Its place in the feed's composed list; null once you acted on it |
+| `slot` | string or null | Why it holds a digest place: core, stretch (outside your goals) or explore; null below the digest |
+| `sources` | list of string | Every source that reported it, e.g. greenhouse:imc |
+| `status` | `new` \| `saved` \| `applied` \| `dismissed` \| `interview` \| `accepted` \| `won` \| `rejected` | Your status for it; set by labelling |
+| `first_seen` | string or null | When the engine first saw it (UTC) |
+
 ### ItemsResponse
 
 | Field | Type | Meaning |
@@ -2789,6 +3038,31 @@ Everything known about one opportunity.
 | `label` | string | The label recorded |
 | `feeds` | list of string | The feeds it was recorded in: every feed that keeps the item |
 | `status` | string | The item's status afterwards (applied beats saved beats new beats dismissed) |
+
+### PathStep
+
+| Field | Type | Meaning |
+|---|---|---|
+| `step` | string | The playbook step's id |
+| `title` | string | What the step is for |
+| `optional` | boolean | Whether a path may leave it out |
+| `item` | [ItemSummary](#itemsummary) or null | The opportunity that fills it; null when nothing fits yet |
+
+### PathView
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | integer or null | Set on the path you follow |
+| `score` | number or null | How good the path is: its items' scores, less gaps and skipped steps |
+| `why` | string | How many steps are filled, and which have nothing yet (for a followed path: why it was last replanned) |
+| `steps` | list of [PathStep](#pathstep) | One per playbook step, in order |
+
+### PathsResponse
+
+| Field | Type | Meaning |
+|---|---|---|
+| `profile` | string | The profile the paths are for |
+| `goals` | list of [GoalPathsView](#goalpathsview) | Each of its goals, in the profile's order |
 
 ### PluginsResponse
 

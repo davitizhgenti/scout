@@ -36,3 +36,20 @@ def test_a_goal_without_topics_or_words_takes_every_item_of_its_kinds(run):
 def test_no_goals_means_nothing_is_tagged(run):
     (item,), ctx = run([make_item("Anything", kind="internship")], goals=())
     assert item.serves == [] and item.id not in ctx.notes
+
+
+def test_with_embeddings_an_item_can_serve_a_goal_by_meaning(make_ctx, store):
+    import numpy as np
+    goal = GoalSpec("masters", "A funded master's abroad", kinds=("scholarship",))
+    ctx = make_ctx(feed=FeedContext("me", goals=(goal,)))
+    near, far = make_item("Graduate fellowship", kind="scholarship"), make_item("Cooking grant", kind="scholarship")
+    store.set_meta("embed.model", "m")
+    store.put_vectors("m", {ctx.goal_vector_key("masters"): np.array([1, 0], dtype=np.float32),
+                            near.id: np.array([0.9, 0.436], dtype=np.float32), far.id: np.array([0, 1], dtype=np.float32)})
+    out = Goals(Goals.Params()).run([near, far], ctx)
+    assert out[0].serves == ["masters"] and out[1].serves == ["masters"]          # no topics or words: the kind is enough
+    narrow = GoalSpec("masters", "A funded master's abroad", kinds=("scholarship",), keywords=("master",))
+    ctx = make_ctx(feed=FeedContext("me", goals=(narrow,)))
+    a, b = Goals(Goals.Params()).run([make_item("Graduate fellowship", kind="scholarship"),
+                                      make_item("Cooking grant", kind="scholarship")], ctx)
+    assert a.serves == ["masters"] and ctx.notes[a.id]["serves"] == {"masters": "similar to the goal"} and b.serves == []

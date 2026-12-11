@@ -151,6 +151,40 @@ class DigestResponse(BaseModel):
     items: list[DigestEntry] = Field(description="The suggestions, in order: core places first, then stretch, then explore")
 
 
+class PathStep(BaseModel):
+    step: str = Field(description="The playbook step's id")
+    title: str = Field(description="What the step is for")
+    optional: bool = Field(description="Whether a path may leave it out")
+    item: ItemSummary | None = Field(None, description="The opportunity that fills it; null when nothing fits yet")
+
+
+class PathView(BaseModel):
+    id: int | None = Field(None, description="Set on the path you follow")
+    score: float | None = Field(None, description="How good the path is: its items' scores, less gaps and skipped steps")
+    why: str = Field("", description="How many steps are filled, and which have nothing yet (for a followed path: why it was last replanned)")
+    steps: list[PathStep] = Field(description="One per playbook step, in order")
+
+
+class GoalPathsView(BaseModel):
+    goal: str = Field(description="The goal's id")
+    title: str = Field(description="The goal in your words")
+    target_date: str | None = Field(description="When you want to have reached it (YYYY-MM-DD)")
+    playbook: str | None = Field(description="The playbook its paths follow")
+    problem: str = Field("", description="Why there are no paths: no playbook, no date, an unknown playbook")
+    following: PathView | None = Field(None, description="The path you follow, if any")
+    replanned: str = Field("", description="Why the followed path just changed, if it did")
+    suggestions: list[PathView] = Field([], description="Paths to choose from, best first, when you follow none")
+
+
+class PathsResponse(BaseModel):
+    profile: str = Field(description="The profile the paths are for")
+    goals: list[GoalPathsView] = Field(description="Each of its goals, in the profile's order")
+
+
+class FollowIn(BaseModel):
+    steps: list[tuple[str, str | None]] = Field(description="The path to follow: [step id, item id or null] for every step, as suggested")
+
+
 class LabelResult(BaseModel):
     id: str = Field(description="The labelled item's id")
     label: str = Field(description="The label recorded")

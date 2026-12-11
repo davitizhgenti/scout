@@ -8,5 +8,8 @@
   <label>Words <input name="keywords" placeholder="market making, research fellowship" value="{{ goal.keywords | join(', ') if goal else '' }}"></label>
   <label>Weight <input type="number" name="weight" min="0.1" step="0.1" value="{{ goal.weight if goal else 1 }}"></label>
   <label>By <input type="date" name="target_date" value="{{ goal.target_date or '' if goal else '' }}"></label>
+  <label>Playbook (for paths)
+    <select name="playbook"><option value="">none</option>{% for p in playbooks %}
+      <option value="{{ p }}" {% if goal and goal.playbook == p %}selected{% endif %}>{{ p.replace("-", " ") }}</option>{% endfor %}</select></label>
   {% if editable %}<button class="primary">{{ "Save" if goal else "Add" }}</button>{% endif %}
 </form>

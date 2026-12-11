@@ -1,0 +1,13 @@
+<ol class="path">
+  {% for step in path.steps %}
+  <li class="{{ 'gap' if not step.item else '' }}">
+    <span class="step">{{ step.title }}{% if step.optional %} <small>(optional)</small>{% endif %}</span>
+    {% if step.item %}
+      <a href="{{ step.item.url | safe_url }}" target="_blank" rel="noopener noreferrer">{{ step.item.title }}</a>
+      <small class="quiet">{{ step.item.org or "" }}{% if step.item.deadline %} · closes {{ step.item.deadline.strftime("%-d %b %Y") }}{% endif %}{% if step.item.status != "new" %} · {{ step.item.status }}{% endif %}</small>
+    {% else %}
+      <small class="quiet">{{ "left out" if step.optional else "nothing yet; Scout keeps looking" }}</small>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ol>

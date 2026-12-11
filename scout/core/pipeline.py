@@ -34,7 +34,8 @@ log = logging.getLogger("scout.pipeline")
 CORE_KEYS = frozenset({"use", "name", "every", "min", "max"})
 TOP_LEVEL_KEYS = frozenset({"device", "contact", "solver", "sources_dir", "plugins_dir",
                             "feeds_dir", "profiles_dir", "personal_dir", "domains", "auth", "edit_interests",
-                            "sources", "stages", "formats", "notifiers", "jobs"})
+                            "sources", "stages", "formats", "notifiers", "jobs",
+                            "playbooks_dir", "planner"})
 RETIRED_KEYS = frozenset({"profile", "default_feed", "cors_origins"})     # no longer used; ignored with a warning
 DEFAULT_EVERY = "24h"
 
@@ -72,6 +73,8 @@ class Config:
     profiles_dir: Path = Path("config/profiles")  # one YAML file per person
     domains: Path = Path("config/domains.yaml")   # the topic vocabulary
     personal_dir: Path | None = None              # private, gitignored: personal/profiles and personal/feeds override config/
+    playbooks_dir: Path = Path("config/playbooks")  # how kinds of goals are usually reached, step by step
+    planner: PluginSpec | None = None             # turns a goal and a playbook into paths; default beam
     auth: str = "tokens"                          # tokens: API calls need a bearer token; none: open (one local user)
     edit_interests: bool = True                   # whether the web page may create, change and delete feeds and profiles
     data_dir: Path = Path("data")
@@ -83,6 +86,8 @@ class Config:
 
     def plugin_specs(self, kind: str) -> list[PluginSpec] | None:
         """The configured entries of a registry kind (stage -> stages ...), or None if it has no list."""
+        if kind == "planner":
+            return [self.planner] if self.planner else []
         return getattr(self, f"{kind}s", None) if kind != "source" else self.sources
 
     @classmethod
@@ -130,6 +135,8 @@ class Config:
             profiles_dir=folder("PROFILES", "profiles_dir", "config/profiles"),
             domains=folder("DOMAINS", "domains", "config/domains.yaml"),
             personal_dir=folder("PERSONAL", "personal_dir", "personal"),
+            playbooks_dir=folder("PLAYBOOKS", "playbooks_dir", "config/playbooks"),
+            planner=_spec("planner", raw.get("planner") or "beam"),
             path=path,
             # /config/pipeline.yaml -> "/", ./config/pipeline.yaml -> "."
             base=path.parent.parent,
@@ -293,6 +300,10 @@ class Pipeline:
                 errors.append(str(exc))
         try:
             self.formats = load_formats(config)
+        except ConfigError as exc:
+            errors.append(str(exc))
+        try:
+            self.planner = instantiate(config.planner or _spec("planner", "beam"))
         except ConfigError as exc:
             errors.append(str(exc))
         self.notifiers: dict[str, Any] = {}
@@ -588,6 +599,14 @@ class Pipeline:
         self.store.finish_run(run_id, ok=not failed, count=len(reports),
                               error=", ".join(failed) or None)
         return reports
+
+    def playbooks(self) -> dict[str, Any]:
+        """Every playbook, shared and personal."""
+        from scout.core import plans
+        try:
+            return plans.load_playbooks(self.config.playbooks_dir, self.config.personal_dir)
+        except FeedError as exc:
+            raise ConfigError(str(exc)) from None
 
     def notify(self, today: date | None = None) -> int:
         """Send the deadline reminders that are due through every configured notifier; returns how many were sent.

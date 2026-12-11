@@ -122,6 +122,7 @@ data/
 | `impressions` | What each digest showed: item, feed, position, slot, the odds an exploration pick was chosen with, its score, and when. Items shown and never answered teach the ranker. |
 | `checkins` | Your monthly answer to "did Scout help you make progress?". |
 | `notices` | Deadline reminders already sent, so each goes out once. |
+| `plans` | The [paths](plans.md) you follow, per goal: the step-to-item choices, and which path a replanned one replaced. |
 | `sightings` | One row per source that reported an item (`item_id`, `source`, `url`, `record_key`). `record_key` is the `key` of its record in that source's database. |
 | `labels` | Feedback, append-only, **per feed**. Item ids are stable, so labels survive a rebuild. |
 | `vectors` | Embeddings, one per item and model, plus one set per feed for its interest text (only with the ML extra). |

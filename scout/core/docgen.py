@@ -225,6 +225,7 @@ GROUP_INTRO = {
     "stage": "Processing steps, in `plugins/stages/`, in the order the pipeline runs them.",
     "format": "Feed renderers, in `plugins/formats/`, selected with `?format=` on `/feeds/{feed}/items`.",
     "notifier": "Ways to reach you when something cannot wait for the next digest, in `plugins/notifiers/`.",
+    "planner": "Ways to turn a goal and the opportunities on offer into paths, in `plugins/planners/`.",
 }
 STAGE_ORDER = ["normalize", "embed", "dedup", "extract", "classify", "topics", "match", "eligibility", "goals", "rank",
                "rerank"]
@@ -325,7 +326,14 @@ sources:
 """
 SAMPLE_PROFILE = """\
 title: A bachelor student in the Netherlands with an EU passport
+goals:
+  - {id: study, title: A funded master's, kinds: [scholarship], target_date: 2100-06-01, playbook: study}
 eligibility: {citizenship: EU, study_country: NL}
+"""
+SAMPLE_PLAYBOOK = """\
+title: A funded master's
+steps:
+  - {id: fund, title: The scholarship that pays for it, kinds: [scholarship], window: [-24, 0]}
 """
 SAMPLE_FEED = """\
 title: Programmes and internships for a student
@@ -361,7 +369,8 @@ def sample_client():
     config_path = write_project(work, SAMPLE_PIPELINE.replace("{repo}", str(repo)), feeds=False)
     config = Config.load(config_path, data_dir=work / "data")
     (work / "config").joinpath("domains.yaml").write_text((repo / "config/domains.yaml").read_text())
-    for folder, name, text in ((config.profiles_dir, "student", SAMPLE_PROFILE), (config.feeds_dir, "study-abroad", SAMPLE_FEED)):
+    for folder, name, text in ((config.profiles_dir, "student", SAMPLE_PROFILE), (config.feeds_dir, "study-abroad", SAMPLE_FEED),
+                               (config.playbooks_dir, "study", SAMPLE_PLAYBOOK)):
         folder.mkdir(parents=True, exist_ok=True)
         (folder / f"{name}.yaml").write_text(text)
     web = FakeWeb({"boards-api.greenhouse.io/v1/boards/janestreet/jobs":
@@ -474,6 +483,10 @@ def examples(client: Any, store: Any) -> dict[str, list[Example]]:
         "GET /feeds/{feed}/digest": [Example("This week's suggestions of one feed", "GET", f"{feed}/digest")],
         "GET /profiles/{profile}/digest": [Example("This week's suggestions of one person, across their feeds", "GET", "/profiles/student/digest")],
         "POST /digests/{digest_id}/done": [Example("Finish a digest without answering every item", "POST", "/digests/1/done")],
+        "GET /profiles/{profile}/paths": [Example("Paths towards each goal", "GET", "/profiles/student/paths")],
+        "POST /profiles/{profile}/paths/{goal}/follow": [Example("Follow a path", "POST", "/profiles/student/paths/study/follow",
+                                                                  body={"steps": [["fund", None]]})],
+        "POST /plans/{plan_id}/abandon": [Example("Stop following it", "POST", "/plans/1/abandon")],
         "GET /feeds/{feed}/definition": [Example("A feed as written, ready to edit", "GET", f"{feed}/definition")],
         "POST /feeds/preview": [Example("Try a draft on the corpus before saving it", "POST", "/feeds/preview", body={
             "name": "reading-list", "feed": {"title": "Reading list", "interests": {"topics": ["finance.quant"]}}})],

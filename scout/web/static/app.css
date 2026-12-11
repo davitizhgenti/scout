@@ -68,3 +68,12 @@ legend { color: var(--soft); font-size: .9rem; }
 .stats dd { margin: 0; text-align: right; }
 table.mix { width: 100%; border-collapse: collapse; margin-top: .75rem; font-size: .9rem; }
 table.mix th, table.mix td { text-align: left; padding: .3rem 0; border-bottom: 1px solid var(--line); }
+
+.goal-paths { margin: 1.5rem 0; }
+.notice { background: var(--card); border-left: 3px solid var(--gold); padding: .4rem .75rem; }
+.path-option { background: var(--card); border: 1px solid var(--line); border-radius: .75rem; padding: .6rem 1rem; margin: .75rem 0; }
+ol.path { list-style: none; padding: 0; margin: .5rem 0; border-left: 2px solid var(--line); }
+ol.path li { position: relative; padding: .2rem 0 .7rem 1rem; display: grid; gap: .1rem; }
+ol.path li::before { content: ""; position: absolute; left: -6px; top: .55rem; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+ol.path li.gap::before { background: var(--bg); border: 2px solid var(--line); }
+ol.path .step { font-size: .8rem; color: var(--soft); text-transform: uppercase; letter-spacing: .04em; }

@@ -82,6 +82,7 @@ class Embed(Stage):
         """Encode this scope's interest text (a feed's, or the legacy profile) under its own keys."""
         if self._encoder(ctx) is None:
             return
+        self._encode_goals(ctx)
         paragraphs = profile_paragraphs(ctx.profile)
         digest = hashlib.sha1(f"{self.params.model}\n{ctx.profile}".encode()).hexdigest()
         if not paragraphs or ctx.store.get_meta(ctx.profile_meta_key) == {"hash": digest, "n": len(paragraphs)}:
@@ -91,3 +92,15 @@ class Embed(Stage):
                               {f"{ctx.vector_prefix}{n}": v for n, v in enumerate(vectors)})
         ctx.store.set_meta(ctx.profile_meta_key, {"hash": digest, "n": len(paragraphs)})
         ctx.store.set_meta("embed.model", self.params.model)
+
+    def _encode_goals(self, ctx: Context) -> None:
+        """Each of the feed's goals (title and words) under its own key, so the goals stage can match by meaning."""
+        goals = ctx.feed.goals if ctx.feed else ()
+        texts = {g.id: ". ".join([g.title, *g.keywords]) for g in goals if g.title or g.keywords}
+        digest = hashlib.sha1(f"{self.params.model}\n{sorted(texts.items())}".encode()).hexdigest()
+        key = ctx.meta_key("embed.goals")
+        if not texts or ctx.store.get_meta(key) == digest:
+            return
+        vectors = self.encode(list(texts.values()), ctx)
+        ctx.store.put_vectors(self.params.model, {ctx.goal_vector_key(g): v for g, v in zip(texts, vectors)})
+        ctx.store.set_meta(key, digest)

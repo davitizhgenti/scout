@@ -56,3 +56,9 @@ Feed renderers, in `plugins/formats/`, selected with `?format=` on `/feeds/{feed
 Ways to reach you when something cannot wait for the next digest, in `plugins/notifiers/`.
 
 - [**ntfy**](notifiers/ntfy.md): Push notifications to your phone through ntfy (ntfy.sh, or your own server), with no app of Scout's own. Install the ntfy app, subscribe to your topic, and name...
+
+## Planners
+
+Ways to turn a goal and the opportunities on offer into paths, in `plugins/planners/`.
+
+- [**beam**](planners/beam.md): Works through a playbook's steps in order, filling each with real opportunities of the right kind whose deadline falls in the step's window (months before the g...

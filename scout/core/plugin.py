@@ -138,6 +138,10 @@ class Context:
         """Key prefix of this scope's profile vectors in the vectors table."""
         return f"__profile__:{self.feed.name}:" if self.feed else "__profile__:"
 
+    def goal_vector_key(self, goal_id: str) -> str:
+        """Key of one of this feed's goals in the vectors table (its title and words, embedded)."""
+        return f"__goal__:{self.scope}:{goal_id}"
+
     @property
     def profile_meta_key(self) -> str:
         return f"embed.profile:{self.feed.name}" if self.feed else "embed.profile"
@@ -255,6 +259,12 @@ class FormatManifest(PluginManifest):
     media_type: str
 
 
+class PlannerManifest(PluginManifest):
+    """A way to turn a goal, its playbook and the opportunities on offer into paths."""
+
+    kind: Literal["planner"] = "planner"
+
+
 class NotifierManifest(PluginManifest):
     """A way to reach you when something cannot wait for the next digest."""
 
@@ -264,7 +274,7 @@ class NotifierManifest(PluginManifest):
 
 MODELS: dict[str, type[PluginManifest]] = {
     "source": SourceManifest, "connector": SourceManifest, "stage": StageManifest, "format": FormatManifest,
-    "notifier": NotifierManifest,
+    "notifier": NotifierManifest, "planner": PlannerManifest,
 }
 
 
@@ -440,6 +450,75 @@ class Notice:
     tags: tuple[str, ...] = ()
     feed: str = ""
     item_id: str = ""
+
+
+@dataclass(frozen=True)
+class Candidate:
+    """An opportunity as a planner sees it: what it is, when it closes, how good it is for you."""
+
+    id: str
+    title: str
+    kind: str | None = None
+    topics: tuple[str, ...] = ()
+    deadline: Any = None            # a date, or None when unknown
+    starts: Any = None
+    score: float = 0.0              # the feed's score
+    serves: tuple[str, ...] = ()    # goal ids
+    status: str = "new"
+    url: str = ""
+
+
+@dataclass(frozen=True)
+class StepSpec:
+    """One stage of a playbook: what kind of opportunity, and when, relative to the goal's date."""
+
+    id: str
+    title: str = ""
+    kinds: tuple[str, ...] = ()     # empty = any
+    topics: tuple[str, ...] = ()    # empty = any
+    window: tuple[int, int] = (-12, 0)   # months before (negative) or after the target date: [from, to]
+    optional: bool = False
+    effort: float = 1.0             # how much work an application is, roughly (1 = an ordinary one)
+
+
+@dataclass(frozen=True)
+class PlaybookSpec:
+    id: str
+    title: str
+    steps: tuple[StepSpec, ...]
+
+
+@dataclass(frozen=True)
+class PlanRequest:
+    goal: GoalSpec
+    playbook: PlaybookSpec
+    candidates: tuple[Candidate, ...]
+    today: Any                      # a date
+    fixed: tuple[tuple[str, str], ...] = ()    # (step id, item id) that must stay: steps already done
+
+
+@dataclass(frozen=True)
+class Plan:
+    """A path: one real opportunity per step, or none where nothing fits yet (a gap)."""
+
+    steps: tuple[tuple[str, str | None], ...]   # (step id, item id or None)
+    score: float
+    why: str = ""
+
+    @property
+    def items(self) -> tuple[str, ...]:
+        return tuple(item for _, item in self.steps if item)
+
+    @property
+    def gaps(self) -> tuple[str, ...]:
+        return tuple(step for step, item in self.steps if item is None)
+
+
+class Planner(Plugin):
+    """Turns a goal and the opportunities on offer into a few distinct paths, best first. Pure: no store, no network."""
+
+    def plan(self, request: PlanRequest) -> list[Plan]:
+        raise NotImplementedError
 
 
 class Notifier(Plugin):

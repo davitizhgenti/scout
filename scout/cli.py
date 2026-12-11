@@ -248,6 +248,14 @@ def cmd_check(config: Config, args: argparse.Namespace) -> int:
     print(f"feeds ok: {len(feeds)} defined" if not broken else f"feeds: {len(broken)} of {len(feeds)} cannot run")
     for name, exc in broken.items():
         print(f"FAIL  feed {name}: {exc}")
+    books = pipeline.playbooks()                  # raises ConfigError when a playbook file is invalid
+    for profile_name, profile in feeds.profiles.items():
+        for goal in profile.goals:
+            if goal.playbook and goal.playbook not in books:
+                broken[f"profile {profile_name}"] = f"goal {goal.id}: no playbook {goal.playbook!r}"
+                print(f"FAIL  profile {profile_name}: goal {goal.id} names no playbook {goal.playbook!r} "
+                      f"(known: {', '.join(sorted(books)) or 'none'})")
+    print(f"playbooks ok: {len(books)}")
     results = pipeline.check()
     width = max((len(r.target) for r in results), default=0)
     for r in results:

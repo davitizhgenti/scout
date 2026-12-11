@@ -1,0 +1,19 @@
+title: A start in research (towards a PhD)
+description: >
+  Doctoral programmes want proof of research: a lab stay or summer research programme, then a fellowship or a thesis
+  project, then the funded position.
+steps:
+  - id: taste
+    title: A summer research programme or lab placement
+    kinds: [research, summer_school]
+    window: [-30, -14]
+  - id: deepen
+    title: A research fellowship, thesis project or second placement
+    kinds: [research]
+    window: [-16, -6]
+    optional: true
+  - id: fund
+    title: A funded position or a scholarship for it
+    kinds: [scholarship, research, job]
+    window: [-12, -1]
+    effort: 3

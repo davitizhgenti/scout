@@ -154,3 +154,20 @@ def test_pages_are_not_part_of_the_data_api(setup):
     paths = client.get("/openapi.json").json()["paths"]
     assert not any(p in paths for p in ("/", "/digest", "/profile", "/login")) and not any(p.startswith("/ui/") for p in paths)
     assert client.get("/", follow_redirects=False).headers["location"] == "/digest"
+
+
+def test_the_paths_screen_shows_each_goals_paths_and_follows_one(setup):
+    from datetime import date, timedelta
+    client, config, store, items = setup
+    (config.playbooks_dir).mkdir(parents=True, exist_ok=True)
+    (config.playbooks_dir / "intern.yaml").write_text(
+        "title: Internship\nsteps:\n  - {id: apply, title: The internship, kinds: [internship], window: [-6, 0]}\n")
+    target = (date.today() + timedelta(days=60)).isoformat()
+    client.post("/ui/profile/me/goals", headers=HX, data={"id": "intern", "title": "An internship", "kinds": ["internship"],
+                                                          "target_date": target, "playbook": "intern"})
+    page = client.get("/paths").text
+    assert "An internship" in page and "Follow this path" in page and "Role 0" in page
+    steps = re.search(r'name="steps" value="([^"]+)"', page).group(1).replace("&#34;", '"')
+    r = client.post("/ui/paths/me/intern/follow", headers=HX, data={"steps": steps})
+    assert r.headers["HX-Redirect"] == "/paths?profile=me"
+    assert "Stop following this path" in client.get("/paths").text

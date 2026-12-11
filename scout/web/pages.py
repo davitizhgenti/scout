@@ -11,6 +11,7 @@ which, with no CORS, stops other sites from posting on your behalf. Profiles are
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
@@ -21,7 +22,8 @@ from fastapi.templating import Jinja2Templates
 from pydantic import ValidationError
 
 from scout.core import digest as digestlib
-from scout.core import metrics
+from scout.core import metrics, plans
+from scout.core.pipeline import PluginSpec, instantiate
 from scout.core.feeds import FeedSet, Personal, ProfileDefinition
 from scout.core.item import KINDS, Item
 from scout.core.plugin import DigestSpec
@@ -47,6 +49,7 @@ templates.env.filters["safe_url"] = lambda url: url if urlsplit(url or "").schem
 def router(access, store: Store, config) -> APIRouter:
     r = APIRouter(include_in_schema=False)
     personal = Personal(config.personal_dir) if config.personal_dir else None
+    planner = instantiate(config.planner or PluginSpec("planner", "beam", "beam", {}))
 
     # -- who and for whom ---------------------------------------------------------------------------
 
@@ -157,7 +160,7 @@ def router(access, store: Store, config) -> APIRouter:
         definition = feeds.profiles.get(name) if name else None
         goals = definition.goals if definition else []
         return render(request, "profile.html", profile=name, definition=definition, goals=goals, feeds=names,
-                      kinds=KINDS,
+                      kinds=KINDS, playbooks=sorted(plans.load_playbooks(config.playbooks_dir, config.personal_dir)),
                       stats=metrics.summary(store, f"profile:{name}", names, tuple(g.spec() for g in goals)) if name else None,
                       editable=personal is not None and config.edit_interests, error=error)
 
@@ -181,10 +184,11 @@ def router(access, store: Store, config) -> APIRouter:
     @r.post("/ui/profile/{name}/goals")
     def put_goal(request: Request, name: str, id: str = Form(), title: str = Form(""), kinds: list[str] = Form([]),
                  topics: str = Form(""), keywords: str = Form(""), weight: float = Form(1.0),
-                 target_date: str = Form("")) -> Response:
+                 target_date: str = Form(""), playbook: str = Form("")) -> Response:
         guard(request, change=True)
         goal = {"id": id.strip(), "title": title.strip(), "kinds": kinds, "topics": _words(topics),
-                "keywords": _words(keywords), "weight": weight, **({"target_date": target_date} if target_date else {})}
+                "keywords": _words(keywords), "weight": weight, **({"target_date": target_date} if target_date else {}),
+                **({"playbook": playbook} if playbook else {})}
 
         def change(body: dict) -> None:
             goals = [g for g in body.get("goals", []) if g["id"] != goal["id"]]
@@ -212,6 +216,54 @@ def router(access, store: Store, config) -> APIRouter:
         save_profile(name, lambda body: body.update(digest={"size": size, "cadence": cadence, "stretch": stretch,
                                                             "explore": explore}))
         return Response(headers={"HX-Redirect": f"/profile?profile={name}"})
+
+    @r.get("/paths", response_class=HTMLResponse)
+    def paths_page(request: Request, profile: str | None = None) -> HTMLResponse:
+        if not allowed(request):
+            return render(request, "login.html")
+        feeds = access.feeds
+        name, names = person(feeds, profile)
+        if name is None:
+            return render(request, "paths.html", profile=None, goals=[])
+        books = plans.load_playbooks(config.playbooks_dir, config.personal_dir)
+        found = plans.paths(store, feeds, name, books, planner)
+        wanted = {item for g in found for p in ([g.following] if g.following else []) + (g.suggestions or [])
+                  for _, item in (p["steps"] if isinstance(p, dict) else p.steps) if item}
+        items: dict[str, Item] = {}
+        for feed in names:
+            for item_id in wanted - set(items):
+                if (got := store.get_feed_item(feed, item_id)) is not None:
+                    items[item_id] = got
+        goals = []
+        for g in found:
+            steps = {st.id: st for st in books[g.playbook].steps} if g.playbook in books else {}
+            def view(p: Any) -> dict:
+                pairs = p["steps"] if isinstance(p, dict) else p.steps
+                return {"id": p["id"] if isinstance(p, dict) else None, "why": "" if isinstance(p, dict) else p.why,
+                        "pairs": json.dumps([list(x) for x in pairs]),
+                        "steps": [{"title": steps[st].title if st in steps else st,
+                                   "optional": steps[st].optional if st in steps else False,
+                                   "item": items.get(item) if item else None} for st, item in pairs]}
+            goals.append({"goal": g.goal, "playbook": books.get(g.playbook), "problem": g.problem,
+                          "replanned": g.replanned, "following": view(g.following) if g.following else None,
+                          "suggestions": [view(p) for p in g.suggestions or []]})
+        return render(request, "paths.html", profile=name, goals=goals, playbooks=books)
+
+    @r.post("/ui/paths/{name}/{goal}/follow")
+    def follow(request: Request, name: str, goal: str, steps: str = Form()) -> Response:
+        guard(request, change=True)
+        definition = access.feeds.profiles.get(name)
+        target = next((g for g in definition.goals if g.id == goal), None) if definition else None
+        if target is None or not target.playbook:
+            raise HTTPException(404, "no such goal with a playbook")
+        store.follow_plan(name, goal, target.playbook, [tuple(x) for x in json.loads(steps)], None)
+        return Response(headers={"HX-Redirect": f"/paths?profile={name}"})
+
+    @r.post("/ui/plans/{plan_id}/abandon")
+    def abandon(request: Request, plan_id: int, profile: str = Form()) -> Response:
+        guard(request, change=True)
+        store.set_plan_status(plan_id, "abandoned")
+        return Response(headers={"HX-Redirect": f"/paths?profile={profile}"})
 
     # -- installing it as an app ----------------------------------------------------------------------
 

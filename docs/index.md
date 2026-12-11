@@ -22,7 +22,8 @@ scripts are clients of the same API; `/sources/{name}/records` shows the raw dat
    reasons, or is dropped if they clearly can't apply.
 5. **Ranks** what is left, per feed, by how likely you are to apply, balanced across your [goals](feeds.md#goals), with an
    explained score; it learns from what you save, apply to and win. See [Ranking](ranking.md).
-6. **Delivers** a weekly digest on a [page](page.md) you can install on your phone, and each feed as JSON, an iCalendar
+6. **Plans** paths towards each goal that has a [playbook](plans.md): a real opportunity per step, in deadline order.
+7. **Delivers** a weekly digest on a [page](page.md) you can install on your phone, and each feed as JSON, an iCalendar
    subscription or an Atom feed.
 
 ## Where to read next

@@ -19,6 +19,7 @@
   <a class="brand" href="/digest">Scout</a>
   <nav>
     <a href="/digest{% if profile %}?profile={{ profile }}{% endif %}" {% if request.url.path == "/digest" %}aria-current="page"{% endif %}>Digest</a>
+    <a href="/paths{% if profile %}?profile={{ profile }}{% endif %}" {% if request.url.path == "/paths" %}aria-current="page"{% endif %}>Paths</a>
     <a href="/profile{% if profile %}?profile={{ profile }}{% endif %}" {% if request.url.path == "/profile" %}aria-current="page"{% endif %}>Profile</a>
   </nav>
 </header>
