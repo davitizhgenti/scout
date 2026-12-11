@@ -126,7 +126,9 @@ class Classify(Stage):
         texts, labels = load_examples(ctx.path(self.params.examples))
         kinds = sorted(set(labels))
         model = SetFitModel.from_pretrained(self.params.model, labels=kinds).to(ctx.device)
-        args = TrainingArguments(num_epochs=self.params.epochs, batch_size=16,
+        ctx.log.info("training the kind classifier on %d examples (once; saved for next time)", len(texts))
+        args = TrainingArguments(num_epochs=self.params.epochs, batch_size=16, show_progress_bar=False,
+                                 logging_strategy="no", report_to="none",
                                  output_dir=str(ctx.models_dir / f"{MODEL_DIR}-checkpoints"))
         trainer = Trainer(model=model, args=args,
                           train_dataset=Dataset.from_dict({"text": texts, "label": labels}))

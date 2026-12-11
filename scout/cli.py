@@ -139,13 +139,14 @@ def _quiet_libraries() -> None:
     """Keep the log to what scout does: no per-request lines, no model download bars, no warnings the ML libraries print
     about themselves (truncated sentences, deprecations, Hugging Face rate limits). `-v` shows everything."""
     for name, value in (("HF_HUB_DISABLE_PROGRESS_BARS", "1"), ("TRANSFORMERS_VERBOSITY", "error"),
-                        ("TRANSFORMERS_NO_ADVISORY_WARNINGS", "1"), ("TOKENIZERS_PARALLELISM", "false")):
+                        ("TRANSFORMERS_NO_ADVISORY_WARNINGS", "1"), ("TOKENIZERS_PARALLELISM", "false"), ("HF_HUB_VERBOSITY", "error"),
+                        ("DATASETS_VERBOSITY", "error")):
         os.environ.setdefault(name, value)
     for module in ("gliner", "torch", "huggingface_hub", "transformers", "sentence_transformers", "setfit", "datasets"):
         warnings.filterwarnings("ignore", module=rf"{module}(\..*)?$")
     warnings.filterwarnings("ignore", message=".*unauthenticated requests to the HF Hub.*")
     logging.getLogger("httpx").setLevel(logging.WARNING)
-    for noisy in ("huggingface_hub", "sentence_transformers", "transformers", "gliner", "setfit", "datasets", "filelock"):
+    for noisy in ("huggingface_hub", "huggingface_hub.utils._http", "sentence_transformers", "transformers", "gliner", "setfit", "datasets", "filelock"):
         logging.getLogger(noisy).setLevel(logging.ERROR)
 
 
