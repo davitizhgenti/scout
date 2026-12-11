@@ -11,9 +11,9 @@ the profile describes.
 
 | Axis | Setting | Question it answers | Example |
 |---|---|---|---|
-| **Citizenship** | `citizenship` | Does the call require a nationality you don't have? | "EU citizens only" rules out a Georgian passport. |
-| **Where you study** | `study_country` | Does it ask for enrolment at a university somewhere you are enrolled? | "Students at EU universities" and Erasmus+ include a Georgian studying in Bulgaria. |
-| **Where you may work or travel** | `work_countries`, `visa_free` | Would you need a permit to work there, or a visitor visa to go? | An internship in the Netherlands needs a work permit for a Georgian; a summer school in France needs none. |
+| **Citizenship** | `citizenship` | Does the call require a nationality you don't have? | "EU citizens only" rules out a non-EU passport. |
+| **Where you study** | `study_country` | Does it ask for enrolment at a university somewhere you are enrolled? | "Students at EU universities" and Erasmus+ include a non-EU citizen studying in an EU country. |
+| **Where you may work or travel** | `work_countries`, `visa_free` | Would you need a permit to work there, or a visitor visa to go? | An internship in the Netherlands needs a work permit for a non-EU citizen; a summer school in France needs none. |
 
 Plus your **year** (`year_of_study`, `program_years`, `graduation_year`), the **levels** you can apply for, an optional
 list of **countries you accept onsite**, and the **exchange routes** your university offers.
@@ -83,9 +83,9 @@ Filter on them: `/feeds/<feed>/items?tag=eligible`, `/feeds/<feed>/items?kind=in
 ## Defaults for work rights
 
 `work_countries` defaults from your citizenship: an EU citizen may work in the EU, the EEA (Iceland, Liechtenstein, Norway)
-and Switzerland; anyone else only in their own country. A Georgian studying in Bulgaria whose student permit does not allow
+and Switzerland; anyone else only in their own country. A student from a non-EU country (say GE) studying in an EU country (say BG) whose student permit does not allow
 work sets `work_countries: [GE]`. `visa_free` defaults to `work_countries`; list the countries you can visit without a visa
-(for a Georgian passport: the Schengen area, the Western Balkans, Turkey, Armenia, Azerbaijan, Moldova, Ukraine) and check the
+(for a GE passport: the Schengen area, the Western Balkans, Turkey, Armenia, Azerbaijan, Moldova, Ukraine) and check the
 current rules before booking travel.
 
 ## Limits to keep in mind

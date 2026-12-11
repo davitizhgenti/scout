@@ -36,10 +36,11 @@ class CuratedFile(Source):
 
     class Params(BaseModel):
         file: str = Field("config/recurring.yaml", description="YAML list of programmes, relative to the project")
+        also: list[str] = Field(["personal/recurring.yaml"], description="More YAML lists read after it, when they exist: your own programmes, kept out of the repository in personal/")
         roll_forward: bool = Field(True, description="Move a passed deadline to its next yearly recurrence")
 
     def reader(self) -> Reader:
-        return YamlListReader(self.params.file, label=self.instance_name)
+        return YamlListReader(self.params.file, label=self.instance_name, also=tuple(self.params.also))
 
     def to_item(self, r: Record) -> Item:
         tags, deadline = list(r.tags), r.deadline

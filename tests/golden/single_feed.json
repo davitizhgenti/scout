@@ -31,69 +31,6 @@
   "verdict": "eligible"
  },
  {
-  "country": null,
-  "deadline": null,
-  "explore": false,
-  "id": "297ca49dce59",
-  "kind": "exchange",
-  "level": [],
-  "org": "AUBG",
-  "position": 2,
-  "reasons": [
-   "you can apply through your university (bilateral)"
-  ],
-  "remote": null,
-  "score": 0.6128,
-  "serves": [
-   "funded-masters"
-  ],
-  "slot": "core",
-  "sources": [
-   "recurring"
-  ],
-  "starts": null,
-  "status": "new",
-  "tags": [
-   "eligible",
-   "for_you",
-   "to_confirm"
-  ],
-  "title": "AUBG individual (bilateral) exchange",
-  "verdict": "eligible"
- },
- {
-  "country": null,
-  "deadline": null,
-  "explore": false,
-  "id": "c24e0a08869a",
-  "kind": "scholarship",
-  "level": [
-   "bachelor"
-  ],
-  "org": "DAAD",
-  "position": 3,
-  "reasons": [
-   "no restrictions found"
-  ],
-  "remote": null,
-  "score": 0.5548,
-  "serves": [
-   "funded-masters"
-  ],
-  "slot": "core",
-  "sources": [
-   "recurring"
-  ],
-  "starts": null,
-  "status": "new",
-  "tags": [
-   "eligible",
-   "to_confirm"
-  ],
-  "title": "DAAD University Summer Course Grant",
-  "verdict": "eligible"
- },
- {
   "country": "CH",
   "deadline": null,
   "explore": false,
@@ -101,12 +38,12 @@
   "kind": "research",
   "level": [],
   "org": "CERN",
-  "position": 4,
+  "position": 2,
   "reasons": [
    "onsite in CH: needs a work permit the employer must sponsor"
   ],
   "remote": null,
-  "score": 0.5232,
+  "score": 0.5445,
   "serves": [
    "funded-masters"
   ],
@@ -127,18 +64,16 @@
   "country": null,
   "deadline": null,
   "explore": false,
-  "id": "53c71ef68cfc",
+  "id": "ecbd835afa97",
   "kind": "exchange",
   "level": [],
-  "org": "AUBG",
-  "position": 5,
+  "org": "ISEP",
+  "position": 3,
   "reasons": [
-   "open to students enrolled in BG; you study in BG",
-   "you can apply through your university (erasmus, bilateral)",
-   "aimed at your nationality or region"
+   "you can apply through your university (isep)"
   ],
   "remote": null,
-  "score": 0.5973,
+  "score": 0.5057,
   "serves": [
    "funded-masters"
   ],
@@ -153,7 +88,39 @@
    "for_you",
    "to_confirm"
   ],
-  "title": "AUBG Erasmus+ exchange semester",
+  "title": "ISEP exchange (through your university)",
+  "verdict": "eligible"
+ },
+ {
+  "country": null,
+  "deadline": null,
+  "explore": false,
+  "id": "c24e0a08869a",
+  "kind": "scholarship",
+  "level": [
+   "bachelor"
+  ],
+  "org": "DAAD",
+  "position": 4,
+  "reasons": [
+   "no restrictions found"
+  ],
+  "remote": null,
+  "score": 0.5143,
+  "serves": [
+   "funded-masters"
+  ],
+  "slot": "core",
+  "sources": [
+   "recurring"
+  ],
+  "starts": null,
+  "status": "new",
+  "tags": [
+   "eligible",
+   "to_confirm"
+  ],
+  "title": "DAAD University Summer Course Grant",
   "verdict": "eligible"
  },
  {
@@ -164,12 +131,12 @@
   "kind": "research",
   "level": [],
   "org": "EPFL",
-  "position": 6,
+  "position": 5,
   "reasons": [
    "onsite in CH: needs a work permit the employer must sponsor"
   ],
   "remote": null,
-  "score": 0.474,
+  "score": 0.4949,
   "serves": [
    "funded-masters"
   ],
@@ -190,16 +157,16 @@
   "country": null,
   "deadline": null,
   "explore": false,
-  "id": "ecbd835afa97",
+  "id": "83feade213ed",
   "kind": "exchange",
   "level": [],
-  "org": "ISEP",
-  "position": 7,
+  "org": "Your university",
+  "position": 6,
   "reasons": [
-   "you can apply through your university (isep)"
+   "you can apply through your university (bilateral)"
   ],
   "remote": null,
-  "score": 0.5202,
+  "score": 0.4376,
   "serves": [
    "funded-masters"
   ],
@@ -214,7 +181,38 @@
    "for_you",
    "to_confirm"
   ],
-  "title": "ISEP exchange (through AUBG)",
+  "title": "Individual (bilateral) exchange",
+  "verdict": "eligible"
+ },
+ {
+  "country": null,
+  "deadline": null,
+  "explore": false,
+  "id": "b8e8e19253ce",
+  "kind": "exchange",
+  "level": [],
+  "org": "Your university",
+  "position": 7,
+  "reasons": [
+   "you can apply through your university (erasmus, bilateral)"
+  ],
+  "remote": null,
+  "score": 0.4721,
+  "serves": [
+   "funded-masters"
+  ],
+  "slot": "core",
+  "sources": [
+   "recurring"
+  ],
+  "starts": null,
+  "status": "new",
+  "tags": [
+   "eligible",
+   "for_you",
+   "to_confirm"
+  ],
+  "title": "Erasmus+ exchange semester (through your university)",
   "verdict": "eligible"
  },
  {
@@ -230,7 +228,7 @@
    "onsite in US: needs a work permit the employer must sponsor"
   ],
   "remote": false,
-  "score": 0.4199,
+  "score": 0.4277,
   "serves": [],
   "slot": "core",
   "sources": [
@@ -259,7 +257,7 @@
    "no restrictions found"
   ],
   "remote": true,
-  "score": 0.4098,
+  "score": 0.4102,
   "serves": [],
   "slot": "core",
   "sources": [
@@ -288,7 +286,7 @@
    "no restrictions found"
   ],
   "remote": true,
-  "score": 0.3084,
+  "score": 0.3062,
   "serves": [],
   "slot": "stretch",
   "sources": [
@@ -323,7 +321,7 @@
    "no restrictions found"
   ],
   "remote": true,
-  "score": 0.2777,
+  "score": 0.3,
   "serves": [],
   "slot": "explore",
   "sources": [
@@ -379,7 +377,7 @@
    "no restrictions found"
   ],
   "remote": true,
-  "score": 0.2935,
+  "score": 0.2926,
   "serves": [],
   "slot": null,
   "sources": [
@@ -414,7 +412,7 @@
    "no restrictions found"
   ],
   "remote": true,
-  "score": 0.4094,
+  "score": 0.4097,
   "serves": [],
   "slot": null,
   "sources": [
@@ -443,7 +441,7 @@
    "onsite in US: needs a work permit the employer must sponsor"
   ],
   "remote": false,
-  "score": 0.2486,
+  "score": 0.2496,
   "serves": [],
   "slot": null,
   "sources": [
@@ -474,7 +472,7 @@
    "no restrictions found"
   ],
   "remote": true,
-  "score": 0.238,
+  "score": 0.2381,
   "serves": [],
   "slot": null,
   "sources": [
@@ -491,34 +489,6 @@
   "verdict": "eligible"
  },
  {
-  "country": "GB",
-  "deadline": null,
-  "explore": false,
-  "id": "d016dac58d05",
-  "kind": "job",
-  "level": [],
-  "org": "Jane Street",
-  "position": 17,
-  "reasons": [
-   "onsite in GB: needs a work permit the employer must sponsor"
-  ],
-  "remote": false,
-  "score": 0.2974,
-  "serves": [],
-  "slot": null,
-  "sources": [
-   "greenhouse:janestreet"
-  ],
-  "starts": null,
-  "status": "new",
-  "tags": [
-   "Cybersecurity",
-   "needs_visa"
-  ],
-  "title": "Cybersecurity Engineer",
-  "verdict": "needs_visa"
- },
- {
   "country": "US",
   "deadline": null,
   "explore": false,
@@ -528,12 +498,12 @@
    "bachelor"
   ],
   "org": "Fanatics",
-  "position": 18,
+  "position": 17,
   "reasons": [
    "onsite in US: needs a work permit the employer must sponsor"
   ],
   "remote": false,
-  "score": 0.1778,
+  "score": 0.1941,
   "serves": [],
   "slot": null,
   "sources": [
@@ -550,6 +520,66 @@
   "verdict": "needs_visa"
  },
  {
+  "country": "GB",
+  "deadline": null,
+  "explore": false,
+  "id": "d016dac58d05",
+  "kind": "job",
+  "level": [],
+  "org": "Jane Street",
+  "position": 18,
+  "reasons": [
+   "onsite in GB: needs a work permit the employer must sponsor"
+  ],
+  "remote": false,
+  "score": 0.2982,
+  "serves": [],
+  "slot": null,
+  "sources": [
+   "greenhouse:janestreet"
+  ],
+  "starts": null,
+  "status": "new",
+  "tags": [
+   "Cybersecurity",
+   "needs_visa"
+  ],
+  "title": "Cybersecurity Engineer",
+  "verdict": "needs_visa"
+ },
+ {
+  "country": "GB",
+  "deadline": null,
+  "explore": false,
+  "id": "8579734556c7",
+  "kind": "internship",
+  "level": [
+   "bachelor",
+   "master",
+   "phd"
+  ],
+  "org": "Aquatic Capital Management",
+  "position": 19,
+  "reasons": [
+   "onsite in GB: needs a work permit the employer must sponsor"
+  ],
+  "remote": false,
+  "score": 0.1941,
+  "serves": [],
+  "slot": null,
+  "sources": [
+   "simplify_internships"
+  ],
+  "starts": null,
+  "status": "new",
+  "tags": [
+   "Quant",
+   "needs_visa"
+  ],
+  "title": "Quantitative Researcher – Intern",
+  "verdict": "needs_visa"
+ },
+ {
   "country": null,
   "deadline": null,
   "explore": false,
@@ -557,12 +587,12 @@
   "kind": "job",
   "level": [],
   "org": "ashby",
-  "position": 19,
+  "position": 20,
   "reasons": [
    "no restrictions found"
   ],
   "remote": true,
-  "score": 0.266,
+  "score": 0.2668,
   "serves": [],
   "slot": null,
   "sources": [
@@ -578,38 +608,6 @@
   ],
   "title": "Engineering Manager - EU",
   "verdict": "eligible"
- },
- {
-  "country": "GB",
-  "deadline": null,
-  "explore": false,
-  "id": "8579734556c7",
-  "kind": "internship",
-  "level": [
-   "bachelor",
-   "master",
-   "phd"
-  ],
-  "org": "Aquatic Capital Management",
-  "position": 20,
-  "reasons": [
-   "onsite in GB: needs a work permit the employer must sponsor"
-  ],
-  "remote": false,
-  "score": 0.1778,
-  "serves": [],
-  "slot": null,
-  "sources": [
-   "simplify_internships"
-  ],
-  "starts": null,
-  "status": "new",
-  "tags": [
-   "Quant",
-   "needs_visa"
-  ],
-  "title": "Quantitative Researcher – Intern",
-  "verdict": "needs_visa"
  },
  {
   "country": null,
@@ -651,7 +649,7 @@
    "onsite in US: needs a work permit the employer must sponsor"
   ],
   "remote": false,
-  "score": 0.2798,
+  "score": 0.2803,
   "serves": [],
   "slot": null,
   "sources": [

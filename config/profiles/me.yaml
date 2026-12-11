@@ -26,20 +26,20 @@ digest:
   explore: 2                     # places for picks the ranker is testing
 eligibility:
   # Three separate questions: who you are, where you study, where you may work or travel.
-  citizenship: GE                # Georgian passport: "EU citizens only" rules you out
-  study_country: BG              # "students at EU universities" and Erasmus+ include you
+  # The values below are an example: a student with a non-EU passport (GE) at a university in the EU (BG). Change them.
+  citizenship: GE                # your passport: "EU citizens only" rules you out
+  study_country: BG              # where you study: "students at EU universities" and Erasmus+ include you
   levels: [bachelor, any]
   year_of_study: 3               # 2026/27
   program_years: 4
   graduation_year: 2028
-  # Where you may work without an employer sponsoring a permit: Georgia only
-  # (your Bulgarian student permit does not allow work).
+  # Where you may work without an employer sponsoring a permit: your home country only
+  # (a student permit for the country you study in often does not allow work).
   work_countries: [GE]
   # Show roles that refuse sponsorship or want an existing right to work anyway, tagged no_sponsorship.
   drop_no_sponsorship: false
   exchanges: [erasmus, isep, bilateral]   # routes your university offers you
-  # Short visits with no visa on a Georgian passport: Schengen (Bulgaria and Romania included since 2025)
-  # plus nearby countries. Confirm before booking travel.
+  # Short visits with no visa on your passport: here Schengen plus nearby countries. Confirm before booking travel.
   visa_free: [AT, BE, BG, CH, CZ, DE, DK, EE, ES, FI, FR, GR, HR, HU, IS, IT, LI, LT, LU, LV,
               MT, NL, "NO", PL, PT, RO, SE, SI, SK,
               AL, BA, ME, MK, RS, MD, UA, TR, AM, AZ]

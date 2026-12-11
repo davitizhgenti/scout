@@ -4,7 +4,7 @@ One real posting, followed from the site that published it to the card on the pa
 produced from the data collected on 15 November 2026; yours will differ in detail but not in shape.
 
 The posting: **Quantitative Trader Intern** at IMC, Amsterdam, a summer internship published on IMC's Greenhouse job board. The
-reader: the `quant-internships` feed, for a Georgian citizen studying in Bulgaria (profile `me`, who may work only in Georgia).
+reader: the `quant-internships` feed, for a student with a non-EU passport (GE) studying in the EU (BG), who may work only in their home country (profile `me`).
 
 ## 1. The source says something
 
@@ -65,9 +65,9 @@ Now every feed takes the item and runs its own stages.
 
 1. **match**: kind `internship` is accepted, and the item came from a source the feed reads. Then one of the feed's interests must
    hold: it is about the topic `finance.quant`, which the feed chose. The reason is recorded: *topic finance.quant*.
-2. **eligibility**, for the person in profile `me` (Georgian citizen, studies in Bulgaria, third year, graduating 2028, may work
-   only in Georgia). The programme asks for second-year students (fine) who graduate in 2028 (exactly right). But it is onsite in the
-   Netherlands, where a Georgian citizen needs a work permit the employer must sponsor, so the verdict is **needs_visa**, with that
+2. **eligibility**, for the person in profile `me` (GE passport, studies in BG, third year, graduating 2028, may work
+   only in GE). The programme asks for second-year students (fine) who graduate in 2028 (exactly right). But it is onsite in the
+   Netherlands, where a non-EU citizen needs a work permit the employer must sponsor, so the verdict is **needs_visa**, with that
    as the reason. It is shown, not hidden: you may be able to arrange it.
 3. **rank** scores it from five parts and a topic bonus. All of them are in `why`:
 

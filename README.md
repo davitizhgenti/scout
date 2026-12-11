@@ -23,7 +23,7 @@ folders with the same shape. Drop a folder in and it works; take it out and noth
 ## Run it
 
 ```bash
-uv tool install git+https://github.com/<you>/scout     # or: pipx install ...; Python 3.11+
+uv tool install git+https://github.com/davitizhgenti/scout     # or: pipx install ...; Python 3.11+
 scout init                   # a configuration to edit, in ~/.local/share/scout (SCOUT_HOME)
 $EDITOR ~/.local/share/scout/personal/profiles/me.yaml  # who you are and your goals
 scout fetch                  # collect and rank once
@@ -109,3 +109,8 @@ feeds, configuration, writing plugins, operations and [hostd](docs/hostd.md), pl
 
 The original design, from when the project was called the Opportunity Engine, is kept in
 [docs/history/original-plan.md](docs/history/original-plan.md).
+
+## Licence
+
+Scout is free software under the [GNU General Public Licence, version 3 or later](LICENSE): you may use, study, change and share
+it, and a modified version you distribute must be offered under the same licence.

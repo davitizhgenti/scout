@@ -29,38 +29,37 @@
   expected: winter                 # confirm dates
   country: CH
 
-# Through AUBG rather than by passport. No dates yet: they appear as "to confirm"
-# until you add them.
+# Through your own university rather than by passport. No dates yet: they appear as "to confirm"
+# until you add them. (Put the real ones for your university in personal/recurring.yaml.)
 
-- title: AUBG Erasmus+ exchange semester
-  org: AUBG
+- title: Erasmus+ exchange semester (through your university)
+  org: Your university
   kind: exchange
-  url:                             # AUBG international office page
+  url:                             # your international office's page
   expected: ask the international office for the nomination deadline
   note: >
-    Erasmus+ exchange through AUBG; eligibility follows your enrolment at a Bulgarian
-    university, not your passport. Check partner universities, the grant, and the
-    study visa a Georgian citizen needs for the host country.
+    Erasmus+ exchange through your university; eligibility follows your enrolment at a
+    university in the programme, not your passport. Check partner universities, the
+    grant, and the study visa a citizen of your country needs for the host country.
 
-- title: ISEP exchange (through AUBG)
+- title: ISEP exchange (through your university)
   org: ISEP
   kind: exchange
   url: https://www.isepstudyabroad.org   # confirm; browse ISEP Exchange and ISEP Direct programs
-  expected: AUBG sets an internal deadline, often months before the semester
+  expected: your university sets an internal deadline, often months before the semester
   note: >
-    ISEP exchange through AUBG's membership: pay home tuition and housing, study at a
-    member university abroad, including in the US. Ask AUBG's ISEP coordinator for
+    ISEP exchange through your university's membership: pay home tuition and housing, study
+    at a member university abroad, including in the US. Ask your ISEP coordinator for
     placement deadlines.
 
-- title: AUBG individual (bilateral) exchange
-  org: AUBG
+- title: Individual (bilateral) exchange
+  org: Your university
   kind: exchange
-  url:                             # AUBG partner universities list
+  url:                             # your university's partner list
   expected: per partner agreement
   note: >
-    Individual exchange under AUBG's bilateral agreements with partner universities.
-    Ask which partners take students in your majors (computer science, economics) and
-    when nominations close.
+    Individual exchange under your university's bilateral agreements with partner universities.
+    Ask which partners take students in your majors and when nominations close.
 
 - title: DAAD University Summer Course Grant
   org: DAAD
@@ -70,4 +69,4 @@
   level: [bachelor]
   note: >
     Funds a German university summer course. Search the DAAD database with both
-    "Georgia" (citizenship) and "Bulgaria" (where you study); the offers differ.
+    your citizenship country and the country where you study; the offers differ.

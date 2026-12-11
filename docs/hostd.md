@@ -12,7 +12,7 @@ nothing from the project beyond one app file: `deploy/hostd/` is a small, option
 sudo hostd-setup add compose
 
 # as the hostd user
-git clone <this repository> ~/scout && cd ~/scout
+git clone https://github.com/davitizhgenti/scout ~/scout && cd ~/scout
 deploy/hostd/install.sh --contact you@example.org --gpu
 ```
 

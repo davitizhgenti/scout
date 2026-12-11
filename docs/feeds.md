@@ -43,7 +43,7 @@ rejected. Keep your real profile in `personal/profiles/` (gitignored); it replac
 
 ```yaml
 # personal/profiles/me.yaml
-title: Georgian citizen studying in Bulgaria
+title: A student from a non-EU country studying in the EU
 goals:
   - id: quant-internship
     title: A quant trading internship for summer 2027

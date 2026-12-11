@@ -5,7 +5,7 @@ aliases: [recurring]
 provides: [YamlListReader]
 description: >
   Annual deadlines you maintain yourself in config/recurring.yaml: scholarships, research
-  programmes and exchange routes with no feed (ETH ESOP, EPFL, CERN, AUBG Erasmus+/ISEP ...).
+  programmes and exchange routes with no feed (ETH ESOP, EPFL, CERN, your university's Erasmus+/ISEP ...).
   Entries with no URL or no firm deadline are tagged to_confirm. A deadline that has passed
   rolls forward a year (tagged estimated and to_confirm) so annual programmes never drop out of
   the calendar. Unknown fields in the file are rejected, to catch typos.

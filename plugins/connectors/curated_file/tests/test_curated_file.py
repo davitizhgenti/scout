@@ -62,3 +62,12 @@ def test_unknown_fields_and_kinds_are_rejected(tmp_path, ctx):
     assert "colour" in recurring(file=str(bad)).check(ctx)[0].detail
     bad.write_text("- title: X\n  kind: gig\n")
     assert "kind must be one of" in recurring(file=str(bad)).check(ctx)[0].detail
+
+
+def test_your_own_extra_file_is_read_when_it_exists(tmp_path, ctx):
+    from scout_plugins.connectors.curated_file.reader import YamlListReader
+    (tmp_path / "shared.yaml").write_text("- title: Shared\n")
+    reader = YamlListReader("shared.yaml", label="x", also=("mine.yaml",))
+    assert [e["title"] for e in reader.read("x", ctx.__class__(**{**ctx.__dict__, "base": tmp_path}))] == ["Shared"]
+    (tmp_path / "mine.yaml").write_text("- title: Mine\n")
+    assert [e["title"] for e in reader.read("x", ctx.__class__(**{**ctx.__dict__, "base": tmp_path}))] == ["Shared", "Mine"]

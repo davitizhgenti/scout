@@ -4,7 +4,7 @@ Relevance is measured against this file. Replace the examples with your own.
 
 ## About me
 
-- Georgian citizen, third-year bachelor's student at the American University in Bulgaria (AUBG), graduating 2028.
+- A third-year bachelor's student studying abroad, graduating 2028.
 - Majoring in Computer Science and Economics.
 - Strong in probability, statistics, linear algebra, econometrics and algorithms.
 - Programming in Python and C++; competitive programming on Codeforces.
@@ -22,7 +22,7 @@ Relevance is measured against this file. Replace the examples with your own.
 - Trading academy, insight week or penultimate-year internship at a trading firm.
 - Estimathon, datathon or trading competition such as IMC Prosperity, open to university students.
 - Fully funded Master's scholarship for excellent international students in computer science, economics or quantitative finance.
-- Erasmus+ exchange semester or summer school abroad open to students of Bulgarian universities.
+- Erasmus+ exchange semester or summer school abroad open to students of universities in the programme countries.
 - Summer research fellowship in a computer science or mathematics lab, open to students from other universities.
 - Summer school in quantitative finance, stochastic calculus or machine learning with travel funding.
 - Codeforces, ICPC or AtCoder competitions with prizes or recruiting from trading firms.

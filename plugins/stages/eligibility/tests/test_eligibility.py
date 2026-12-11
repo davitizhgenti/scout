@@ -65,8 +65,8 @@ SCHENGEN = ["AT", "BE", "BG", "CH", "DE", "FR", "NL", "RO"]
 
 
 @pytest.fixture
-def aubg():
-    """A Georgian third-year at AUBG in Bulgaria, open to anywhere, flagged."""
+def student():
+    """A third-year with a GE passport at a university in BG, open to anywhere, flagged."""
     return Eligibility(Eligibility.Params(
         citizenship="GE", study_country="BG", year_of_study=3, graduation_year=2028,
         work_countries=["GE"], visa_free=SCHENGEN + ["RS"], region=SCHENGEN + ["GB", "GE", "RS"],
@@ -89,87 +89,87 @@ def verdict(stage, item):
     ({"level": ["school"]}, "level"),
     ({"eligibility": {"graduate_role_year": 2027}}, "graduation_year"),
 ])
-def test_aubg_drops(aubg, kw, reason):
-    assert aubg.reason_to_drop(make_item(**kw), TODAY) == reason
+def test_student_drops(student, kw, reason):
+    assert student.reason_to_drop(make_item(**kw), TODAY) == reason
 
 
-def test_enrolment_at_an_eu_university_counts(aubg):
-    v, why = verdict(aubg, make_item(kind="competition", country="DE", eligibility={"enrolment": "EU"}))
+def test_enrolment_at_an_eu_university_counts(student):
+    v, why = verdict(student, make_item(kind="competition", country="DE", eligibility={"enrolment": "EU"}))
     assert v == "eligible" and "you study in BG" in why
 
 
-def test_internship_abroad_needs_a_permit(aubg):
-    v, why = verdict(aubg, make_item(kind="internship", country="NL"))
+def test_internship_abroad_needs_a_permit(student):
+    v, why = verdict(student, make_item(kind="internship", country="NL"))
     assert v == "needs_visa" and "work permit" in why
 
 
-def test_internship_at_home_or_remote_is_fine(aubg):
-    assert verdict(aubg, make_item(kind="internship", country="GE"))[0] == "eligible"
-    assert verdict(aubg, make_item(kind="job", country="US", remote=True))[0] == "eligible"
+def test_internship_at_home_or_remote_is_fine(student):
+    assert verdict(student, make_item(kind="internship", country="GE"))[0] == "eligible"
+    assert verdict(student, make_item(kind="job", country="US", remote=True))[0] == "eligible"
 
 
-def test_short_stays(aubg):
-    assert verdict(aubg, make_item(kind="summer_school", country="FR"))[0] == "eligible"     # Schengen
-    v, why = verdict(aubg, make_item(kind="summer_school", country="GB"))
+def test_short_stays(student):
+    assert verdict(student, make_item(kind="summer_school", country="FR"))[0] == "eligible"     # Schengen
+    v, why = verdict(student, make_item(kind="summer_school", country="GB"))
     assert v == "needs_visa" and "visitor visa" in why
 
 
-def test_ambiguous_wording_asks_you_to_check(aubg):
-    v, why = verdict(aubg, make_item(kind="scholarship", eligibility={"ambiguous_eu": True}))
+def test_ambiguous_wording_asks_you_to_check(student):
+    v, why = verdict(student, make_item(kind="scholarship", eligibility={"ambiguous_eu": True}))
     assert v == "check_eligibility" and "citizenship" in why
-    assert verdict(aubg, make_item(eligibility={"ambiguous_eu": True, "open_to_all": True}))[0] == "eligible"
+    assert verdict(student, make_item(eligibility={"ambiguous_eu": True, "open_to_all": True}))[0] == "eligible"
 
 
-def test_programs_aimed_at_you_are_tagged(aubg, ctx):
-    items = aubg.run([make_item("Scholarship", eligibility={"targets": ["EAP"]}),
+def test_programs_aimed_at_you_are_tagged(student, ctx):
+    items = student.run([make_item("Scholarship", eligibility={"targets": ["EAP"]}),
                       make_item("Other", kind="internship", country="US")], ctx)
     assert "for_you" in items[0].tags and "eligible" in items[0].tags
     assert items[0].eligibility["verdict"] == "eligible"
     assert {"needs_visa", "outside_region"} <= set(items[1].tags)
 
 
-def test_verdict_tags_are_replaced_not_stacked(aubg, ctx):
+def test_verdict_tags_are_replaced_not_stacked(student, ctx):
     item = make_item(kind="internship", country="GE", tags=["needs_visa", "quant"])
-    assert aubg.run([item], ctx)[0].tags == ["quant", "eligible"]
+    assert student.run([item], ctx)[0].tags == ["quant", "eligible"]
 
 
-def test_recurring_conflicts_become_checks(aubg):
+def test_recurring_conflicts_become_checks(student):
     item = make_item(source="recurring", eligibility={"citizenship": "EU"})
-    v, why = verdict(aubg, item)
+    v, why = verdict(student, item)
     assert v == "check_eligibility" and "EU citizens only" in why
 
 
-def test_graduate_role_for_your_class_is_kept(aubg):
-    assert aubg.reason_to_drop(make_item(eligibility={"graduate_role_year": 2028}), TODAY) is None
+def test_graduate_role_for_your_class_is_kept(student):
+    assert student.reason_to_drop(make_item(eligibility={"graduate_role_year": 2028}), TODAY) is None
 
 
-def test_job_without_location_asks_to_check(aubg):
-    v, why = verdict(aubg, make_item(kind="internship"))
+def test_job_without_location_asks_to_check(student):
+    v, why = verdict(student, make_item(kind="internship"))
     assert v == "check_eligibility" and "location not stated" in why
-    assert verdict(aubg, make_item(kind="competition"))[0] == "eligible"
+    assert verdict(student, make_item(kind="competition"))[0] == "eligible"
 
 
-def test_work_restrictions_are_flagged_not_dropped(aubg, ctx):
+def test_work_restrictions_are_flagged_not_dropped(student, ctx):
     refuses = make_item("A", kind="internship", country="NL", eligibility={"no_sponsorship": True})
     needs_auth = make_item("B", kind="job", country="NL", eligibility={"work_authorization": "EU"})
-    out = aubg.run([refuses, needs_auth], ctx)
+    out = student.run([refuses, needs_auth], ctx)
     assert [i.eligibility["verdict"] for i in out] == ["needs_visa", "needs_visa"]
     assert all("no_sponsorship" in i.tags for i in out)
     assert "will not sponsor" in out[0].eligibility["reasons"][0]
     assert "right to work in EU" in out[1].eligibility["reasons"][0]
 
 
-def test_visa_support_is_noted_on_visa_items(aubg):
-    v, why = verdict(aubg, make_item(kind="internship", country="CH", eligibility={"visa_support": True}))
+def test_visa_support_is_noted_on_visa_items(student):
+    v, why = verdict(student, make_item(kind="internship", country="CH", eligibility={"visa_support": True}))
     assert v == "needs_visa" and "visa or travel costs are covered" in why
-    assert "covered" not in verdict(aubg, make_item(kind="internship", country="CH"))[1]
+    assert "covered" not in verdict(student, make_item(kind="internship", country="CH"))[1]
 
 
-def test_exchange_routes(aubg, ctx):
+def test_exchange_routes(student, ctx):
     mine = make_item("ISEP exchange", kind="exchange", eligibility={"exchange": ["isep"]})
     other = Eligibility(Eligibility.Params(citizenship="GE", exchanges=["erasmus"]))
-    assert verdict(aubg, mine) == ("eligible", "you can apply through your university (isep)")
-    assert "for_you" in aubg.run([mine], ctx)[0].tags
+    assert verdict(student, mine) == ("eligible", "you can apply through your university (isep)")
+    assert "for_you" in student.run([mine], ctx)[0].tags
     assert verdict(other, make_item(eligibility={"exchange": ["isep"]}))[0] == "check_eligibility"
 
 

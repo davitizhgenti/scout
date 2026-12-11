@@ -12,7 +12,7 @@
 The quickest way, with [uv](https://docs.astral.sh/uv/) (it installs Python too):
 
 ```bash
-uv tool install git+https://github.com/<you>/scout     # the plugins and default configuration come with it
+uv tool install git+https://github.com/davitizhgenti/scout     # the plugins and default configuration come with it
 scout init                    # copies the configuration to ~/.local/share/scout (or $SCOUT_HOME) and starts your profile
 $EDITOR ~/.local/share/scout/personal/profiles/me.yaml   # who you are, your goals, how often you want suggestions
 scout fetch                   # collect from every source, then rank: a few minutes the first time
@@ -33,7 +33,7 @@ what lets a phone install it. For deadline reminders on the phone, see [notifier
 To change the code, work from the repository instead:
 
 ```bash
-git clone <this repository> scout && cd scout
+git clone https://github.com/davitizhgenti/scout scout && cd scout
 python -m venv .venv
 .venv/bin/pip install -e ".[dev]"          # core + test tools
 .venv/bin/pip install -e ".[ml]" -c constraints.txt    # optional: embeddings, SetFit, GLiNER (pins torch < 2.15)

@@ -33,7 +33,7 @@ organisation, closeness to your description). So topics, words and organisations
 
 ### An example
 
-Someone who wants trading and quantitative-research internships, and is a Georgian student in Bulgaria:
+Someone who wants trading and quantitative-research internships, and is a student from a non-EU country studying in the EU:
 
 ```yaml
 title: Quant internships and competitions
